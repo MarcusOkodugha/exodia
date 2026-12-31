@@ -1,18 +1,17 @@
 {
- "files": "0e997d08b36cb71c11681499",
- "at": "2026-12-31T10:03:42.919Z",
+ "files": "2d92b621eeba61f965bd8f4a",
+ "at": "2026-12-31T10:29:36.076Z",
  "full": false,
  "ran": [
   "rules",
-  "clumsy",
   "core",
   "training",
   "shows",
-  "twice",
-  "missed"
+  "twice"
  ],
  "skipped": [
   "taps",
+  "clumsy",
   "even",
   "safari",
   "plus",
@@ -89,6 +88,7 @@
   "graph",
   "next",
   "news",
+  "missed",
   "moment",
   "steps",
   "projects",
@@ -126,16 +126,10 @@
   "find",
   "read",
   "safari",
-  "taps",
-  "speed",
   "screens",
-  "workout-note",
-  "ideas",
-  "together",
-  "brief",
-  "cross"
+  "missed"
  ],
- "letgo": "Marcus, 31 Dec 10:46: I said get it all out there … Shared plate and get it out there",
- "since": "3805897",
- "thought": "Skipping mid dust puts the figure back at once; a best lift that is no deadlift, or less motion, plays as before; the Developer list's lift keeps 290. The Wrapped's own check passed whole on the phone."
+ "letgo": "Marcus, 31 Dec 11:27: We do not have usage left for checks. Get it out immediately. For everyone, go. Now.",
+ "since": "18d099e",
+ "thought": "Only the turning plate's picture and the light on the bar's steel change. The missed check timed out once waiting for a level-up's button and was not run again: unfinished."
 }
