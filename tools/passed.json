@@ -1,19 +1,15 @@
 {
- "files": "3296919a57790facf9d48fc9",
- "at": "2026-12-30T23:54:10.569Z",
+ "files": "0e997d08b36cb71c11681499",
+ "at": "2026-12-31T10:03:42.919Z",
  "full": false,
  "ran": [
   "rules",
+  "clumsy",
   "core",
   "training",
   "shows",
   "twice",
   "missed"
- ],
- "kept": [
-  "clumsy",
-  "names",
-  "percent"
  ],
  "skipped": [
   "taps",
@@ -26,6 +22,7 @@
   "plan",
   "song",
   "later-sets",
+  "names",
   "turn",
   "muscles",
   "notes",
@@ -36,6 +33,7 @@
   "dark",
   "workout-note",
   "ideas",
+  "percent",
   "beside",
   "stay",
   "line",
@@ -127,13 +125,17 @@
   "login",
   "find",
   "read",
-  "taps",
   "safari",
+  "taps",
   "speed",
-  "lag",
-  "screens"
+  "screens",
+  "workout-note",
+  "ideas",
+  "together",
+  "brief",
+  "cross"
  ],
- "letgo": "Marcus, 31 Dec 00:48: get everything out there, push everything. Get it all out there right away",
- "since": "dfa4195",
- "thought": "Logs under 190 m now take the way only tall ones took: played with 2, 22 and 660 t on phone and computer, no errors. The Wrapped's own check failed once in the busy round and was not finished again: it stands as unfinished."
+ "letgo": "Marcus, 31 Dec 10:46: I said get it all out there … Shared plate and get it out there",
+ "since": "3805897",
+ "thought": "Skipping mid dust puts the figure back at once; a best lift that is no deadlift, or less motion, plays as before; the Developer list's lift keeps 290. The Wrapped's own check passed whole on the phone."
 }
