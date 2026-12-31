@@ -82,9 +82,11 @@ export const GRIP = Object.fromEntries(Object.entries(POSES).map(([name, { bar }
 // 2200 long, 28 thick, its sleeves 50 thick with 415 to load and a collar of 30 before that, so 1310 between the collars; the plates in his photos (Sport
 // Training) 450 across, the 20 is 49 thick and the 15 is 40. Six of 20 and one of 15 a side: 290 kg, and 81 mm of the sleeve stays free. It hangs from the two hands and
 // bends as steel does under that load, half as much again so that you see it (Marcus, 30 Dec: "great amount of bar bend").
-const EACH = [20, 20, 20, 20, 20, 20, 15], THICK = { 20: 0.049, 15: 0.040 }, WIDE = 0.225, SHAFT = 0.655, COLLAR = 0.685, SLEEVE = 1.10, ROUND = 0.014;
+const THICK = { 20: 0.049, 15: 0.040, 10: 0.030, 5: 0.026, 2.5: 0.019, 1.25: 0.013 }, WIDE = 0.225, ACROSS = { 5: 0.114, 2.5: 0.095, 1.25: 0.080 }, /* the small ones smooth, about as large as such plates are */
+  /* what stands on each side of a 20 kg bar, the heaviest first, as far as it has room: 290 is six of 20 and one of 15 */
+  loaded = (kg) => { const list = []; let left = (kg - 20) / 2, room = 0.395; for (const one of [20, 15, 10, 5, 2.5, 1.25]) while (left >= one - 0.01 && room >= THICK[one]) { list.push(one); left -= one; room -= THICK[one] + 0.0002; } return list; }, SHAFT = 0.655, COLLAR = 0.685, SLEEVE = 1.10, ROUND = 0.014;
 export const HALF = SLEEVE;
-export const makeBar = (THREE, material, grip, marks) => { const E = 205e9, I = Math.PI / 64 * (2 * ROUND) ** 4, load = 135 * 9.81, at = COLLAR + 0.167, STEP = 0.005, drop = [0], lean = [0];
+export const makeBar = (THREE, material, grip, marks, all = 290) => { const EACH = loaded(all), E = 205e9, I = Math.PI / 64 * (2 * ROUND) ** 4, load = (all - 20) / 2 * 9.81, at = COLLAR + (all === 290 ? 0.167 : EACH.reduce((sum, kg) => sum + THICK[kg], 0) / 2), STEP = 0.005, drop = [0], lean = [0];
   for (let x = 0, s = 0, y = 0; x < SHAFT; x += STEP) { s += 1.5 * load * (x < grip ? at - grip : at - x) / (E * I) * STEP; y += s * STEP; drop.push(y); lean.push(s); }
   const last = drop.length - 1, low = drop[Math.round(grip / STEP)], down = (x) => { const k = x / STEP, i = Math.min(last - 1, Math.floor(k)); return (x >= SHAFT ? drop[last] + (x - SHAFT) * Math.tan(lean[last]) : drop[i] + (drop[i + 1] - drop[i]) * (k - i)) - low; };
   const group = new THREE.Group(), pos = [], nor = [], tone = [], round = [], grip3 = []; /* round: which way the lathe went, for the light on turned steel */
@@ -106,16 +108,16 @@ export const makeBar = (THREE, material, grip, marks) => { const E = 205e9, I = 
     for (let j = 1; j < line.length; j++) for (let i = 0; i < seg; i++) { const a = i / seg * 2 * Math.PI, b = (i + 1) / seg * 2 * Math.PI, one = (k, q) => [new THREE.Vector3(line[k][1], line[k][0] * Math.cos(q), line[k][0] * Math.sin(q)).applyMatrix4(m), new THREE.Vector3(way[k][1], way[k][0] * Math.cos(q), way[k][0] * Math.sin(q)).applyMatrix3(nm).normalize(), new THREE.Vector3(0, -Math.sin(q), Math.cos(q)).applyMatrix3(nm).normalize()], A = one(j - 1, a), B = one(j, a), C = one(j, b), D = one(j - 1, b); for (const q of [[A, C, B], [A, D, C]]) put(q.map((v) => v[0]), q.map((v) => v[1]), t, q.map((v) => v[2])); } };
   /* Exodia, the weight and the hand: outlines (things/marks.json) made 7.5 mm thick, their edges broken, as the letters of the Wrapped's plate */
   /* As on a real plate you read them from the rim while it rolls: the hand at the bottom stands on its head, and so does the 20 on the far side (Marcus, 31 Dec: "if you roll them, the text still makes sense") */
-  const raised = (m, kg, floor) => { for (const [edge, ...holes] of marks[kg]) { const hand = edge[1] < -800, right = edge[0] > 0, number = Math.abs(edge[1]) < 500 && Math.abs(edge[0]) > 700, far = number && new THREE.Vector3(0, 0, right ? -1 : 1).transformDirection(m).z < 0, over = hand || far, ox = far ? (right ? 2680 : -2680) : 0, oy = hand ? -2940 : 0;
+  const raised = (m, kg, floor) => { for (const [edge, ...holes] of marks[kg] || []) { const hand = edge[1] < -800, right = edge[0] > 0, number = Math.abs(edge[1]) < 500 && Math.abs(edge[0]) > 700, far = number && new THREE.Vector3(0, 0, right ? -1 : 1).transformDirection(m).z < 0, over = hand || far, ox = far ? (right ? 2680 : -2680) : 0, oy = hand ? -2940 : 0;
       const path = (row) => { const v = []; for (let i = 0; i < row.length; i += 2) v.push(over ? new THREE.Vector2((ox - row[i]) / 1e4, (oy - row[i + 1]) / 1e4) : new THREE.Vector2(row[i] / 1e4, row[i + 1] / 1e4)); return v; }, shape = new THREE.Shape(path(edge)); shape.holes = holes.map((row) => new THREE.Path(path(row)));
       const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.0066, bevelEnabled: true, bevelThickness: 0.0009, bevelSize: 0.0008, bevelOffset: -0.0008, bevelSegments: 1, curveSegments: 1 }), p = geo.getAttribute('position').array; for (let i = 0; i < p.length; i += 9) { const v = [0, 3, 6].map((k) => new THREE.Vector3(floor + p[i + k + 2], p[i + k + 1], -p[i + k])), n = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize(), low = Math.min(v[0].x, v[1].x, v[2].x) - floor; if (n.x < -0.2 || low < -0.0005) continue; n.transformDirection(m); for (const q of v) q.applyMatrix4(m); put(v, n, low > 0.0072 ? 4 : low > 0.006 ? 1.3 : 0.3); } geo.dispose(); } };
   /* The plate of the Wrapped, the one he loves (Marcus, 31 Dec: "this plate, the shine and everything looks awesome. Just put the text that we had and the logo and we're
      done"): the same deep dish, measure for measure as tools/things/dish.py renders it: the rim 8 thick, the smooth turned floor far down, the cross of four spokes 9 wide,
      the tall hub. It stands on the sleeve with its deep side to +x (m turns it). open: that side is seen. */
   let count = 0;
-  const plate = (m, kg, open) => { const h = THICK[kg] / 2, R = WIDE, ri = R - 0.008, floor = -h + 0.014, c = 0.0022, f = 0.007;
+  const plate = (m, kg, open) => { const h = THICK[kg] / 2, R = ACROSS[kg] || WIDE, ri = R - 0.008, floor = -h + 0.014, c = 0.0022, f = 0.007;
     lathe(m, [[0.0255, -h], [R - c, -h]], 96, 0.5); outside(m, h, R, c, count++);
-    if (!open) { lathe(m, [[R - c, h], [0.0255, h]], 96, 0.4); return; }
+    if (!open || ACROSS[kg]) { lathe(m, [[R - c, h], [0.0255, h]], 96, open ? 0.86 : 0.4); return; }
     lathe(m, [[R - c, h], [ri + c * 0.7, h]], 160, 1); lathe(m, [[ri + c * 0.7, h], [ri, h - c * 0.7]], 160, 1.25);
     const foot = (r0, side, size) => [0, 1, 2, 3, 4, 5, 6].map((k) => { const a = k / 6 * Math.PI / 2; return [r0 - side * size * (1 - Math.cos(a)), floor + size * (1 - Math.sin(a))]; }); /* the curve where a wall comes up out of the floor */
     curve(m, [[ri, h - c * 0.7], [ri, floor + f * 1.6], ...foot(ri, 1, f)], 160, 0.86);

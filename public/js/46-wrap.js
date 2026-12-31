@@ -630,14 +630,20 @@ const wrapHigh = async (mine) => {
     const then = mine.held && wrapAs(mine, () => growPerson(timeTrained(end))); if (then) { const held = mine.held; mine.held = null; figure().prepare?.([then, wrapAs(mine, () => growPerson(timeTrained(end)))]); mine.held = held; } /* you as in January, for the end of it */
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR. A lift takes a bar and a half */
-    const intro = ups.length ? 2000 : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, best.length * 1.5 * STRONG.bar * 1000 + lead)), { bar } = songTune(mine), each = 1.5 * bar * 1000, before = best.length * each;
+    const intro = ups.length ? 2000 : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, best.length * 1.5 * STRONG.bar * 1000 + lead)), { bar } = songTune(mine), each = 1.5 * bar * 1000, held = best[0]?.name === 'Deadlift' && Number(best[0].set.kg) >= 40 && !reducedMotion.matches && typeof figure().liftReady === 'function', more = held ? bar * 1000 : 0, before = best.length * each + more;
+    const ready = held ? figure().liftReady(Number(best[0].set.kg)).catch(() => false) : null;
     if (!own) await songAgain(mine, Math.max(1500, before + lead)); const drop = on ? songSpot(mine, before + lead, 0, 0).at : own ? STRONG_SPOT : songNext(mine); /* already playing: on one of its bars */
     /* every lift goes up: the kilos on it count from the most you had lifted when the year began (Marcus, 30 Dec: "show cool lifts, show 290 deadlift") */
     for (const [at, { name, date, set, before: known, hadKg }] of [...best].reverse().entries()) {
       const top = wrapCount(mine, 'lift'), max = Number(set.kg), from = hadKg && hadKg < max ? hadKg : 0, began = performance.now(), top1 = at === best.length - 1; buzz(6);
       const grow = (now) => { if (brief !== mine || !top.box.isConnected) return; const t = from ? Math.min(1, Math.max(0, (now - began - 450) / 1300)) : 1; top.say(`${t < 1 ? Math.round(from + (max - from) * (1 - (1 - t) ** 3)) : set.kg}\u00a0kg`, from ? `from ${from}\u00a0kg last year` : known || part ? '' : 'new this year'); if (t < 1) requestAnimationFrame(grow); else { top.beat(); buzz(6); } }; grow(began);
-      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} most impressive lift` : hadKg >= max ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} heaviest this year` : 'PR'}, ${dayMonth(date)}`);
-      try { if (songNow(mine) !== null) await songReach(mine, drop - ((best.length - 1 - at) * each + falls + intro + (at === best.length - 1 ? 350 : 0)) / 1000); /* a little early for the last, so a slow moment never costs the drop */ else await briefWait(mine, each); } finally { top.off(); }
+      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? `${mine.first ? `${mine.first}\u2019s best` : 'Best'} lift of ${year.name}` : hadKg >= max ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} heaviest this year` : 'PR'}, ${dayMonth(date)}`);
+      /* the last one is seen: you go to dust and stand there with it in your hands, and back again just before the next */
+      let went = true, began2 = false; const stood = top1 && held ? (async () => { if (!await Promise.race([ready, briefWait(mine, 900).then(() => false)]) || brief !== mine || !went) return false; const own = figure(); buzz(8); began2 = true; await own.liftDust('top', 750, 1250, desktopQuery.matches ? Math.min(top.box.getBoundingClientRect().left, mine.said.getBoundingClientRect().left) - 28 : 0); own.shineAll?.(1.8, 1300); return true; })().catch(() => false) : null, back = stood ? 1300 : 0, rest = top1 ? 0 : more;
+      try {
+        if (songNow(mine) !== null) await songReach(mine, drop - ((best.length - 1 - at) * each + rest + falls + intro + (top1 ? 350 : 0) + back) / 1000); /* a little early for the last, so a slow moment never costs the drop */ else await briefWait(mine, each + (top1 ? more : 0) - back);
+        if (began2) await Promise.race([figure().liftDust('', 500, 800), briefWait(mine, back + 200)]); /* also on a phone so slow that it stands there only just */ went = false;
+      } finally { top.off(); if (stood && went) { went = false; figure()?.liftStop?.(); } } /* skipped, or stopped: you stand as always at once */
     }
     if (view.musclePick) pickMuscle(null);
     /* every muscle that went up, once: the first on the drop, then one on a bar, many a little quicker, the highest last and in full (Marcus, 29 Dec: "show each muscle leveling up") */
@@ -700,7 +706,8 @@ const launchOn = (sound) => {
   };
 };
 // The day it changed: you stand on it in the timeline, then it launches. The PRs come as their days go by, closer and closer.
-const CLIMB_LONG = 6500, LOCK_FAR = 19900; /* from its first words to the end of it, ms, measured */
+/* the PRs count up in some four seconds, not six and a half: what that saves is the best lift's (Marcus, 31 Dec: "That counting 1, 0 to 15 is a little bit boring … count that a bit faster and use the same time, total time of the wrapped, by putting that 290 deadlift") */
+const CLIMB_LONG = 4000, LOCK_FAR = 17400; /* from its first words to the end of it, ms, measured */
 const wrapLocked = async (mine, turn) => {
   const { all = [] } = (await mine.prs) || {}, prs = all.filter(({ date }) => date >= turn.iso && date <= turn.to), figure = wrapFigure, rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
   /* under the song, which builds up to its second drop here. A launch made of tones stood in for it until v1081, the song resting (Marcus, 29 Dec: "the part where there is no song, like a test song, we can cut") */
@@ -730,7 +737,7 @@ const wrapLocked = async (mine, turn) => {
       if (at && at !== said && now - since > 90) { said = at; since = now; top.say(at, `${at === 1 ? 'PR' : 'PRs'} since that day`); }
       requestAnimationFrame(tick);
     };
-    const { ms, drop } = songSpot(mine, CLIMB_LONG, own ? 5000 : 2500, 15000); /* a slow phone that is a second or two late still lands on the drop: at 5000 it missed it, and the level-ups went back to that same drop */ if (prs.length) briefSay(mine, 'And this is what came of it', TIME_ICON, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`);
+    const { ms, drop } = songSpot(mine, CLIMB_LONG, own ? 2600 : 2000, 12500); /* a slow phone that is a second or two late still lands on the drop: at 5000 it missed it, and the level-ups went back to that same drop */ if (prs.length) briefSay(mine, 'And this is what came of it', TIME_ICON, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`);
     requestAnimationFrame(tick); await briefDays(mine, turn.to, ms); if (drop) mine.dropped = true;
     coming = false; if (prs.length) { top.say(prs.length, `${prs.length === 1 ? 'PR' : 'PRs'} since that day`); top.beat(); }
     if (!own) figure().shineAll(2.6, 1800); buzz(12); await songBeat(mine, 2600);
