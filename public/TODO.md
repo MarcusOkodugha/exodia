@@ -780,7 +780,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
-- [x] v1150: a bike ride shows distance and time (Marcus, 1 Jan). `cardioSaid`, `rideBoth`, `RIDE_PACE` (18 km/h) and `RIDE_HARD` (25). Held by `rules` (rides). Running, walking and swimming are as before: "ran 5k" typed still shows only minutes; asked Marcus whether they should work the same.
+- [x] v1151: a bike ride shows distance and time (Marcus, 1 Jan). `cardioSaid`, `rideBoth`, `RIDE_PACE` (18 km/h) and `RIDE_HARD` (25). Held by `rules` (rides). Running, walking and swimming are as before: "ran 5k" typed still shows only minutes; asked Marcus whether they should work the same.
 
 - [x] v1094: the brief inside the brain on the phone: the light goes down to the words, which stand higher, right under the dot they are about (Marcus, 29 Dec). `insideBrief` in `29-inside.js`. Not yet seen on his iPhone.
 - [x] v1084: on the computer the mouse on a lift in a day shows its graph at the right with that day marked, a click keeps it, and the lift is had just beside its name too (Marcus, 29 Dec). `open-trend` in `43-shows.js`, held by `tools/shows-check.cjs`.
