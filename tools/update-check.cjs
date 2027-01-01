@@ -70,10 +70,12 @@ const open = async (stay) => {
   await sleep(stay);
 };
 const shut = () => context.close();
-const seen = () => page.evaluate(() => ({ from: [...new Set(self.fromSet || [])].join('+'), started: Boolean(window.__exodiaBooted), ready: Boolean(view.updateReady) }));
+const seen = () => seenNow().catch(() => sleep(1500).then(seenNow)); /* it can be loading the new one just then */
+const seenNow = () => page.evaluate(() => ({ from: [...new Set(self.fromSet || [])].join('+'), started: Boolean(window.__exodiaBooted), ready: Boolean(view.updateReady) }));
 const look = () => page.evaluate(() => navigator.serviceWorker.getRegistration().then((registration) => registration.update()).then(() => 1));
 const late = (file) => page.evaluate((name) => fetch(name).then((response) => response.text()).then((text) => /^\/\*(\w+)\*\//.exec(text)?.[1]), file);
 const inUse = () => page.evaluate(() => { view.listening = true; }); /* never reloads by itself */
+const touched = () => page.evaluate(() => document.dispatchEvent(new Event('pointerdown'))); /* in use: then it never comes by itself in sight */
 const start = async (version) => { net.version = version; await open(2500); await shut(); await open(1500); };
 
 const checks = {
@@ -89,7 +91,8 @@ const checks = {
     await start('one'); await shut();
     net.version = 'two'; net.sent.length = 0;
     await open(2000);
-    return [(await seen()).ready && net.sent.length <= 7, net.sent];
+    const sent = [...new Set(net.sent)]; /* opened by itself on the new one: it looks at sw.js once more */
+    return [(await seen()).from === 'two' && sent.length <= 7, sent];
   },
   'A visit of 0.7 s is enough for the next opening to be new': async () => {
     await start('one'); await shut();
@@ -105,7 +108,7 @@ const checks = {
     const offline = await seen(); await shut();
     net.off = false;
     const steps = [];
-    for (let visit = 0; visit < 8 && steps.at(-1) !== 'two'; visit += 1) { await open(3500); steps.push((await seen()).from); await shut(); }
+    for (let visit = 0; visit < 8 && steps.at(-1) !== 'two'; visit += 1) { await open(5000); steps.push((await seen()).from); await shut(); }
     await open(1000);
     return [offline.from === 'one' && offline.started && steps.at(-1) === 'two' && steps.every((from) => ['one', 'two'].includes(from)), offline, steps];
   },
@@ -118,13 +121,39 @@ const checks = {
     net.version = 'two'; await open(1500); await shut(); await open(1000);
     return [mixed.from === 'one' && !mixed.ready && (await seen()).from === 'two', mixed, await seen()];
   },
-  'Leaving the app loads the new version, also on the first day; looking at it never does': async () => {
-    net.version = 'one'; await open(2500);
+  'Leaving the app loads the new version, also on the first day; using it never does': async () => {
+    net.version = 'one'; await open(2500); await touched();
     net.version = 'two'; await look(); await sleep(6000);
     const looking = await seen();
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }).catch(() => {});
     await sleep(2000);
     return [looking.from === 'one' && looking.ready && (await seen()).from === 'two', looking, await seen()];
+  },
+  /* Marcus, 2 Jan: "why do I have to always tap update … it gotta update itself" */
+  'Just opened and untouched, a phone takes the new version by itself, once, with nothing forced on the screen': async () => {
+    await start('one'); await shut();
+    net.version = 'two'; await open(3500); const first = await seen(), card = await page.evaluate(() => Boolean(view.changeLog || document.querySelector('.newsLog')));
+    net.version = 'three'; await look(); await sleep(2500); const again = await seen();
+    return [first.from === 'two' && !first.ready && !card && again.from === 'two' && again.ready, first, card, again];
+  },
+  'Opened, it waits as soon as you touch, type, record, edit a day, have words in the box or play the brief; on a computer always': async () => {
+    const saw = [];
+    for (const busy of ["document.dispatchEvent(new Event('pointerdown'))", "document.querySelector('#draft').focus()", "recording = {}", "view.editDay = todayIso()", "view.draft = 'bench 100x5'", "brief = {}", "view.pending = [{}]", "view.moment = {}", "Object.defineProperty(navigator, 'maxTouchPoints', { value: 0 })"]) {
+      await start('one'); await shut(); net.off = true; await open(1200); net.off = false;
+      await page.evaluate(`setInterval(() => { cameAt = Math.max(cameAt, Date.now() - 1000); }, 100)`); /* its eight seconds last as long as the test */
+      await page.evaluate(busy.startsWith('document.disp') ? `cameAt = Date.now() - 50; momentTouch = Date.now() + 60000` : busy); net.version = 'two'; await look(); await sleep(1800); saw.push(await page.evaluate(() => [...new Set(self.fromSet)].join() + Boolean(view.updateReady)));
+      await shut(); fs.rmSync(at('phone'), { recursive: true, force: true });
+    }
+    await open(500);
+    return [saw.every((one) => one === 'onetrue'), saw];
+  },
+  'Back after five minutes it comes by itself, same page, same place, words kept; after one minute it waits': async () => {
+    await start('one'); await page.evaluate(() => { location.hash = '#/trends'; }); await sleep(900);
+    const away = (ms) => page.evaluate((gone) => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); goneSince = Date.now() - gone; momentTouch = 0; document.dispatchEvent(new Event('visibilitychange')); }, ms);
+    await page.evaluate(() => scrollPage(300)); await sleep(200); const was = await page.evaluate(() => scroller().scrollTop);
+    net.version = 'two'; await away(60000); await sleep(2500); const short = await seen();
+    await away(301000).catch(() => {}); await sleep(2500); const now = await page.evaluate(() => [location.hash, scroller().scrollTop]);
+    return [short.from === 'one' && short.ready && (await seen()).from === 'two' && was > 100 && now[0] === '#/trends' && Math.abs(now[1] - was) < 2, short, await seen(), was, now];
   },
   /* Marcus, 28 Dec: "fix the problem where the whole thing reloads" */
   'On a computer a window over the app for a moment reloads nothing; away for ten minutes does': async () => {
@@ -138,7 +167,7 @@ const checks = {
   'Tapping Exodia 2.0 takes a newer version that is ready, also while the box writes, and the pill itself says Update without a redraw': async () => {
     const saw = [];
     for (const writes of [false, true]) {
-      await start('one'); await inUse();
+      await start('one'); await inUse(); await touched();
       await page.evaluate((says) => { view.listening = false; render(); if (says) modelSays(); Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); }, writes);
       net.version = 'two'; await look(); await sleep(2500);
       /* the pill itself says it, nothing beside it (Marcus, 26 Dec) */ const word = await page.evaluate(() => { const pill = document.querySelector('.dock .modelTag.ready'), beside = document.querySelectorAll('.dock .promptBar [data-action="update-now"]').length; return beside ? 'beside' : pill?.dataset.word || 'nothing'; }), before = (await seen()).from;

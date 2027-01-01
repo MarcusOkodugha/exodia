@@ -300,6 +300,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV
     setInterval(() => {
       if (!document.hidden) registration.update().catch(() => {});
     }, 20000); // every 20 s while it's on screen: a new version is ready by the time you next switch away
+    setInterval(() => { if (document.hidden) registration.update().catch(() => {}); }, 600000); /* away too: a computer then takes it before you are back */
     window.addEventListener('pageshow', () => registration.update().catch(() => {}));
     /* Android's installed app fetches new versions now and then while it's closed (nothing is asked, nothing shows). */
     if (registration.periodicSync) navigator.permissions.query({ name: 'periodic-background-sync' }).then((may) => may.state === 'granted' && registration.periodicSync.register('new-version', { minInterval: 12 * 3600000 })).catch(() => {});

@@ -792,6 +792,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- [x] v1160: the phone updates itself (Marcus, 2 Jan): just opened or back after five minutes and not touched yet, the new version loads by itself, once (`justCame` in `12-shell`). Open: only his iPhone shows how it looks there; in Mind it still waits.
 - [x] v1157: a shorter menu (Marcus, 1 Jan): search on top, Trends before the brief, one logo in sight; Add your data, Help & feedback, Music, Admin and Mission in Settings. `drawerContent` in `10-ask.js`.
 - [x] v1158: Search in the menu is a plain row, not a box (Marcus, 1 Jan: "Just have it look like how it does here in Claude"). Still the field itself: `.searchBox` in `box.css`.
 

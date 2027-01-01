@@ -212,7 +212,20 @@ const RESUME_KEY = 'exodia.resume';
    have been away for ten minutes; a tap on Update takes it at once, closing and opening too. A phone takes it when you leave, as before. */
 const AWAY_LONG = 600000;
 let goneSince = document.hidden ? Date.now() : 0;
-document.addEventListener('visibilitychange', () => { goneSince = document.hidden ? goneSince || Date.now() : 0; });
+/* On a phone every opening ran the version from last time and then asked for a tap on Update (Marcus, 2 Jan: "why do I have to always tap update
+   … Ideally when you don't notice, but it gotta update itself"). Just opened, or back after five minutes, and nothing touched yet: there it
+   takes the new one by itself too, once, and the page stands as it stood. Never on a computer (28 Dec), nor once a finger has been on it. */
+const CAME_BACK = 300000, CAME_ROOM = 8000;
+const resumed = () => { try { return Boolean(sessionStorage.getItem(RESUME_KEY)); } catch { return true; } };
+let cameAt = document.hidden || resumed() ? 0 : Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) cameAt = goneSince && Date.now() - goneSince >= CAME_BACK ? Date.now() : 0;
+  goneSince = document.hidden ? goneSince || Date.now() : 0;
+  /* iPhone can put the app to sleep before it has loaded the new version: still the old page a moment after coming back, then it is free again */
+  if (!document.hidden && view.reloading) setTimeout(() => { view.reloading = false; try { sessionStorage.removeItem(RESUME_KEY); } catch { /* nothing kept */ } }, 3000);
+});
+const justCame = () => !document.hidden && navigator.maxTouchPoints > 0 && Date.now() - cameAt < CAME_ROOM && momentTouch < cameAt && momentQuiet()
+  && !brief && !view.moment && !moments().length && !view.editDay && !view.menu && !view.pending.length && !document.activeElement?.matches?.('input, textarea, select, [contenteditable]');
 const outOfSight = () => document.hidden && !brief && !view.brain && !view.body3dOpen && (navigator.maxTouchPoints > 0 || (goneSince > 0 && Date.now() - goneSince >= AWAY_LONG));
 // A day's name or cardio numbers still being typed are kept when the app goes out of sight: iPhone can close it there, and
 // a new version loads there, and both threw them away (22 Dec).
@@ -318,7 +331,7 @@ const wouldLose = () => {
     || view.files?.length || view.noteFiles?.length || view.onboard?.busy || view.onboard?.file);
 };
 const updateQuietly = () => {
-  if (!view.updateReady || !outOfSight() || wouldLose()) return false;
+  if (!view.updateReady || wouldLose() || !(outOfSight() || justCame())) return false;
   reloadInPlace();
   return true;
 };

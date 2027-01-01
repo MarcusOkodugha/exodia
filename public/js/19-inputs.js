@@ -754,7 +754,7 @@ const resume = (() => {
   try {
     const saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null');
     sessionStorage.removeItem(RESUME_KEY);
-    return saved && Date.now() - saved.at < 60000 ? saved : null;
+    return saved && Date.now() - saved.at < 3600000 ? saved : null; /* an iPhone asleep halfway finishes loading when you come back */
   } catch {
     return null;
   }
