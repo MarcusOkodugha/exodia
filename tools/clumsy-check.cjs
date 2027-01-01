@@ -234,6 +234,14 @@ const checks = [
     const seen = await state(page);
     if (seen.today.join() !== 'Squat:120x5') throw new Fail(`the new day has ${seen.today.join(' ') || 'nothing'}`);
   }],
+  ['A whole new number typed after the old one takes its place; its end can still be changed (1 Jan)', { today: [{ name: 'Bench Press', sets: sets(100, 5, 2) }] }, async (page) => {
+    const put = async (field, was, typed, want) => {
+      await page.evaluate(([field, was]) => { document.activeElement?.blur(); numberAt = ''; for (const set of sessionFor(todayIso()).exercises[0].sets) set[field] = was; save(); render(); }, [field, was]);
+      await page.locator(`.page input[data-field="${field}"][data-set="0"]`).first().tap(); await page.waitForTimeout(120); await page.keyboard.type(typed, { delay: 20 });
+      const got = await page.evaluate((field) => sessionFor(todayIso()).exercises[0].sets[0][field], field); if (got !== want) throw new Fail(`${was}, typed ${typed}: ${got}, not ${want}`);
+    };
+    for (const one of [['kg', '100', '102.5', '102.5'], ['kg', '20', '25', '25'], ['kg', '97.5', '100', '100'], ['kg', '10', '0', '100'], ['kg', '100', '.5', '100.5'], ['reps', '5', '8', '8'], ['reps', '1', '2', '12']]) await put(...one);
+  }],
   ['"100kg" in a kg box is 100', { today: [{ name: 'Bench Press', sets: sets(90, 5, 1) }] }, async (page) => {
     await page.locator('input[data-field="kg"]').first().tap();
     await page.keyboard.press('Control+A');

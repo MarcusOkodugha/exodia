@@ -160,7 +160,8 @@ const wrapNamed = (year) => {
     const after = rate(all, iso, addDays(iso, Math.min(56, on))), before = rate(all, addDays(was, -55), addDays(was, 1)); if (after >= 2 && after >= before) say(3.2 + gap / 60, 'The Comeback', `Back after ${gap} days away`); }
   const turn = wrapTurn(year, all, days), ups = wrapLevels(year).length; if (turn) say(turn.now - turn.was, 'The Lock-In', `From ${of(turn.was)} to ${of(turn.now)} days a week`);
   if (ups >= 4) say(ups / 5, 'The Level-Up', `Leveled up ${ups} times`);
-  const from = all[0] > year.from ? all[0] : year.from, weeks = Math.floor((daysBetween(from, year.to) + 1) / 7), kept = new Set(days.map((iso) => Math.floor(daysBetween(from, iso) / 7)).filter((week) => week < weeks)).size;
+  /* Monday to Sunday, as the picture you share counts them: 42 weeks here were 44 there (1 Jan). Whole weeks away before your first day this year count too, when you trained before it */
+  const steady = pictureSteady(year, days), kept = steady.count, off = all[0] < year.from ? Math.floor(daysBetween(year.from, steady.first) / 7) : 0, weeks = steady.weeks + Math.max(0, off);
   if (weeks >= 12 && kept >= weeks * 0.9) say(kept === weeks ? 3 : 2, kept === weeks ? 'The Unbroken' : 'The Steady One', `Trained in ${kept} of ${weeks} weeks`);
   if (all[0] >= year.from && weeks >= 4) say(1.8, 'The First Chapter', `It began on ${dayMonth(all[0])}`);
   say(0, 'The Groundwork', `${wrapTimes(days.length, 'day')} to build on`);
