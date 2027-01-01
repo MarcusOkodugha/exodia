@@ -214,7 +214,7 @@ const MISSION_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none
 // so it stands still however many friends there are; what it finds takes the place of the rest. Recent sessions are on Home.
 const SETTINGS_PAGES = ['you', 'import', 'feedback', 'help', 'admin'];
 const menuRow = (route, label, icon, more = '') => { const on = view.route === route || (route === 'you' && SETTINGS_PAGES.includes(view.route)); return `<a class="navItem${on ? ' on' : ''}" href="#/${route === 'home' || route === 'mind' ? '' : route}"${more}${view.route === route ? ' aria-current="page"' : ''}>${icon}${label}</a>`; };
-const drawerContent = () => `<label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search your training" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
+const drawerContent = () => `<label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
       <div id="drawerList">${drawerList()}</div>
       <div class="menuRest">${menuRow('home', 'Home', ICONS.home)}${brainOn() ? menuRow('mind', 'Mind', DOORS.brain[1], ' data-door="brain"') + briefMenu() : ''}${menuRow('trends', 'Trends', ICONS.trends.replace('width="24" height="24"', 'width="22" height="22"'))}
       ${friendsSide()}</div>
