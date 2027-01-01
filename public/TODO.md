@@ -32,6 +32,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 ## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
 
 - [x] Silver bar, straight on and level when locked out, the hand and the far 20 turned as on a plate that rolls (v1146).
+- [x] (v1161) Straight ahead you see the steel (knurling, the plates' edges, a second light), and every plate has its number: the blank disc was a 5 kg plate (Marcus, 2 Jan). The bar's measures are right: 2350 long, 27 thick, 1435 between the collars.
 - [ ] Forearms: the same long clean muscles as on the standing figure, only turned at the wrist (`move()` in `public/lift3d.js`); compare close up with the standing one.
 - [x] Hands: a clear closed fist round the bar, the bar still seen through it (`POSES.top.fing`, `FIST` in `public/body3d.js`) (v1155).
 - [x] (v1149) One plate for the Wrapped and the lift: the Wrapped's soft shine with the text, hand and numbers of the lift's.

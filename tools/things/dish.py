@@ -89,7 +89,8 @@ def marks(deep=.0075):
     # Exodia in the logo's letters, the 20 and the hand: the same outlines as on the bar in the lift (public/things/marks.json, public/lift3d.js; Marcus, 31 Dec: "Shared plate"),
     # cast and ground as the letters were. Read from the rim as it rolls: the hand and one 20 stand on their heads
     out=[]
-    for rows in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/things/marks.json')))['20']:
+    marks = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/things/marks.json')))
+    for rows in marks['all'] + marks['20']:
         e=rows[0]; hand=e[1]<-800; far=abs(e[1])<500 and e[0]<-700; ox,oy=(-2680 if far else 0),(-2940 if hand else 0)
         cu=bpy.data.curves.new('m','CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; cu.extrude=.05
         for row in rows:
