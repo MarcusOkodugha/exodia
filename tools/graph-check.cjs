@@ -45,10 +45,17 @@ const run = async (browser, desk) => {
     const own = state, day = (date, sets) => ({ date, cardio: 0, exercises: sets.map(([name, kg, reps]) => ({ name, sets: [{ kg: String(kg), reps: String(reps) }] })) });
     state = { ...own, body: { kg: 100, sex: 'male', cm: 182, age: 30 }, sessions: [day('2026-10-01', [['Squat', 180, 1], ['Bench Press', 120, 1], ['Deadlift', 220, 1]]), day('2026-10-08', [['Bench Press', 120, 5]]), day('2026-10-15', [['Deadlift', 230, 1]])] }; memo.clear(); view.trendOpen = 'Total'; view.chartPick = null; render();
     const first = document.querySelector('.liftList .liftItem'), said = { row: first.dataset.name, now: [totalNow().actual, totalNow().expected], days: totalRows().map((one) => [one.lifted, Math.round(one.estimate)]), next: document.querySelector('.liftNext').textContent, says: document.querySelector('.readSays').textContent };
+    view.trendOpen = null; render(); said.opens = [view.trendOpen, document.querySelector('.card.open').dataset.trend, document.querySelector('.liftItem[aria-pressed="true"]').dataset.name];
+    view.trendOpen = 'Deadlift'; render(); said.picked = document.querySelector('.card.open').dataset.trend;
+    state = { ...state, sessions: [day('2026-10-01', [['Plank', 0, 1], ['Bench Press', 120, 1]])] }; memo.clear(); view.trendOpen = null; render(); said.without = document.querySelector('.card.open').dataset.trend;
+    location.hash = '#/home'; state = { ...state, sessions: [day('2026-10-01', [['Squat', 180, 1], ['Bench Press', 120, 1], ['Deadlift', 220, 1]])] }; memo.clear(); view.route = 'home'; view.trendOpen = null; lastPageHtml = ''; render(); said.beside = document.querySelector('.trendsSide .card.open')?.dataset.trend || null;
+    history.replaceState(null, '', '#/trends'); view.route = 'trends'; lastPageHtml = '';
     state = own; memo.clear(); return said;
   });
   say(total.row === 'Total' && total.now.join() === '530,545' && JSON.stringify(total.days) === '[[520,520],[520,535],[530,545]]', `${who}: the total stands first: 530 really lifted, 545 estimated, each day it went up`, total);
   say(/Next level: Advanced/.test(total.next) && /\+26 kg, from 545 to 571 kg/.test(total.next) && /530 kg · e1RM 545 kg · S 180, B 120, D 230/.test(total.says), `${who}: its next level comes from Strength Level's table for the three together`, total);
+  say(total.opens.every((name) => name === 'Total') && total.picked === 'Deadlift' && total.without === 'Bench Press', `${who}: Trends opens on Total, a lift you pick stays, and without all three it opens on one you have`, total); /* Marcus, 1 Jan */
+  if (desk) say(total.beside === 'Total', 'computer: beside Home it opens on Total too', total);
   await page.evaluate(() => { view.trendOpen = 'Plank'; view.chartPick = null; lastPageHtml = ''; render(); }); await page.waitForTimeout(200);
   await page.locator('.pickInfo').click(); await page.waitForTimeout(500); say((await at().catch(() => null)) === null || await page.evaluate(() => view.route === 'home'), `${who}: Open day opens it on Home`);
   await context.close();

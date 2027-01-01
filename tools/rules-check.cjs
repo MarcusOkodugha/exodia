@@ -20,10 +20,11 @@ const DECIDED = {
   recovery: 'Recovery has four steps; heavy days take the full time; only intense cardio counts (6 Nov, 7 Dec)',
   levels: 'Reps count: a set is its e1RM (26 Dec). A muscle has its main lift\'s level and a weaker lift never lowers it (15 Nov); abs one level harder (3 Dec); incline against bench (30 Nov)',
   typed: 'What a typed line becomes: no reps is 1 rep (13 Dec), squat 5x5 is 5 kg for 5, pull ups 3x8 is 3 sets (22 Dec)',
+  rides: 'A ride shows distance and time: what you said as you said it, the other with ~ at 18 km/h, 25 when intense; other movement and old rides as before (1 Jan)',
   names: 'One lift has one name; variants stay their own (22 Nov, 21 Dec); plain leg curl is the seated one (5 Dec)',
   shortcuts: 'B, S, D, L and the other shortcuts (29 and 30 Nov)'
 };
-const TYPED = ['bench 100x5', 'squat 140 5', 'squat 5x5', 'pull ups 3x8', 'dips +20 8', 'dips bw 12', 'plank 1 min', 'leg extension 60', 'bench 110 squat 150 deadlift 210', 'bänk 100 5', 'incline smith press 60 6 80 6', 'bench 100 3x5', 'ran 5k in 27 minutes', 'bike 10 min intense', 'hammer curl 15x12 20x12', 'leg curl 40 10', 'sit ups 30'];
+const TYPED = ['bench 100x5', 'squat 140 5', 'squat 5x5', 'pull ups 3x8', 'dips +20 8', 'dips bw 12', 'plank 1 min', 'leg extension 60', 'bench 110 squat 150 deadlift 210', 'bänk 100 5', 'incline smith press 60 6 80 6', 'bench 100 3x5', 'ran 5k in 27 minutes', 'bike 10 min intense', 'hammer curl 15x12 20x12', 'leg curl 40 10', 'sit ups 30', '1.5 kilometer bike', 'bike 10 km in 30 min', 'ran 5k'];
 const NAMES = ['Leg Curl', 'Lying Leg Curl', 'Pause Squat', 'Pull-ups', 'Squat (Barbell)', 'Seated Overhead Press', 'Trap Bar Deadlift', 'Lat Pullover', 'Decline Sit Up', 'Rope Pushdown'];
 
 (async () => {
@@ -52,7 +53,7 @@ const NAMES = ['Leg Curl', 'Lying Leg Curl', 'Pause Squat', 'Pull-ups', 'Squat (
   });
   await page.goto(`${process.env.BASE}/`); await page.waitForTimeout(1500);
   const answers = await page.evaluate(({ typed, names }) => {
-    const out = { percent: {}, e1rm: {}, pr: {}, best: {}, warmups: {}, exodia: {}, recovery: {}, levels: {}, typed: {}, names: {}, shortcuts: {} };
+    const out = { percent: {}, e1rm: {}, pr: {}, best: {}, warmups: {}, exodia: {}, recovery: {}, levels: {}, typed: {}, rides: {}, names: {}, shortcuts: {} };
     const safe = (fn) => { try { return fn(); } catch (error) { return `(${String(error.message).slice(0, 80)})`; } };
     const text = (html, pick) => { const at = document.createElement('div'); at.innerHTML = html; return at.querySelector(pick)?.textContent || ''; };
     for (const session of sortedSessions()) for (const exercise of session.exercises) {
@@ -65,6 +66,12 @@ const NAMES = ['Leg Curl', 'Lying Leg Curl', 'Pause Squat', 'Pull-ups', 'Squat (
     const load = muscleLoad(), levels = muscleLevels() || {};
     for (const [key] of MUSCLES) { if (key in load.fresh) out.recovery[key] = `${safe(() => recoveryStep(load, key)) || 'never'}, ${daysLeft(load, key)} days`; if (levels[key] !== undefined) out.levels[key] = Number(levels[key]).toFixed(2); }
     for (const line of typed) out.typed[line] = safe(() => { const got = parseLocally(line) || parseLocally(devLines(line)); /* as 17-send reads it */ return got ? JSON.stringify({ ...(got.entries ? { entries: got.entries } : got) }).replace(/"(heard|raw|text)":"[^"]*",?/g, '') : 'asks the AI'; });
+    const mine = state, date = '2026-06-10', ride = (what, steps, was = {}) => { try { state = { ...mine, sessions: [{ date, cardio: 0, exercises: [], ...was }] }; out.rides[what] = safe(() => { let said = ''; for (const step of steps) { const got = typeof step === 'string' ? parseLocally(step) : step; addEntries(got, date); said = describeAdd(got, date); } return `${cardioParts(sessionFor(date)).map((part) => `${part.name} ${cardioAmount(part)}`).join(' | ')} (${said.replace(/ (to|on) .*/, '')})`; }); } finally { state = mine; } };
+    for (const line of ['1.5 kilometer bike', '1.5 km bike intense', 'bike 10 min', 'bike 10 min intense', 'bike 10 km in 30 min', 'cyklade 1 mil', 'bike 100 m', 'bike 40 km intense', 'bike 2 hours', 'ran 5k', 'walk 20 min']) ride(line, [line]);
+    ride('twice, distance', ['bike 1.5 km', 'bike 3 km']); ride('twice, time', ['bike 10 min', 'bike 20 min']); ride('distance, then time', ['bike 1.5 km', 'bike 10 min']);
+    ride('from the AI, 1.5 km', [{ exercises: [], cardioMinutes: 4, cardioName: 'Cycling', cardioMeters: 1500, cardioGuess: true }]); ride('from the AI, swim 500 m', [{ exercises: [], cardioMinutes: 30, cardioName: 'Swimming', cardioMeters: 500, cardioGuess: true }]);
+    ride('bike 10 min, no: 20', ['bike 10 min', { exercises: [], cardioMinutes: 20, cardioTotal: true }]); ride('bike 1.5 km, no: it took 7 min', ['bike 1.5 km', { exercises: [], cardioMinutes: 7, cardioName: 'Cycling', cardioTotal: true }]);
+    ride('an old ride of 4 min', [], { cardio: 4, cardioName: 'Cycling' }); ride('an old ride of 90 km', [], { cardio: 216, cardioName: 'Cycling', cardioParts: [{ name: 'Cycling', minutes: 216, meters: 90000, guess: true }] });
     for (const name of names) out.names[name] = safe(() => strengthLogName(name));
     /* reps over 10 beside fewer (Marcus, 28 Dec), on a log of its own */
     const own = state, I = 'Incline Bench Press', on = (date, ...sets) => ({ date, cardio: 0, exercises: [{ name: I, sets }] });

@@ -601,9 +601,13 @@ const holdFrom = (value) => {
 };
 
 // Cardio words in English and Swedish, each with its name and a usual pace (minutes per km) for a distance with no time.
+// A ride (Marcus, 1 Jan: 1.5 km "took longer than 4 minutes … That's probably the intense speed. So show both"): 18 km/h, and the
+// 25 km/h it used to be only when it was intense (70%+, as recovery counts it).
+const RIDE_PACE = 60 / 18, RIDE_HARD = 2.4;
+const ridePace = (effort) => (Number(effort) >= 70 ? RIDE_HARD : RIDE_PACE);
 const CARDIO_WORDS = [
   [/^(run|ran|running|jog|jogged|jogging|löpning|sprang|sprungit|joggade)$/, 'Running', 6],
-  [/^(bike|biked|biking|cycling|cycled|cykel|cyklade|cyklat|cykling)$/, 'Cycling', 2.4],
+  [/^(bike|biked|biking|cycling|cycled|cykel|cyklade|cyklat|cykling)$/, 'Cycling', RIDE_PACE],
   [/^(walk|walked|walking|promenad|promenerade|gick)$/, 'Walk', 12],
   [/^(hike|hiked|hiking|vandring|vandrade)$/, 'Hiking', 15],
   [/^(swim|swam|swimming|simning|simmade)$/, 'Swimming', 25],
@@ -654,9 +658,10 @@ const parseCardio = (text) => {
     else if (/^(m|met)/.test(unit)) km = amount / 1000;
   }
   // A distance with no time: the usual pace for it (5 km running is about 30 minutes).
-  if (!minutes && km && pace) minutes = km * pace;
-  minutes = Math.round(minutes);
-  return minutes > 0 && minutes <= 600 ? { cardio: minutes, ...(name ? { cardioName: name } : {}), ...effort } : null;
+  const guess = !minutes && km > 0;
+  if (guess && pace) minutes = km * (name === 'Cycling' ? ridePace(effort.cardioEffort) : pace);
+  minutes = guess && name === 'Cycling' ? Math.max(1, Math.round(minutes)) : Math.round(minutes);
+  return minutes > 0 && minutes <= 600 ? { cardio: minutes, ...(name ? { cardioName: name } : {}), ...(name === 'Cycling' && km ? { cardioMeters: Math.round(km * 1000), ...(guess ? { cardioGuess: true } : {}) } : {}), ...effort } : null;
 };
 
 const parseChunk = (chunk) => {
@@ -863,7 +868,7 @@ const topKg = () => 2000;
 const parseLocally = (text) => {
   // "and" / "och" before a word starts the next thing ("bench 100 kg 3x5 and 20 min cardio"); "8, 8 and 6" stays one.
   const chunks = text.split(/\n|;|\.\s|\bthen\b|\bsen\b|\b(?:and|och)\b(?=\s+(?:[a-zåäö]|\d+\s*(?:min|minutes?|h|hours?|km|k)\b))/i).map((chunk) => (chunk || '').trim()).filter(Boolean);
-  const result = { exercises: [], cardioMinutes: 0 };
+  const result = { exercises: [], cardioMinutes: 0 }, moved = [];
   for (const chunk of chunks) {
     const tidy = tidyLine(chunk);
     const parsed = repsInRow(chunk) || threeNumbers(chunk) || parseChunk(chunk) || parseTagged(chunk) || (tidy !== chunk && (parseChunk(tidy) || parseTagged(tidy))) || repsFirstBodyweight(tidy);
@@ -871,11 +876,14 @@ const parseLocally = (text) => {
     if (parsed.empty) continue;
     if (parsed.cardio) {
       result.cardioMinutes += parsed.cardio;
+      moved.push(parsed);
       if (parsed.cardioName) result.cardioName = parsed.cardioName;
       if (parsed.cardioEffort) result.cardioEffort = parsed.cardioEffort;
     }
     else result.exercises.push(parsed);
   }
+  /* how far a ride was, when rides are all there is: one line can't say which of two activities a distance belongs to */
+  if (moved.length && moved.every((part) => part.cardioMeters)) { result.cardioMeters = moved.reduce((sum, part) => sum + part.cardioMeters, 0); if (moved.every((part) => part.cardioGuess)) result.cardioGuess = true; }
   return result.exercises.length > 0 || result.cardioMinutes > 0 ? result : null;
 };
 
@@ -1023,17 +1031,16 @@ const addEntries = (result, date = todayIso()) => {
   // "instead of", "change" or "not" also counts as a correction when the AI forgets to flag it.
   if (result.cardioMinutes) {
     const fixing = result.cardioTotal || (session.cardio && /\b(instead|change|changed|correct|should be|not \d+|was \d+)\b/i.test(`${result.transcript || ''} ${view.lastSaid || ''}`));
-    const name = movementName(result.cardioName);
+    const { name, minutes, ...rest } = cardioSaid(result), far = cardioFar({ name, ...rest });
     const parts = cardioParts(session);
-    const far = cardioFar({ meters: result.cardioMeters, guess: result.cardioGuess, effort: result.cardioEffort });
     // A distance adds to a row of the same activity that has a distance; next to a time-only row it gets its own.
     const same = parts.find((part) => part.name.toLowerCase() === name.toLowerCase() && (fixing || Boolean(part.meters) === Boolean(far.meters)));
     if (fixing && (same || parts.length <= 1)) {
       // A correction changes the activity it names (or the only one there is).
-      if (same) { same.minutes = Number(result.cardioMinutes); if (far.meters) { same.meters = far.meters; same.guess = far.guess; } if (far.effort) same.effort = far.effort; }
-      else parts.splice(0, parts.length, { name: result.cardioName ? name : parts[0]?.name || 'Movement', minutes: Number(result.cardioMinutes), ...far });
-    } else if (same) { same.minutes += Number(result.cardioMinutes); if (far.meters) { same.meters += far.meters; same.guess = Boolean(same.guess && far.guess); } if (far.effort) same.effort = far.effort; }
-    else parts.push({ name, minutes: Number(result.cardioMinutes), ...far });
+      if (same) { const longer = same.minutes !== minutes; same.minutes = minutes; if (far.meters) { same.meters = far.meters; same.guess = far.guess; same.aboutTime = far.aboutTime; } else if (longer && same.guess && same.aboutTime) same.guess = false; if (far.effort) same.effort = far.effort; if (same.aboutMeters || far.aboutMeters) same.aboutMeters = same.meters ? 0 : rideMeters(same); }
+      else parts.splice(0, parts.length, rideBoth({ name: result.cardioName ? name : parts[0]?.name || 'Movement', minutes, ...far, aboutMeters: 1 }));
+    } else if (same) { addFar(same, { ...far, minutes }); if (far.effort) same.effort = far.effort; }
+    else parts.push({ name, minutes, ...far });
     setCardioParts(session, parts);
   }
   view.open.add(date);

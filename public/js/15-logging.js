@@ -743,7 +743,7 @@ const addLog = (said, did, extra = {}) => {
   if (step && !replaying && Date.now() - step.at < 1500 && !OFF_LINE.test(did?.[0] || '')) step.title = String(did?.[0] || said || '').slice(0, 80);
 };
 
-const describeAdd = (result, day) => result.cardioTotal && !result.exercises?.length ? `${movementName(result.cardioName)} is now ${humanMinutes(result.cardioMinutes)} ${onDay(day)}` : `Added ${[...(result.exercises || []).map((exercise) => `${findExerciseName(exercise.name) || titleCase(exercise.name)} ${setCount(exercise.sets.length)}`), ...(result.cardioMinutes ? [`${result.cardioName ? movementName(result.cardioName) : 'movement'} ${cardioAmount({ minutes: result.cardioMinutes, meters: result.cardioMeters, guess: result.cardioGuess })}`] : [])].join(', ')} to ${dayLabel(day)}`;
+const describeAdd = (result, day) => result.cardioTotal && !result.exercises?.length ? `${movementName(result.cardioName)} is now ${humanMinutes(cardioSaid(result).minutes)} ${onDay(day)}` : `Added ${[...(result.exercises || []).map((exercise) => `${findExerciseName(exercise.name) || titleCase(exercise.name)} ${setCount(exercise.sets.length)}`), ...(result.cardioMinutes ? [`${result.cardioName ? movementName(result.cardioName) : 'movement'} ${(({ name, minutes, ...rest }) => cardioAmount({ minutes, ...cardioFar({ name, ...rest, effort: 0 }) }))(cardioSaid(result))}`] : [])].join(', ')} to ${dayLabel(day)}`;
 
 // Your words win over the AI's guess: when the note spells out a more specific lift ("incline dumbbell press") than the
 // one the AI returned ("Incline Bench Press", whose only word in the note is "incline"), use the one you spelled out.

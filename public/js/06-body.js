@@ -1229,8 +1229,10 @@ const trendList = () => {
   const names = [...history.keys()].sort((first, second) => history.get(second).at(-1).date.localeCompare(history.get(first).at(-1).date));
   const big = BIG_THREE.filter((name) => history.has(name));
   const rest = names.filter((name) => !big.includes(name));
-  const total = view.trendOpen === TOTAL && totalNow().expected > 0;
-  if (!total && !history.has(view.trendOpen) && names.length) view.trendOpen = ['Squat', 'Bench Press', 'Deadlift'].find((name) => big.includes(name)) || names[0];
+  /* nothing picked yet: Total, the first row (Marcus, 1 Jan: "obviously change it to total"); without all three lifts, the first of them you have */
+  const hasTotal = totalNow().expected > 0;
+  if (!(hasTotal && view.trendOpen === TOTAL) && !history.has(view.trendOpen) && names.length) view.trendOpen = hasTotal ? TOTAL : ['Squat', 'Bench Press', 'Deadlift'].find((name) => big.includes(name)) || names[0];
+  const total = view.trendOpen === TOTAL;
   const card = (name) => {
     const all = history.get(name);
     const open = view.trendOpen === name;

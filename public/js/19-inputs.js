@@ -257,7 +257,7 @@ document.addEventListener('change', (event) => {
       const key = distance ? 'meters' : 'effort';
       if (fine && (Number(part[key]) || 0) !== next) {
         const words = distance ? (next ? humanMeters(next) : 'no distance') : next ? `${next}% effort` : 'no effort';
-        changeWithUndo(`${part.name} ${words} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, [key]: next, ...(distance ? { guess: false } : {}) } : item))), distance ? 'Change distance' : 'Change effort');
+        changeWithUndo(`${part.name} ${words} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? rideBoth({ ...item, [key]: next, ...(distance && !(next && item.aboutTime) ? { guess: false } : {}) }) : item))), distance ? 'Change distance' : 'Change effort');
         save();
       }
     }
@@ -271,7 +271,7 @@ document.addEventListener('change', (event) => {
       const parts = cardioParts(session);
       const part = parts[Number(target.dataset.index)];
       if (part && part.minutes !== minutes) {
-        changeWithUndo(`${part.name} ${humanMinutes(minutes)} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, minutes, guess: false } : item))), 'Change cardio time');
+        changeWithUndo(`${part.name} ${humanMinutes(minutes)} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? rideBoth({ ...item, minutes, guess: false }) : item))), 'Change cardio time');
         save();
       }
     }
@@ -681,6 +681,15 @@ document.addEventListener('submit', (event) => {
 window.addEventListener('hashchange', route);
 const homeKept = ({ target }) => { if ((target === document || target.id === 'app') && pageMoved() && view.route === 'home' && /^#?\/?$/.test(location.hash)) view.homeScroll = scroller().scrollTop; };
 document.addEventListener('scroll', homeKept, { passive: true, capture: true });
+/* Exodia at the top, when you are far down Home: you see the page travel up to its start (Marcus, 1 Jan). From another page it is the way Home, as
+   before; under Mind, the map or anything else that covers Home it does nothing. Held by tools/leave-check.cjs. */
+document.addEventListener('click', (event) => {
+  const name = event.target.closest?.('.brand, .sideBrand, .drawerBrand');
+  if (!name || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || view.route !== 'home' || !/^#?\/?$/.test(location.hash) || pageCovered() || scroller().scrollTop < 1) return;
+  event.preventDefault();
+  if (view.menu) { view.menu = false; render(); }
+  pageFree(); scroller().scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+});
 desktopQuery.addEventListener('change', render);
 view.focusDraft = desktopQuery.matches;
 // /Patrik: an invite with a name. Fill it in on a fresh device and say hello by name.
