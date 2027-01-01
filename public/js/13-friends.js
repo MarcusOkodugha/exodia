@@ -413,10 +413,9 @@ const friendsSide = () => {
   if (!featureOn('friends')) return '';
   const requests = (view.social?.requests || []).length;
   const friends = friendsList();
-  return `<div class="fxSide"><p class="drawerLabel">Friends</p>
+  return `<div class="fxSide"><div class="fxHead"><p class="drawerLabel">Friends</p><a class="iconBtn fxPlus" href="#/friends" aria-label="Add friends">${requests ? `<span class="fxCount">${inMiddle(requests)}</span>` : ICONS.plus}</a></div>
     ${friends.length ? `<a class="fxRow${view.route === 'together' ? ' on' : ''}" href="#/together">${togetherIcon()}<span class="fxName">Train together</span></a>` : ''}
-    ${friends.length > 5 ? '<div class="fxScroll">' : ''}${friends.map((friend) => `<a class="fxRow${view.route === 'friend' && view.friendHandle === friend.handle ? ' on' : ''}" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${friendStatus(friend) ? `<span class="fxSub">${friendStatus(friend)}</span>` : ''}</span>${view.isAdmin && friend.admin?.errors ? `<span class="fxErr" data-action="friend-fails" data-handle="${friend.handle}">${friend.admin.errors} ${friend.admin.errors === 1 ? 'error' : 'errors'}</span>` : ''}</a>`).join('')}${friends.length > 5 ? '</div>' : ''}
-    <a class="fxRow fxAdd${view.route === 'friends' ? ' on' : ''}" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="fxName">Add friends</span>${requests ? `<span class="fxCount">${inMiddle(requests)}</span>` : ''}</a></div>`;
+    <div class="fxScroll">${friends.map((friend) => `<a class="fxRow${view.route === 'friend' && view.friendHandle === friend.handle ? ' on' : ''}" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${friendStatus(friend) ? `<span class="fxSub">${friendStatus(friend)}</span>` : ''}</span>${view.isAdmin && friend.admin?.errors ? `<span class="fxErr" data-action="friend-fails" data-handle="${friend.handle}">${friend.admin.errors} ${friend.admin.errors === 1 ? 'error' : 'errors'}</span>` : ''}</a>`).join('')}</div></div>`;
 };
 
 // The Friends page: find people by name, answer requests, and choose what friends see.

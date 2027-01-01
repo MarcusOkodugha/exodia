@@ -58,6 +58,9 @@ const renderYou = () => {
       ${featureOn('friends') ? `<a class="row setLink" href="#/friends"><span>Friends</span><span class="muted">Add friends, what they see</span>${ICONS.chevRight}</a>` : ''}
       <a class="row setLink" href="#/feedback"><span>Help &amp; feedback</span><span class="muted">How it works, ideas, bugs</span>${ICONS.chevRight}</a>
       <a class="row setLink" href="#/import"><span>Add your data</span><span class="muted">Files from other apps</span>${ICONS.chevRight}</a>
+      ${musicOn() ? `<a class="row setLink" href="#/" data-music="open"><span>Music</span><span class="muted">Your songs and the sand</span>${ICONS.chevRight}</a>` : ''}
+      ${view.isAdmin ? `<a class="row setLink" href="#/admin"><span>Admin</span><span class="muted">Only you see this</span>${ICONS.chevRight}</a>` : ''}
+      <a class="row setLink" href="#/mission"><span>Mission</span><span class="muted">Why Exodia is here</span>${ICONS.chevRight}</a>
     </section>
     ${loginRows()}
     ${computerRow()}

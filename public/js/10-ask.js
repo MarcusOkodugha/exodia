@@ -161,7 +161,7 @@ const searchResults = () => {
 const recentName = (session) => remember(`recentName|${session.date}|${view.kgAsk ? `${view.kgAsk.name}|${view.kgAsk.date}|${view.kgAsk.kg}` : ''}`, () => esc(dayName(session)));
 const recentRows = () => sortedSessions().slice(0, 8).map((session) => ({ session, name: recentName(session) })).map(({ session, name }) => `<button class="drawerRow" data-action="jump-session" data-date="${session.date}"><span class="dayName" title="${name}">${name}</span><span class="muted">${['Today', 'Yesterday'].includes(dayLabel(session.date)) ? dayLabel(session.date) : parseIso(session.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(session.date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: '2-digit' }) })}</span></button>`).join('') || '<p class="drawerRow muted">None yet</p>';
 
-const drawerList = () => (view.search.query.trim() ? `<p class="drawerLabel">${esc(view.search.answer?.label || 'Results')}</p>${searchResults()}` : `<p class="drawerLabel">Recent sessions</p>${recentRows()}`);
+const drawerList = () => (view.search.query.trim() ? `<p class="drawerLabel">${esc(view.search.answer?.label || 'Results')}</p>${searchResults()}` : '');
 
 const paintSearch = () => {
   const list = document.getElementById('drawerList');
@@ -209,15 +209,17 @@ const runAiSearch = () => {
 
 /* the hand of the logo as a line, like the other icons in the menu */
 const MISSION_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V5.5a1.6 1.6 0 0 1 3.2 0V3.8a1.8 1.8 0 0 1 3.6 0v1.7a1.6 1.6 0 0 1 3.2 0V11c1.5.4 3 .1 4.5-.9-1.3 1.5-1.9 3-2.2 4.8-.7 4.2-3.4 7.1-7.3 7.1s-6.6-2.9-7.3-7.1C4.4 13.1 3.8 11.6 2.5 10.1c1.5 1 3 1.3 4.5.9z"/><circle cx="12" cy="15.5" r="1.6"/></svg>';
-const drawerContent = () => {
-  const history = exodiaHistory();
-  return `${[['home', 'Home', ICONS.home], ...(brainOn() ? [['mind', 'Mind', DOORS.brain[1]]] : []), ...(musicOn() ? [['music', 'Music', MUSIC_ICON.replace('width="20" height="20"', 'width="22" height="22"')]] : []), ['trends', 'Trends', ICONS.trends.replace('width="24" height="24"', 'width="22" height="22"')], ['import', 'Add your data', ICONS.clip.replace('width="18" height="18"', 'width="22" height="22"')], ['feedback', 'Help & feedback', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/></svg>'], ...(view.isAdmin ? [['admin', 'Admin', ICONS.admin]] : []), ['you', 'Settings', ICONS.settings], ['mission', 'Mission', MISSION_ICON]].map(([route, label, icon]) => `<a class="navItem${view.route === route || (route === 'feedback' && view.route === 'help') ? ' on' : ''}" href="#/${route === 'home' || route === 'mind' || route === 'music' ? '' : route}"${route === 'mind' ? ' data-door="brain"' : route === 'music' ? ' data-music="open"' : ''} ${view.route === route ? 'aria-current="page"' : ''}>${icon}${esc(label)}</a>${route === 'mind' ? briefMenu() : ''}`).join('')}
-      ${friendsSide()}
-      <label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search your training" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
-      <div id="drawerList"${view.search.room ? ` style="min-height:${view.search.room}px"` : ''}>${drawerList()}</div>
-      <div class="drawerTools"><button class="drawerTool" data-action="undo-change" ${undoSteps.length ? '' : 'disabled'}>Undo</button><button class="drawerTool" data-action="redo-change" ${redoSteps.length ? '' : 'disabled'}>Redo</button></div>
-      <button class="drawerVersion num" data-action="update-now" aria-label="Update now">${versionText()}</button>`;
-};
+// The menu, on the computer's side and on the phone. What was in it and left (Marcus, 1 Jan: "There's too many stuff over there") stands in
+// Settings: Add your data, Help & feedback, Music, Admin, Mission. The search stays ("the search bar is gone, which doesn't work"), on top,
+// so it stands still however many friends there are; what it finds takes the place of the rest. Recent sessions are on Home.
+const SETTINGS_PAGES = ['you', 'import', 'feedback', 'help', 'admin'];
+const menuRow = (route, label, icon, more = '') => { const on = view.route === route || (route === 'you' && SETTINGS_PAGES.includes(view.route)); return `<a class="navItem${on ? ' on' : ''}" href="#/${route === 'home' || route === 'mind' ? '' : route}"${more}${view.route === route ? ' aria-current="page"' : ''}>${icon}${label}</a>`; };
+const drawerContent = () => `<label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search your training" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
+      <div id="drawerList">${drawerList()}</div>
+      <div class="menuRest">${menuRow('home', 'Home', ICONS.home)}${brainOn() ? menuRow('mind', 'Mind', DOORS.brain[1], ' data-door="brain"') + briefMenu() : ''}${menuRow('trends', 'Trends', ICONS.trends.replace('width="24" height="24"', 'width="22" height="22"'))}
+      ${friendsSide()}</div>
+      <div class="menuFoot">${menuRow('you', 'Settings', ICONS.settings)}
+      <div class="drawerTools"><button class="drawerTool" data-action="undo-change" ${undoSteps.length ? '' : 'disabled'}>Undo</button><button class="drawerTool" data-action="redo-change" ${redoSteps.length ? '' : 'disabled'}>Redo</button><button class="drawerVersion num" data-action="update-now" aria-label="Update now">${versionText()}</button></div></div>`;
 
 // How to get data out of other apps; used on onboarding and on the "Add your data" page.
 const exportHelp = (open) => `<details class="onboardHow"${open ? ' open' : ''}><summary>How to export from your app</summary>

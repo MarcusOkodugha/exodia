@@ -3562,3 +3562,21 @@ html.timeOn .earth > .earthThings, html.timeOn .earthSays h2, .timeline.onEarth 
 .cut { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
 .tgName.cut { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); }
 [data-sides]:not([data-sides="0 0"]) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--cutLeft), #000 calc(100% - var(--cutRight)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--cutLeft), #000 calc(100% - var(--cutRight)), transparent); }
+
+/* The menu (Marcus, 1 Jan): the search on top, friends take the room there is, Settings and Undo always at the foot. */
+#drawerList:empty { display: none; }
+#drawerList:not(:empty) { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+#drawerList:not(:empty) + .menuRest { display: none; }
+.drawer .searchBox, .side .searchBox { margin: 0 0 8px; }
+.menuRest { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.menuRest > .navItem, .fxHead, .fxSide > .fxRow { flex: none; }
+.menuRest .fxSide { flex: 0 1 auto; min-height: 0; margin: 0; display: flex; flex-direction: column; }
+.menuRest .fxScroll { flex: 0 1 auto; min-height: 0; max-height: none; padding-bottom: 24px; }
+.menuRest .fxScroll > .fxRow { flex: none; }
+.fxHead { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.fxHead .drawerLabel, .side .fxHead .drawerLabel { margin: 0 12px; }
+.fxPlus { color: var(--text2); }
+.menuFoot { flex: none; padding-top: 4px; }
+.menuFoot .drawerTools, .side .menuFoot .drawerTools { margin: 4px 12px 0; align-items: center; }
+.menuFoot .drawerVersion { margin: 0 0 0 auto; white-space: nowrap; }
+@media (min-width: 1024px) { .side .menuFoot .drawerTools { flex-wrap: wrap; row-gap: 0; margin-bottom: 8px; } .side .menuFoot .drawerVersion { flex: 1 0 100%; margin: 0; } } /* narrower there: a line of its own, as it was */
