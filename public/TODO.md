@@ -31,6 +31,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 ## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
 
 - [x] Silver bar, straight on and level when locked out, the hand and the far 20 turned as on a plate that rolls (v1146).
+- [x] (v1161) Straight ahead you see the steel (knurling, the plates' edges, a second light), and every plate has its number: the blank disc was a 5 kg plate (Marcus, 2 Jan). The bar's measures are right: 2350 long, 27 thick, 1435 between the collars.
 - [ ] Forearms: the same long clean muscles as on the standing figure, only turned at the wrist (`move()` in `public/lift3d.js`); compare close up with the standing one.
 - [x] Hands: a clear closed fist round the bar, the bar still seen through it (`POSES.top.fing`, `FIST` in `public/body3d.js`) (v1155).
 - [x] (v1149) One plate for the Wrapped and the lift: the Wrapped's soft shine with the text, hand and numbers of the lift's.
@@ -369,7 +370,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
 - **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25). **A way back on the Earth**: `earthStep` before every jump, `earthReturn` (23).
-- **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22).
+- **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22). **Where the menu's places stand on the phone**: `menuMain` (55).
 
 ### Swipe, scroll, close
 - **Swipe a row left to delete**: `.swipe` holding `.swipeDel` and `.swipeFace` (20).
@@ -793,6 +794,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## Done (recent)
 
 - [x] v1160: the phone updates itself (Marcus, 2 Jan): just opened or back after five minutes and not touched yet, the new version loads by itself, once (`justCame` in `12-shell`). Open: only his iPhone shows how it looks there; in Mind it still waits.
+- [x] v1160: two other phone menus to try, only on Marcus's user (Marcus, 1 Jan): Developer list, Phone menu: Small sidebar or Bottom bar. `55-menus.js`, `styles/menus.css`. Open: which one he keeps, if any.
+
 - [x] v1157: a shorter menu (Marcus, 1 Jan): search on top, Trends before the brief, one logo in sight; Add your data, Help & feedback, Music, Admin and Mission in Settings. `drawerContent` in `10-ask.js`.
 - [x] v1158: Search in the menu is a plain row, not a box (Marcus, 1 Jan: "Just have it look like how it does here in Claude"). Still the field itself: `.searchBox` in `box.css`.
 

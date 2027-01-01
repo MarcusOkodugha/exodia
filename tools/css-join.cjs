@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const from = path.join(__dirname, '../styles'), to = path.join(__dirname, '../public/styles.css');
 /* the order counts: of two rules that weigh the same the later one wins */
-const ORDER = ['base', 'trends', 'exodia', 'strength', 'day', 'shell', 'box', 'calendar', 'onboarding', 'admin', 'settings', 'login', 'friends', 'together', 'body', 'timeline', 'last'];
+const ORDER = ['base', 'trends', 'exodia', 'strength', 'day', 'shell', 'box', 'calendar', 'onboarding', 'admin', 'settings', 'login', 'friends', 'together', 'body', 'timeline', 'menus', 'last'];
 const joined = () => `/* Never change this file: it is made of the files in styles/ by tools/css-join.cjs. */\n\n${ORDER.map((name) => fs.readFileSync(path.join(from, `${name}.css`), 'utf8')).join('\n')}`;
 module.exports = { ORDER, joined };
 if (require.main === module) {

@@ -683,7 +683,7 @@ document.addEventListener('scroll', homeKept, { passive: true, capture: true });
 /* Exodia at the top, when you are far down Home: you see the page travel up to its start (Marcus, 1 Jan). From another page it is the way Home, as
    before; under Mind, the map or anything else that covers Home it does nothing. Held by tools/leave-check.cjs. */
 document.addEventListener('click', (event) => {
-  const name = event.target.closest?.('.brand, .sideBrand, .drawerBrand');
+  const name = event.target.closest?.('.brand, .sideBrand, .drawerBrand, [data-menu="home"]');
   if (!name || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || view.route !== 'home' || !/^#?\/?$/.test(location.hash) || pageCovered() || scroller().scrollTop < 1) return;
   event.preventDefault();
   if (view.menu) { view.menu = false; render(); }
