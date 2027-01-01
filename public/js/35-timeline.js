@@ -283,7 +283,7 @@ const timeStage = (height = time.says.more.offsetHeight, animate = false) => {
   const over = document.querySelector('.body3dOver.on'); if (!over || !['log', 'brain', 'body'].includes(time.host)) return;
   /* in the Wrapped on the phone your body has the whole height down to the words (wrapStage in 53-chapters.js) */
   const { more } = time.says, strip = time.box.getBoundingClientRect().top + 48 + more.offsetHeight - height, room = typeof wrapStage === 'function' ? wrapStage(over, strip) : null;
-  const floor = room ? room.floor : strip, whole = room ? room.whole : floor + height - TIME_MORE(), part = Math.max(0, Math.min(1, floor / whole)), small = part < 0.995;
+  const floor = room ? room.floor : strip, whole = room ? room.whole : floor + height - TIME_MORE() + boxLift /* the box brought up under it: 54-box-up.js */, part = Math.max(0, Math.min(1, floor / whole)), small = part < 0.995;
   over.style.setProperty('--figMove', animate && !reducedMotion.matches ? 'scale 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s' : 'none'); over.style.setProperty('--figDown', room ? `0 ${Math.round(room.down * part)}px` : 'none');
   over.style.setProperty('--figScale', small ? part.toFixed(4) : 'none'); over.style.setProperty('--figSeen', small ? Math.max(0, Math.min(1, (floor - 90) / 40)).toFixed(2) : '1');
 };
@@ -411,7 +411,7 @@ const timeWarm = () => {
 /* ---------- opening and closing ---------- */
 const timeFits = () => ['trends', 'home', 'friend'].includes(view.route) && body3d && state.body?.kg && state.body?.sex && growDays().length > 1;
 const timeRoom = () => {
-  const { box, host } = time, bar = ['log', 'brain'].includes(host) ? document.querySelector('.dock .prompt')?.getBoundingClientRect() : null;
+  const { box, host } = time, bar = ['log', 'brain'].includes(host) && !(host === 'log' && view.route === 'friend' && featureOn('friends')) ? document.querySelector('.dock .prompt')?.getBoundingClientRect() : null;
   time.half = time.scroll.clientWidth / 2;
   if (host !== 'earth' && typeof grabKeep === 'function' /* a reload with it open draws it before 20-gestures.js is there, which calls this again */) { const { more } = time.says, over = GRAB_TOP - box.querySelector('.timeIn').getBoundingClientRect().top; if (over > 0 && more.offsetHeight > TIME_MORE()) { const height = Math.max(TIME_MORE(), Math.round(more.offsetHeight - over)); more.style.transition = 'none'; grabKeep('timeDay', height === TIME_MORE() ? null : height); } } /* a lower window: never higher than there is room for */
   if (host === 'earth') return; /* it has its own place there, under the words of the sun */
@@ -477,7 +477,7 @@ const timeClose = () => {
 // The box stays in sight while the body flies back to its page.
 const timeDockDown = () => { if (time || !document.documentElement.classList.contains('timeDock')) return; if (document.querySelector('.body3dOver.on') && !view.brain) setTimeout(timeDockDown, 50); else document.documentElement.classList.remove('timeDock'); };
 // After every redraw and every way in or out: the strip stands where you are, on the same day. The log is as you left it, so there it closes.
-const timeSync = () => growHere(timeSyncHere);
+const timeSync = () => { growHere(timeSyncHere); boxSync(); };
 const timeSyncHere = () => {
   const root = document.documentElement, host = timePlace();
   if (time && time.host !== host) {

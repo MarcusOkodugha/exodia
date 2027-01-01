@@ -6,6 +6,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1153: swipe up and the box is there on your body full screen, the whole body in Mind, everyone in Train together and a friend's page, with Home in it (Marcus, 1 Jan, `54-box-up.js`, held by `tools/box-up-check.cjs`). Only his iPhone shows how the swipe feels. Not there: the brief and the Wrapped (the swipe brings the chapters), Music (no swipes, 28 Dec), a picture opened large, sharing, the mission.
+
+- v1152: far down Home, a tap on Exodia at the top (phone, computer, the menu) travels up to the start, where it did nothing before (Marcus, 1 Jan; 19-inputs.js). Held by `tools/leave-check.cjs`. Only a real iPhone shows how smooth it is.
+
 - v1154: everyone's Wrapped as full as his (Marcus, 1 Jan): a friend's has their brain, their twin (`wrapTwin(year, part)`, found among you and the friends you see) and January beside today; who got stronger without a new level sees January too (`wrapWas`); the best lift also when it was never beaten; under 8 days the best lift, levels and twin as well. The twin stood there alone for everyone who never hit Exodia: fixed in `duoOff`/`setPeople`. Held by `tools/wrap-friends-check.cjs`.
   - [ ] Exodia hits in a friend's Wrapped: their old days hold only their bests, so the server has to send the days they hit it. Needs his yes.
   - [ ] The name of a friend's year (`wrapNamed`) counts only the days they beat a best, so "Back after 40 days away" or "12 days to build on" can be wrong for them. Count the days they share, else leave the name out. Needs his yes.
@@ -368,6 +372,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Swipe a row left to delete**: `.swipe` holding `.swipeDel` and `.swipeFace` (20).
 - **Swipe between pages**: `pageSwipe` (20); a new page joins its list of routes. Things that slide sideways themselves go in `PAGE_SWIPE_SKIP`.
 - **Hold**: `hold` (20). **Swipe a pill away**: `pillSwipe` (20). **Drag the panel over the box**: `setSheet` (11).
+- **The box where it is out of sight** (a full screen thing, swiped up): one more place in `boxWhere`, what goes up with it in `boxRises` (54).
 - **Line to drag for more or less text**: `grabLine` (11) with its sizes in `grabOf` (20): the panel, the notes in Mind, a long text in the box.
 - **The notes in Mind on the phone**: `brainPage` (21), the same list outside and inside the brain, never styled apart; its title is the open dot (`dotsTake`, `dotsSlide`).
 - **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **What stands under a part in Mind**, clicked or under the mouse: `partNotes` (30). **A linked note as a row to tap**: `linkLine` (21), hung from its note by a tree's `.treeBend` (notes.css), under a name inside the brain `insideGoes` (29).
@@ -782,7 +787,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
-- [x] v1150: a bike ride shows distance and time (Marcus, 1 Jan). `cardioSaid`, `rideBoth`, `RIDE_PACE` (18 km/h) and `RIDE_HARD` (25). Held by `rules` (rides). Running, walking and swimming are as before: "ran 5k" typed still shows only minutes; asked Marcus whether they should work the same.
+- [x] v1151: a bike ride shows distance and time (Marcus, 1 Jan). `cardioSaid`, `rideBoth`, `RIDE_PACE` (18 km/h) and `RIDE_HARD` (25). Held by `rules` (rides). Running, walking and swimming are as before: "ran 5k" typed still shows only minutes; asked Marcus whether they should work the same.
 
 - [x] v1094: the brief inside the brain on the phone: the light goes down to the words, which stand higher, right under the dot they are about (Marcus, 29 Dec). `insideBrief` in `29-inside.js`. Not yet seen on his iPhone.
 - [x] v1084: on the computer the mouse on a lift in a day shows its graph at the right with that day marked, a click keeps it, and the lift is had just beside its name too (Marcus, 29 Dec). `open-trend` in `43-shows.js`, held by `tools/shows-check.cjs`.

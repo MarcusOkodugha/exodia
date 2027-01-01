@@ -1929,7 +1929,7 @@ body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo:not(.n
    overlaps the figure's edge, so nothing of the page ever peeks between them. */
 /* not .dock * : a :has() before a descendant star restyled the whole page on every change (19 ms at 4x CPU); the
    hidden box's children can't show or take taps anyway */
-body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hidden; opacity: 0 !important; pointer-events: none !important; }
+html:not(.boxUp, .boxHeld) body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hidden; opacity: 0 !important; pointer-events: none !important; }
 
 /* What's new, opened out of its pill: the same clay, the big things in white, the way to Settings at the bottom. */
 .dock .newsCard { white-space: normal; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 18px 4px; border-radius: 22px; background: var(--clay); color: #fff; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); animation: pillIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--since, 0ms) both; }
@@ -2009,6 +2009,30 @@ body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hid
 .helpShortGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
 .helpShort { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 20px; color: var(--text); min-width: 0; }
 .helpShort .slashCmd { flex: none; min-width: 2.2em; font-weight: 600; }
+
+/* The box brought up where it is out of sight (js/54-box-up.js): your body full screen, in the dark too, everyone full screen, a friend's page. It
+   lies over all of that, and what stands at the foot stands over it. Down, a small line at the foot shows that it is there. */
+html.boxPage:not(.boxUp, .boxHeld) .dock { visibility: hidden; opacity: 0; pointer-events: none; }
+html.boxHere:is(.boxUp, .boxHeld) .dock { z-index: 86; visibility: visible; opacity: 1; pointer-events: auto; transition: none; touch-action: none; }
+html.boxHere:not(.boxPage):is(.boxUp, .boxHeld) .dock:not(.open) { background: none; }
+html.boxHere:not(.boxPage) .dock::before, html.boxHere .dock :is(.anatomyGo, .newsCard):not(.newsLog) { display: none; }
+html.boxPage .backDock { touch-action: none; transition: opacity 0.2s ease; }
+html.boxPage:is(.boxUp, .boxHeld) .backDock { opacity: 0; } html.boxPage.boxUp .backHome { pointer-events: none; }
+html.boxLine.boxUp :is(.body3dModes, .body3dOver .body3dName, .timeline:not(.wrapTime), .tgStage.full > :is(.tgNames, .tgRadios)), html.boxLine.boxUp:not(.timeBody) .openTools { translate: 0 calc(-1 * var(--boxRise, 130px)); }
+html.boxHere .body3dModes::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 200px; background: var(--bg); } /* raised, the page behind never shows under it */
+.boxBar { display: none; position: fixed; z-index: 87; left: 50%; bottom: max(0px, calc(env(safe-area-inset-bottom) - 20px)); width: 140px; height: 26px; margin: 0 0 0 -70px; padding: 0; border: 0; background: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.boxBar::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--text2); opacity: 0.6; }
+html.boxHere .boxBar { display: block; } html.boxHere.boxUp .boxBar { translate: 0 calc(-1 * var(--boxRise, 130px)); }
+html.boxHere:not(.boxUp) .boxBar::after { animation: grabHint 1.4s ease-in-out 1.2s 2; }
+html.brainDark .boxBar::after { background: var(--softOnDark); }
+body:has(> .body3dOver .body3dName.on) > .boxBar { opacity: 0; } /* the name of the muscle stands there */
+body:has(.dock.open) > .boxBar { display: none; } /* the panel has a line of its own */
+@media (hover: hover) { html.boxHere:not(.boxPage, .boxLine) .boxBar { display: none; } } /* the mouse down there brings it */
+@media (min-width: 1024px) {
+  html.boxHere.boxUp:not(.boxPage, .inBrain) .desk .dock, html.boxHeld:not(.boxPage, .inBrain) .desk .dock { --boxMid: round(min(50vw, 100vw - min(356px, 26vw + 16px) - 350px), 1px); translate: calc(var(--boxMid) - 50vw + 54px) 0; }
+  html.boxPage .boxBar { left: calc(50vw - 54px); }
+}
+@media (prefers-reduced-motion: reduce) { html.boxHere .boxBar::after { animation: none; } }
 
 /* The calendar: months, days and their shades, a visit, the numbers of a year, cardio. */
 

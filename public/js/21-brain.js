@@ -134,7 +134,7 @@ const brainShow = () => {
   root.classList.toggle('inBrain', Boolean(brain)); mindWrap();
   barTint();
   insideLook();
-  if (!brain) { namesOut(); pageBack(); insideGone(); guideClose(); if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d?.brainSet?.({ on: false }); return; }
+  if (!brain) { namesOut(); pageBack(); insideGone(); guideClose(); if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d?.brainSet?.({ on: false }); boxSync(); return; }
   brainHint();
   const at = peek || brain, note = view.brainNotes.find((one) => one.id === at.note); /* peek: what the mouse rests on (30-hover.js) */
   const lit = (!peek && note?.muscles) || [];
@@ -144,6 +144,7 @@ const brainShow = () => {
   const look = whole ? 'body' : lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : at.sel === 6 || at.part === 6 ? 'cord' : 'brain';
   body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay, flesh: Boolean(view.flesh), now: Boolean(peek) });
   if (lit.length) body3d.brainFace?.(lit[0]);
+  boxSync();
 };
 const brainGo = (brain) => { guideLeft(); if (view.wrapOpen && !brief && !desktopQuery.matches && brain && (brain.sel !== null || brain.note || brain.find)) wrapPanel(false); /* a tap on the brain or a note: the notes are there again */ if (view.decide && (!brain || brain.body || brain.sel !== view.brain?.sel || (brain.note && brain.note !== view.decide.note))) decideOff(); const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; dotPicked(); if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) { mindWas = mindShown; mindShown = MIND_FIRST; touchHere.clear(); frontId = null; } const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); timeSync(); /* the strip goes along between the brain and the whole body, on the same day */ syncBrainList(); if (brain && !brain.body && again) namesIn(); else if (brain) namesOf(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
 // To another note, by a link, its dot or its name. Tied to the one you are at: you travel along the line between them, so you
