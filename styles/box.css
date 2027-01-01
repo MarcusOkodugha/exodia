@@ -254,9 +254,9 @@ html.brainDark .dock .prompt .promptBar .modelTag.ready::after { -webkit-text-fi
 .contextX svg { width: 13px; height: 13px; }
 
 /* Search is a row of the menu like the others (Marcus, 1 Jan: "I don't think it looks like an input box"), and still the field itself: so the first tap brings the keyboard on an iPhone. */
-.searchBox { display: flex; flex: none; align-items: center; gap: 12px; height: 48px; margin: 16px 0 0; padding: 0 12px; border-radius: 12px; color: var(--text); cursor: pointer; }
+.searchBox { display: flex; flex: none; align-items: center; gap: 12px; height: 48px; margin: 16px 0 0; padding: 0 12px; border-radius: 12px; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .searchBox svg { flex: none; width: 22px; height: 22px; }
-.searchBox input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; outline: none; cursor: inherit; -webkit-appearance: none; appearance: none; }
+.searchBox input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; outline: none; cursor: inherit; -webkit-tap-highlight-color: transparent; -webkit-appearance: none; appearance: none; }
 .searchBox input::placeholder { color: inherit; opacity: 1; }
 .searchBox input:focus { cursor: text; }
 .searchBox input:focus::placeholder { color: var(--text2); }
