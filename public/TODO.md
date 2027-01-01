@@ -6,6 +6,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1153: swipe up and the box is there on your body full screen, the whole body in Mind, everyone in Train together and a friend's page, with Home in it (Marcus, 1 Jan, `54-box-up.js`, held by `tools/box-up-check.cjs`). Only his iPhone shows how the swipe feels. Not there: the brief and the Wrapped (the swipe brings the chapters), Music (no swipes, 28 Dec), a picture opened large, sharing, the mission.
+
 - v1140: light or dark follows the phone or computer, live, when it comes back and at the first frame (Marcus, 30 Dec); a pick in Settings against it stays. Held by `tools/dark-check.cjs` (ONLY=switch). Only a real iPhone shows the bar at the top in the installed app.
 
 - v1135: a friend's lifts in the bell (Marcus, 30 Dec). On his computer the hidden Developer button lay over the bell and took the click; and after copying one lift the rest, and what they logged later, never waited there that day. Held by `tools/missed-check.cjs`.
@@ -364,6 +366,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Swipe a row left to delete**: `.swipe` holding `.swipeDel` and `.swipeFace` (20).
 - **Swipe between pages**: `pageSwipe` (20); a new page joins its list of routes. Things that slide sideways themselves go in `PAGE_SWIPE_SKIP`.
 - **Hold**: `hold` (20). **Swipe a pill away**: `pillSwipe` (20). **Drag the panel over the box**: `setSheet` (11).
+- **The box where it is out of sight** (a full screen thing, swiped up): one more place in `boxWhere`, what goes up with it in `boxRises` (54).
 - **Line to drag for more or less text**: `grabLine` (11) with its sizes in `grabOf` (20): the panel, the notes in Mind, a long text in the box.
 - **The notes in Mind on the phone**: `brainPage` (21), the same list outside and inside the brain, never styled apart; its title is the open dot (`dotsTake`, `dotsSlide`).
 - **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **What stands under a part in Mind**, clicked or under the mouse: `partNotes` (30). **A linked note as a row to tap**: `linkLine` (21), hung from its note by a tree's `.treeBend` (notes.css), under a name inside the brain `insideGoes` (29).
