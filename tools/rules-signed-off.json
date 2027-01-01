@@ -21,6 +21,21 @@
    ],
    "words": "Pull-up, and I don't know, rows maybe could be after curls (Marcus, 28 Dec: curls count for biceps)",
    "answers": 1
+  },
+  {
+   "rules": [
+    "typed",
+    "rides"
+   ],
+   "words": "If I say a time, then show the distance. If I say the distance, then show both. If I say both, then take it as I said it. If I say intense, then up the speed to whatever the speed you thought I did today (Marcus, 1 Jan 2027)",
+   "answers": 21
+  },
+  {
+   "rules": [
+    "rides"
+   ],
+   "words": "If I say a time, then show the distance. If I say the distance, then show both. If I say both, then take it as I said it (Marcus, 1 Jan 2027)",
+   "answers": 2
   }
  ],
  "answers": {
@@ -235,7 +250,32 @@
    "bike 10 min intense": "{\"exercises\":[],\"cardioMinutes\":10,\"cardioName\":\"Cycling\",\"cardioEffort\":85}",
    "hammer curl 15x12 20x12": "{\"exercises\":[{\"name\":\"Hammer Curl\",\"sets\":[{\"kg\":\"15\",\"reps\":\"12\"},{\"kg\":\"20\",\"reps\":\"12\"}]}],\"cardioMinutes\":0}",
    "leg curl 40 10": "{\"exercises\":[{\"name\":\"Seated Leg Curl\",\"sets\":[{\"kg\":\"40\",\"reps\":\"10\"}]}],\"cardioMinutes\":0}",
-   "sit ups 30": "{\"exercises\":[{\"name\":\"Sit-Up\",\"sets\":[{\"kg\":\"0\",\"reps\":\"30\"}]}],\"cardioMinutes\":0}"
+   "sit ups 30": "{\"exercises\":[{\"name\":\"Sit-Up\",\"sets\":[{\"kg\":\"0\",\"reps\":\"30\"}]}],\"cardioMinutes\":0}",
+   "1.5 kilometer bike": "{\"exercises\":[],\"cardioMinutes\":5,\"cardioName\":\"Cycling\",\"cardioMeters\":1500,\"cardioGuess\":true}",
+   "bike 10 km in 30 min": "{\"exercises\":[],\"cardioMinutes\":30,\"cardioName\":\"Cycling\",\"cardioMeters\":10000}",
+   "ran 5k": "{\"exercises\":[],\"cardioMinutes\":30,\"cardioName\":\"Running\"}"
+  },
+  "rides": {
+   "1.5 kilometer bike": "Cycling 1.5 km · ~5 minutes (Added Cycling 1.5 km · ~5 minutes)",
+   "1.5 km bike intense": "Cycling 1.5 km · ~4 minutes at 85% (Added Cycling 1.5 km · ~4 minutes)",
+   "bike 10 min": "Cycling ~3 km · 10 minutes (Added Cycling ~3 km · 10 minutes)",
+   "bike 10 min intense": "Cycling ~4.2 km · 10 minutes at 85% (Added Cycling ~4.2 km · 10 minutes)",
+   "bike 10 km in 30 min": "Cycling 10 km · 30 minutes (Added Cycling 10 km · 30 minutes)",
+   "cyklade 1 mil": "Cycling 10 km · ~33 minutes (Added Cycling 10 km · ~33 minutes)",
+   "bike 100 m": "Cycling 100 m · ~1 minute (Added Cycling 100 m · ~1 minute)",
+   "bike 40 km intense": "Cycling 40 km · ~1 h 36 min at 85% (Added Cycling 40 km · ~1 h 36 min)",
+   "bike 2 hours": "Cycling ~36 km · 2 h (Added Cycling ~36 km · 2 h)",
+   "ran 5k": "Running 30 minutes (Added Running 30 minutes)",
+   "walk 20 min": "Walk 20 minutes (Added Walk 20 minutes)",
+   "twice, distance": "Cycling 4.5 km · ~15 minutes (Added Cycling 3 km · ~10 minutes)",
+   "twice, time": "Cycling ~9 km · 30 minutes (Added Cycling ~6 km · 20 minutes)",
+   "distance, then time": "Cycling 1.5 km · ~5 minutes | Cycling ~3 km · 10 minutes (Added Cycling ~3 km · 10 minutes)",
+   "from the AI, 1.5 km": "Cycling 1.5 km · ~5 minutes (Added Cycling 1.5 km · ~5 minutes)",
+   "from the AI, swim 500 m": "Swimming 500 m (Added Swimming 500 m)",
+   "bike 10 min, no: 20": "Cycling ~6 km · 20 minutes (Movement is now 20 minutes)",
+   "bike 1.5 km, no: it took 7 min": "Cycling 1.5 km · 7 minutes (Cycling is now 7 minutes)",
+   "an old ride of 4 min": "Cycling 4 minutes ()",
+   "an old ride of 90 km": "Cycling 90 km ()"
   },
   "names": {
    "Leg Curl": "Seated Leg Curl",

@@ -377,12 +377,31 @@ const cardioLabel = (session) => movementName(session.cardioName);
 // A distance you said ("swam 500 meters", "bike 90 km") stays on its row as metres. guess: the time was not said,
 // only worked out from the distance, so the row shows the distance alone; the minutes still count as cardio.
 // effort: how hard it felt in percent (optional, 10–100), the way people say "football at 80%".
+// A ride shows both (Marcus, 1 Jan: "If I say a time, then show the distance. If I say the distance, then show both"): what you didn't
+// say has ~ in front. aboutTime: the guessed time is shown too; aboutMeters: about how far your minutes took you. Neither is ever a
+// distance or time you said, so speeds, longest and friends don't count them. Rides from before 1 Jan have neither and stay as they were.
+const rideMeters = (part) => Math.max(1, Math.round(part.minutes / ridePace(part.effort) * 10)) * 100;
+const rideBoth = (part) => {
+  if (part.name !== 'Cycling') return part;
+  if (part.meters) return part.guess && part.aboutTime ? { ...part, minutes: Math.min(600, Math.max(1, Math.round(part.meters / 1000 * ridePace(part.effort)))) } : part;
+  return part.aboutMeters ? { ...part, aboutMeters: rideMeters(part) } : part;
+};
+// What a note said you did, as a row: used for the day and for the words that say what was added.
+const cardioSaid = (result) => rideBoth({ name: movementName(result.cardioName), minutes: Number(result.cardioMinutes), meters: result.cardioMeters, guess: result.cardioGuess, effort: result.cardioEffort, aboutTime: true, aboutMeters: 1 });
+// More of the same activity on one row.
+const addFar = (same, more) => {
+  if (same.aboutMeters || more.aboutMeters) same.aboutMeters = (same.aboutMeters || rideMeters(same)) + (more.aboutMeters || rideMeters(more));
+  same.minutes += more.minutes;
+  if (more.meters) { same.meters += more.meters; same.guess = Boolean(same.guess && more.guess); same.aboutTime = Boolean(same.aboutTime || more.aboutTime); }
+};
 const cardioFar = (part) => ({
-  ...(Number(part.meters) > 0 ? { meters: Math.round(Number(part.meters)), ...(part.guess ? { guess: true } : {}) } : {}),
+  ...(Number(part.meters) > 0 ? { meters: Math.round(Number(part.meters)), ...(part.guess ? { guess: true, ...(part.aboutTime && part.name === 'Cycling' ? { aboutTime: true } : {}) } : {}) } : Number(part.aboutMeters) > 0 && part.name === 'Cycling' ? { aboutMeters: Math.round(Number(part.aboutMeters)) } : {}),
   ...(Number(part.effort) >= 10 && Number(part.effort) <= 100 ? { effort: Math.round(Number(part.effort)) } : {}),
 });
 const humanMeters = (meters) => (meters < 1000 ? `${meters} m` : `${Math.round(meters / 100) / 10} km`);
-const cardioAmount = (part) => `${Number(part.meters) > 0 ? `${humanMeters(Math.round(Number(part.meters)))}${part.guess ? '' : ` · ${humanMinutes(part.minutes)}`}` : humanMinutes(part.minutes)}${part.effort ? ` at ${part.effort}%` : ''}`;
+// From an hour on a ride with both is said short (2 h 27 min), or it runs off a phone's edge.
+const rideTime = (part) => (part.minutes >= 60 && (part.aboutMeters || part.aboutTime) ? clockMinutes(part.minutes) : humanMinutes(part.minutes));
+const cardioAmount = (part) => `${Number(part.meters) > 0 ? `${humanMeters(Math.round(Number(part.meters)))}${part.guess && !part.aboutTime ? '' : ` · ${part.guess ? '~' : ''}${rideTime(part)}`}` : `${part.aboutMeters ? `~${humanMeters(part.aboutMeters)} · ` : ''}${rideTime(part)}`}${part.effort ? ` at ${part.effort}%` : ''}`;
 // Swimming is counted in metres and paced per 100 m; everything else in km.
 const swims = (name) => /swim|simn/i.test(name);
 // Editing a cardio row: distance and effort sit next to the minutes, both optional (empty is fine).
@@ -395,7 +414,7 @@ const cardioParts = (session) => {
   const total = Number(session.cardio) || 0;
   if (!total) return [];
   // Rows saved before it was called Movement still say Cardio; they read back as Movement.
-  const parts = (session.cardioParts || []).filter((part) => Number(part.minutes) > 0).map((part) => ({ name: movementName(part.name), minutes: Number(part.minutes), ...cardioFar(part) }));
+  const parts = (session.cardioParts || []).filter((part) => Number(part.minutes) > 0).map((part) => ({ name: movementName(part.name), minutes: Number(part.minutes), ...cardioFar({ ...part, name: movementName(part.name) }) }));
   const sum = parts.reduce((all, part) => all + part.minutes, 0);
   if (!parts.length || sum > total) return [{ name: cardioLabel(session), minutes: total }];
   if (sum < total) parts.push({ name: parts.length ? 'Movement' : cardioLabel(session), minutes: total - sum });
@@ -404,7 +423,7 @@ const cardioParts = (session) => {
 const setCardioParts = (session, parts) => {
   const kept = parts.filter((part) => Number(part.minutes) > 0).map((part) => ({ name: part.name || 'Movement', minutes: Math.round(Number(part.minutes)), ...cardioFar(part) }));
   session.cardio = kept.reduce((all, part) => all + part.minutes, 0);
-  if (kept.length > 1 || kept[0]?.meters || kept[0]?.effort) session.cardioParts = kept;
+  if (kept.length > 1 || kept[0]?.meters || kept[0]?.aboutMeters || kept[0]?.effort) session.cardioParts = kept;
   else delete session.cardioParts;
   if (kept[0] && !/^(cardio|movement)$/i.test(kept[0].name)) session.cardioName = kept[0].name;
   else delete session.cardioName;
@@ -414,7 +433,7 @@ const joinCardio = (session, more) => {
   const parts = cardioParts(session);
   for (const part of more) {
     const same = parts.find((one) => one.name === part.name && Boolean(one.meters) === Boolean(part.meters) && (one.effort || 0) === (part.effort || 0));
-    if (same) { same.minutes += part.minutes; if (part.meters) { same.meters += part.meters; same.guess = Boolean(same.guess && part.guess); } }
+    if (same) addFar(same, part);
     else parts.push({ ...part });
   }
   setCardioParts(session, parts);

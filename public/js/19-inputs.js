@@ -257,7 +257,7 @@ document.addEventListener('change', (event) => {
       const key = distance ? 'meters' : 'effort';
       if (fine && (Number(part[key]) || 0) !== next) {
         const words = distance ? (next ? humanMeters(next) : 'no distance') : next ? `${next}% effort` : 'no effort';
-        changeWithUndo(`${part.name} ${words} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, [key]: next, ...(distance ? { guess: false } : {}) } : item))), distance ? 'Change distance' : 'Change effort');
+        changeWithUndo(`${part.name} ${words} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? rideBoth({ ...item, [key]: next, ...(distance && !(next && item.aboutTime) ? { guess: false } : {}) }) : item))), distance ? 'Change distance' : 'Change effort');
         save();
       }
     }
@@ -271,7 +271,7 @@ document.addEventListener('change', (event) => {
       const parts = cardioParts(session);
       const part = parts[Number(target.dataset.index)];
       if (part && part.minutes !== minutes) {
-        changeWithUndo(`${part.name} ${humanMinutes(minutes)} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, minutes, guess: false } : item))), 'Change cardio time');
+        changeWithUndo(`${part.name} ${humanMinutes(minutes)} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? rideBoth({ ...item, minutes, guess: false }) : item))), 'Change cardio time');
         save();
       }
     }
