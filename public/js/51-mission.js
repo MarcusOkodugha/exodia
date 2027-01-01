@@ -1,5 +1,5 @@
 'use strict';
-// The mission, from its row in the menu: the hand and one sentence over the whole screen, a tap closes it.
+// The mission, from its row in Settings (in the menu until 1 Jan): the hand and one sentence over the whole screen, a tap closes it.
 //
 // Marcus, 29 Dec: "Remember, the best version isn't in here, it's out there", "We just want to have a place where they can see the mission
 // statement and that for now", and not when someone logs in. So nothing but its row (or its address, #/mission) ever opens it.

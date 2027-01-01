@@ -253,7 +253,7 @@ html.brainDark .dock .prompt .promptBar .modelTag.ready::after { -webkit-text-fi
 .contextX { flex: none; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text2); }
 .contextX svg { width: 13px; height: 13px; }
 
-.searchBox { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; margin: 16px 0 0; padding: 0 12px; border-radius: 12px; background: var(--tint); color: var(--text2); }
+.searchBox { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; margin: 0 0 8px; padding: 0 12px; border-radius: 12px; background: var(--tint); color: var(--text2); }
 .searchBox svg { flex: none; }
 .searchBox input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
 .searchBox input::-webkit-search-cancel-button { -webkit-appearance: none; }
@@ -340,7 +340,6 @@ html.turned .toastMore > div { max-height: calc(var(--vw) * 0.55); }
 @keyframes buildPulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 @media (min-width: 1024px) { .toast, .buildBanner { left: calc(272px + 16px); right: calc(380px + 16px); top: 16px; max-width: 608px; } }
 @media (prefers-reduced-motion: reduce) { .buildDot { animation: none; } }
-@media (min-width: 1024px) { .searchBox { margin-top: 12px; } }
 
 .buildBanner.still, .toast.still { animation: none; }
 
@@ -571,7 +570,7 @@ html:not(.boxUp, .boxHeld) body:has(.body3dModes) .dock, body:has(.body3dModes) 
    sheet over the page (no line). */
 .dock:has(.sheet:not(.peek)) { border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgb(20 20 19 / 0.1); }
 .desk .dock:has(.sheet:not(.peek)) { box-shadow: none; border-radius: 0; }
-@media (min-width: 1024px) { .side .searchBox { height: 44px; margin-top: 12px; } }
+@media (min-width: 1024px) { .side .searchBox { height: 44px; } }
 
 /* Sit-up angle picks over the box (30 Nov). */
 .sitUpPicks { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 14px; color: var(--text2); }

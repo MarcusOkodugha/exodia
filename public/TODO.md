@@ -597,6 +597,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **The icons always showing (Marcus, 1 Jan: "like it's always like it's open, the sidebar … you see what page you're on in a clean, liquidy way").** Shown to him as pictures first, not built.
+
 - **v1132 went out before every check was done** (Marcus, 30 Dec: "Just get it out there"): `strong` (blocked, chapters, mouse) and `screens`. Also not run on it: `find`, `hand`, `login`, `projects`, `read`, `steps`, `timeline`. Run them all at night, then `node tools/touches.cjs`.- [ ] **On a slow first visit two errors at start-up** ("render is not defined", "lastUserAt is not defined"): a timer runs before the last files are in. The page opened as it should after it (seen once, live, 30 Dec).
 - **v1143 went to everyone on the quick checks** (Marcus, 30 Dec: "Go, friends. So don't wait. Do it"): what wasn't run stands under `unfinished` in `tools/passed.json`. Run those at night too.
 - [ ] **Measure which check runs which line again:** `node tools/touches.cjs` (stopped halfway on 30 Dec to release sooner).
@@ -789,6 +791,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- [x] v1157: a shorter menu (Marcus, 1 Jan): search on top, Trends before the brief, one logo in sight; Add your data, Help & feedback, Music, Admin and Mission in Settings. `drawerContent` in `10-ask.js`.
 
 - [x] v1151: a bike ride shows distance and time (Marcus, 1 Jan). `cardioSaid`, `rideBoth`, `RIDE_PACE` (18 km/h) and `RIDE_HARD` (25). Held by `rules` (rides). Running, walking and swimming are as before: "ran 5k" typed still shows only minutes; asked Marcus whether they should work the same.
 

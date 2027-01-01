@@ -149,7 +149,6 @@ document.addEventListener('input', (event) => {
     return;
   }
   if (target.id === 'search') {
-    holdSearchRoom(true);
     view.search.query = target.value;
     view.search.answer = target.value.trim() ? searchAnswer(target.value) : null;
     view.search.local = target.value.trim() && !view.search.answer ? searchLocal(target.value) : [];
