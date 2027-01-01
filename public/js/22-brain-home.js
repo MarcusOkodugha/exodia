@@ -204,6 +204,7 @@ const brainDev = () => (brainOn() ? `<div class="devTopIn">
     ${devRow('Dark mode', [['Off', 'dark', 'off', !view.night && !view.cardNight], ['Mind only', 'dark', 'card', !view.night && view.cardNight], ['Everything', 'dark', 'all', view.night]])}
     ${devRow('Mind card', [['Shown', 'mind', 'shown', !view.cardOff], ['Hidden', 'mind', 'hidden', view.cardOff]])}
     ${devRow('Your body', [['Standing', 'lift', '', !view.lift], ['Deadlift', 'lift', 'on', view.lift === 'on'], ['Locked out', 'lift', 'top', view.lift === 'top']])}
+    ${menuDev()}
     ${devPace()}
   </div>` : '');
 // Dark on this device: 'off', 'card' (the Mind card only, Developer list) or 'all'. The switch in Settings (darkRow, 08) and the Developer list both set it here.
@@ -240,6 +241,7 @@ document.addEventListener('click', (event) => {
   event.preventDefault(); event.stopImmediatePropagation();
   const { switch: name, value } = hit.dataset;
   if (name === 'dark') { darkSet(value); return; }
+  if (name === 'menu') { menuSet(value); return; }
   if (name === 'lift') { view.lift = value; devSave('lift', value === 'on' ? '1' : value); render(); return; }
   devKeep('cardOff', value === 'hidden');
   nightNow(); render();

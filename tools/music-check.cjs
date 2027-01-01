@@ -38,7 +38,7 @@ const run = async ({ who, wide, high, beta = true, iphone = false }) => {
   await page.goto(`${process.env.BASE}/#/`); await until('window.__exodiaBooted'); await page.waitForTimeout(900);
   const tell = (ok, what, more) => say(ok, `${who}: ${what}`, more);
   if (!beta) { await ev(() => { view.menu = true; render(); musicOpen(); }); tell(await ev(() => !document.querySelector('[data-music], .music')), 'nothing of it to see or open'); await browser.close(); return; }
-  if (wide < 1000) { await tap('[data-action="open-menu"]'); await page.waitForTimeout(400); await tap('.navItem[data-music]'); } else await ev(() => musicOpen());
+  if (wide < 1000) { await ev(() => { location.hash = '#/you'; }); await page.waitForTimeout(400); await tap('.setLink[data-music]'); } else await ev(() => musicOpen());
   await until('music && document.querySelector(".music.on")'); await page.waitForTimeout(500);
   const stands = () => ev(() => [...document.querySelectorAll('.musicTop button, .musicKeys button, .musicFrom button')].map((one) => { const box = one.getBoundingClientRect(); return [box.x, box.y, box.width].map(Math.round).join(); }).join(' ')), first = await stands(), moved = [];
   const same = async (when) => { let now = await stands(); for (let at = 0; now !== first && at < 15; at++) { await page.waitForTimeout(100); now = await stands(); } /* a pressed button is a little smaller for a moment, as everywhere; a moved one stays moved */ if (now !== first) moved.push([when, now, first]); };

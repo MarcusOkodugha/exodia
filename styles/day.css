@@ -211,8 +211,6 @@ html.turned .swipeFace { touch-action: pan-x; }
 .dayMenuLabel { margin: 0 0 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
 .dayMenu .days { margin: 0 -16px 4px; padding: 0 12px; }
 
-.drawerRow .dayName { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
-
 .pct { justify-self: end; font-size: 15px; line-height: 20px; color: var(--text2); white-space: nowrap; }
 .pct.pr { padding: 1px 8px; border-radius: 10px; background: var(--clay); color: #FFFFFF; font-size: 13px; line-height: 18px; font-weight: 600; }
 
