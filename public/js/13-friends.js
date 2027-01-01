@@ -407,8 +407,7 @@ const friendStatus = (friend) => {
   return `Fresh for ${best.toLowerCase()}`;
 };
 // The Friends part of the sidebar and the phone menu.
-// More than 5 friends: their rows scroll inside the menu, half of the 6th showing under a soft fade so it's clear
-// there are more (Marcus, 29 Nov: no wasted space, the search stays in view on a normal iPhone).
+// They take the room the menu has; more than fit scroll inside it under a soft fade, so it's clear there are more (Marcus, 29 Nov).
 const friendsSide = () => {
   if (!featureOn('friends')) return '';
   const requests = (view.social?.requests || []).length;

@@ -19,7 +19,7 @@ const briefTool = () => (briefOn() ? `<button class="iconBtn b3dTool briefTool" 
 // On Home it waits for you under the greeting (Marcus, 28 Dec: "it feels like it's ready, waiting for me", "in a minimal way with maybe the
 // orange"; the button that stood beside the date until v866 "looks out of place"). Orange until you have had this one, then grey; the line
 // keeps its place either way. The icon in Mind stays. Had, it only says its name (Marcus, 29 Dec: "don't need to say again … just say … evening brief").
-// Since 30 Dec it is a row in the menu, plain, under Mind, for now (Marcus: "put it in the sidebar for now … so we don't have this your afternoon
+// Since 30 Dec it is a row in the menu, plain, under Mind (since 1 Jan under Trends: "Have trends before the brief"), for now (Marcus: "put it in the sidebar for now … so we don't have this your afternoon
 // brief is ready"): only the Wrapped waits on Home. When it comes back there, its line is in v1124.
 const briefMenu = () => (briefOn() ? `<a class="navItem" href="#/" data-brief="play">${BRIEF_ICON.replace('width="18" height="18"', 'width="22" height="22"')}${briefName()}</a>` : '');
 const briefPart = () => `brief|${briefTime()}`;

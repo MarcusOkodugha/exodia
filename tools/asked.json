@@ -1686,6 +1686,32 @@
   "1155": {
    "asked": "Marcus, 1 Jan: 'Fix the hands on the deadlift so they look correct, not turned in like that. And then transition to it needs to be better, less lag, and then show it the thing just a little bit longer without changing the tempo or the total time'",
    "also": []
+  },
+  "1156": {
+   "asked": "Marcus, 1 Jan: 'make the bar look more real and the plates on the outside just a touch more real … the smoke transition, we can spin into it … the big reveal is straight ahead like that, but then it turns away … up to 90 degrees … still the same timing … Have it be a Texas deadlift bar. So have that end cap … release it to everybody'",
+   "also": [
+    {
+     "what": "a Texas deadlift bar is 15 cm longer than the bar before it, so seen whole from the front you stand about 6 % smaller beside it; turned aside you come closer",
+     "yes": "\"Have it be a Texas deadlift bar\", 1 Jan: it is that bar's own length; told in the reply"
+    }
+   ]
+  },
+  "1157": {
+   "asked": "Marcus, 1 Jan: \"how do you suggest I clean up the sidebar? There's too many stuff over there\", \"the search bar on your pick is gone, which doesn't work\", \"add your data help and feedback in settings\", \"Music also cut it\", and on the pictures: \"Have trends before the brief\", \"I say we can go with that\", \"I don't think we can have two Exodia logos\"",
+   "also": [
+    {
+     "what": "Recent sessions is out of the menu (Home has the same list), and Add friends is the + beside Friends",
+     "yes": "I say we can go with that, 1 Jan, both told with the pictures"
+    },
+    {
+     "what": "What the search finds takes the place of the menu's rows while you search",
+     "yes": "I say we can go with that, 1 Jan, shown in the pictures"
+    }
+   ]
+  },
+  "1158": {
+   "asked": "Marcus, 1 Jan: \"Search don't have to look like that. Just have it look like how it does here in Claude. I don't think it looks like an input box and stuff like that.\"",
+   "also": []
   }
  }
 }
