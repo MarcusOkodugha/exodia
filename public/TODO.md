@@ -368,7 +368,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
 - **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25). **A way back on the Earth**: `earthStep` before every jump, `earthReturn` (23).
-- **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22).
+- **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22). **Where the menu's places stand on the phone**: `menuMain` (55).
 
 ### Swipe, scroll, close
 - **Swipe a row left to delete**: `.swipe` holding `.swipeDel` and `.swipeFace` (20).
@@ -790,6 +790,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- [x] v1159: two other phone menus to try, only on Marcus's user (Marcus, 1 Jan): Developer list, Phone menu: Small sidebar or Bottom bar. `55-menus.js`, `styles/menus.css`. Open: which one he keeps, if any.
 
 - [x] v1157: a shorter menu (Marcus, 1 Jan): search on top, Trends before the brief, one logo in sight; Add your data, Help & feedback, Music, Admin and Mission in Settings. `drawerContent` in `10-ask.js`.
 

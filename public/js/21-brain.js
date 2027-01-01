@@ -967,7 +967,7 @@ edgeStrip.addEventListener('pointerup', (event) => {
 edgeStrip.addEventListener('pointercancel', () => { edgeFrom = null; });
 // The sidebar's link to the page the figure stands on: the figure closes, the page is there.
 document.addEventListener('click', (event) => {
-  const link = view.body3dOpen && event.target.closest?.('.drawer a[href^="#"]');
+  const link = view.body3dOpen && event.target.closest?.(':is(.drawer, .menuRail, .menuBar) a[href^="#"]:not([data-door], [data-brief])');
   if (!link || link.getAttribute('href') !== (location.hash || '#/')) return;
   event.preventDefault(); event.stopImmediatePropagation();
   route();
