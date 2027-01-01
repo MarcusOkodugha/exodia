@@ -17,14 +17,17 @@ const otherGrown = (friend, year) => { if (!friend.shares?.strength || !(friend.
 /* their PRs, out of every set that beat a best, as the app counts yours: a heavier single or a higher e1RM, never the very first time. Not how many: sets that
    were a best for their number of reps only are not all known */
 const otherPrs = (friend, year) => asPerson(friendState(friend), () => {
-  const known = new Map(), start = new Map(), best = new Map(), all = [];
+  const known = new Map(), start = new Map(), best = new Map(), heavy = new Map(), all = [];
   for (const { date, exercises } of [...state.sessions].sort((one, two) => (one.date < two.date ? -1 : 1))) if (date <= year.to) for (const { name, sets } of exercises) {
     if (!musclesFor(name)?.[1]?.length) continue;
     const had = known.get(name), now = { max: had?.max || 0, single: had?.single || 0 }; let top = null;
     for (const set of validSets({ sets })) { if (set.warmup) continue; const max = liftedMax(name, set), single = Number(set.reps) === 1 ? Number(set.kg) : 0; if (had && (max > had.max + 0.001 || (single && single > had.single && had.single)) && !(top?.max >= max)) top = { set, max }; now.max = Math.max(now.max, max); now.single = Math.max(now.single, single); }
+    /* the heaviest of the big three, also one never beaten again: only when it is more than all before the year, as a heavier one is always among what we know */
+    if (SBD.includes(name)) for (const set of validSets({ sets })) { const kg = Number(set.kg); if (set.warmup || !(Number(set.reps) > 0) || !(kg > (heavy.get(name)?.kg || 0))) continue; heavy.set(name, { kg, date, set }); }
     known.set(name, now); if (date < year.from) { start.set(name, now.max); continue; }
     if (!top) continue; all.push({ name, date, set: top.set }); if (!(best.get(name)?.max >= top.max)) best.set(name, { name, date, ...top });
   }
+  for (const [name, { date, set }] of heavy) if (date >= year.from) best.set(name, { name, date, set, max: liftedMax(name, set), ...best.get(name), heavy: { date, set } });
   return wrapPrList(0, all, best, (name) => start.get(name) || 0);
 });
 /* who they trained with: you and people who are your friends too (Marcus, 29 Dec: "You should show who he trained with"). Until the server tells it, the days with you */
@@ -56,11 +59,12 @@ const facesHtml = (list, seen, year) => { let at = 0; const rows = FACE_ROWS[lis
 const otherReady = async (mine, friend, days) => { const step = Math.max(1, days.length / 24); for (let at = 0; at < days.length && brief === mine; at += step) { body3d?.prepare?.([asPerson(friendState(friend), () => growPerson(days[Math.floor(at)]))]); await new Promise((done) => { setTimeout(done, 12); }); } };
 
 // The Wrap's own scenes in their own order and on the same song (46-wrap.js), with their name and what they share (Marcus, 29 Dec: "Why is everyone
-// else's rap so damn boring? … Come on, we already have made a rap. Reuse it"). Left out, as nobody shares it: hours, trips, notes, the mind and Exodia.
+// else's rap so damn boring? … Come on, we already have made a rap. Reuse it"). Their brain is lit by their training days and they have a twin (Marcus, 1 Jan: "I feel
+// like mine is so much longer. Everyone should get a twin as long as it's possible"). Left out, as nobody shares it: hours, trips, notes and Exodia.
 const wrapPartScenes = (mine, friend) => {
   const { year } = mine; Object.assign(mine, { first: otherFirst(friend), grown: otherGrown(friend, year) }); const { grown } = mine, days = otherDays(friend, year), told = otherYear(friend, year), together = otherTogether(friend, year), prs = grown ? otherPrs(friend, year) : null, ups = grown ? wrapAs(mine, () => wrapLevels(year)).length : 0, turn = grown && days && wrapTurn(year, days, days);
   mine.prs = Promise.resolve(prs); heapReady(told?.kg || 0); if (grown) otherReady(mine, friend, grown).catch(() => {});
-  return [wrapPart('open', 'Start', () => wrapHello(mine)), (grown || told) && wrapPart('year', 'The year', () => wrapBody(mine)), together && wrapPart('friends', 'Friends', async () => { if (together.with) await briefFriends(mine, together); else { briefSay(mine, together.says, SQUAD_ICON, 'Train together'); await songBeat(mine, 3000); } }), turn && wrapPart('locked', 'Locked in', () => wrapLocked(mine, turn)), (prs?.list.length || ups) && wrapPart('levels', 'Level up', () => wrapHigh(mine)), wrapPart('last', 'Totals', () => wrapLast(mine))].filter(Boolean);
+  return [wrapPart('open', 'Start', () => wrapHello(mine)), (grown || told) && wrapPart('year', 'The year', () => wrapBody(mine)), together && wrapPart('friends', 'Friends', async () => { if (together.with) await briefFriends(mine, together); else { briefSay(mine, together.says, SQUAD_ICON, 'Train together'); await songBeat(mine, 3000); } }), (days || grown) && wrapPart('sparks', 'Mind', () => wrapSparks(mine)), turn && wrapPart('locked', 'Locked in', () => wrapLocked(mine, turn)), (prs?.list.length || ups) && wrapPart('levels', 'Level up', () => wrapHigh(mine)), yourTwin(mine) && wrapPart('twin', `${mine.first}\u2019s twin`, () => wrapReveal(mine, yourTwin(mine))), wrapPart('last', 'Totals', () => wrapLast(mine))].filter(Boolean);
 };
 
 /* ---------- where you find them ---------- */

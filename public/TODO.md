@@ -6,6 +6,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1154: everyone's Wrapped as full as his (Marcus, 1 Jan): a friend's has their brain, their twin (`wrapTwin(year, part)`, found among you and the friends you see) and January beside today; who got stronger without a new level sees January too (`wrapWas`); the best lift also when it was never beaten; under 8 days the best lift, levels and twin as well. The twin stood there alone for everyone who never hit Exodia: fixed in `duoOff`/`setPeople`. Held by `tools/wrap-friends-check.cjs`.
+  - [ ] Exodia hits in a friend's Wrapped: their old days hold only their bests, so the server has to send the days they hit it. Needs his yes.
+  - [ ] The name of a friend's year (`wrapNamed`) counts only the days they beat a best, so "Back after 40 days away" or "12 days to build on" can be wrong for them. Count the days they share, else leave the name out. Needs his yes.
+
 - v1140: light or dark follows the phone or computer, live, when it comes back and at the first frame (Marcus, 30 Dec); a pick in Settings against it stays. Held by `tools/dark-check.cjs` (ONLY=switch). Only a real iPhone shows the bar at the top in the installed app.
 
 - v1135: a friend's lifts in the bell (Marcus, 30 Dec). On his computer the hidden Developer button lay over the bell and took the click; and after copying one lift the rest, and what they logged later, never waited there that day. Held by `tools/missed-check.cjs`.

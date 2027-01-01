@@ -426,9 +426,10 @@ const briefGrown = async (mine, { date, kind, handles, prs, ups, key }) => {
   if (view.musclePick) pickMuscle(null);
 };
 // The people, from dust, as in Aura.
-const briefSquad = (handles, date = todayIso()) => {
+/* row: who stands there from left to right, for two others without you, or you at the right (a friend's twin) */
+const briefSquad = (handles, date = todayIso(), row = null) => {
   briefPage('#/together');
-  Object.assign(view.together, { date, people: new Set(handles), show: 'strength', chosen: true }); view.squadFull = true; view.squadFullAt = 0;
+  Object.assign(view.together, { date, people: new Set(handles), show: 'strength', chosen: true, row }); view.squadFull = true; view.squadFullAt = 0;
   render(); body3d.hideAll();
 };
 /* you in the middle and your friends on both sides, so the row is the same to the left and the right (Marcus, 29 Dec: "it should really be symmetrical"); five on a phone stand three and two */

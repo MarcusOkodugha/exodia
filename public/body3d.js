@@ -1168,7 +1168,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
         if (nerveMesh.visible) { const plain = p.fx?.plain; nerveMesh.geometry = lifted ? lift.nervesFor(nervesOf(p.shape, p.fem)) : nervesOf(p.shape, p.fem); H3.uA.value = 0.95 * show3; H3.uLit.value = glow; H3.uThin.value = 0.55 / (r.ppu * handZoom * pr); for (const [g, tone, k] of [[G_HAND, H3.uHand.value, 'x'], [G_FOOT, H3.uFoot.value, 'y']]) { const own = p.has[g] && !plain; tone.copy(own ? p.pal[g] : LU.uInk.value); H3.uOwn.value[k] = own ? 1 : 0.6; } } }
       renderer.render(dScene, cam); depthMesh.visible = inkM.visible = true; xrayMesh.material = xrayMat; }
     if (!(unlit && !ctx.visible)) { const allOf = muscle.geometry; if (onlySolid) { muscle.material = stillFor(muscleMat.side); if (onlySolid.drawRange.count) muscle.geometry = onlySolid; else muscle.visible = false; } renderer.render(scene, cam); muscle.geometry = allOf; muscle.material = muscleMat; muscle.visible = solid > 0.002; }
-    if (seen > 0.001 && solid > 0.99) { drawBrain(r, p, seen); if (lifted) lift.over(); } else if (brain.made && mineAt(i)) headSoon(ctx.geometry, 0); /* ready for when it is turned on */
+    if (seen > 0.001 && solid > 0.99) { drawBrain(r, p, seen); if (lifted) lift.over(); } else if (brain.made && mineAt(i) && (people.length < 2 || p.id === 'me')) headSoon(ctx.geometry, 0); /* ready for when it is turned on; never for two others without you: nobody's brain is turned on there, and it was seen for one picture */
     // The dust is drawn over the whole canvas with this person's camera, so it can come from anywhere and is never
     // cut off by their box (Marcus, 29 Nov: a box showed round each person as they formed).
     if (cloud) { const was = [muscle.visible, ctx.visible]; muscle.visible = false; ctx.visible = false; for (const b of breasts) b.userData.was = b.visible, b.visible = false; cloud.visible = true;
@@ -1685,6 +1685,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       dirty = true; kick();
     },
     setPeople(list, { fade = 0 } = {}) {
+      if (duo && list[0]?.id !== 'then' && list.length > 1) { duo = null; hold = false; face = null; speed = reduced.matches ? 0 : 0.0001; } /* another page's people while January was still going back into the body: theirs is the room, and the way back below ends without touching them */
       const prev = people;
       people = (list || []).map((p) => {
         const pal = [plainC], fin = [0], finOwn = [-1], bulk = [0], has = [0], labels = {}, fem = p.sex === 'female';
@@ -1781,7 +1782,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       await new Promise((done) => run(ms, (u) => { if (duo) duo.k = u; dirty = true; }, done, true)); },
     duoGap: () => duo?.gap || 0, /* how far each stands from the middle: their names stand over them */
     duoOff(now, ms = 800) { if (dead || !duo) return Promise.resolve(); const from = duo.k;
-      return new Promise((done) => run(ms, (u) => { if (duo) duo.k = from * (1 - u); dirty = true; }, () => { duo = null; handle.setPeople([now]); hold = false; speed = reduced.matches ? 0 : 0.0001; face = null; done(); }, true)); },
+      return new Promise((done) => run(ms, (u) => { if (duo) duo.k = from * (1 - u); dirty = true; }, () => { if (!duo) return done(); duo = null; handle.setPeople([now]); hold = false; speed = reduced.matches ? 0 : 0.0001; face = null; done(); }, true)); },
     // Aura's drop: each person builds muscle group by muscle group, every group exactly as a level-up builds one muscle
     // (its own height, 24 slices: the smooth path; a whole-body sweep was choppy and left the GPU slow). seqs is a list
     // of orders, one per person in squad order, round again for more people: [[['calves'], ['quads', 'hamstrings'], …], …].
