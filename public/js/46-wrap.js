@@ -621,6 +621,8 @@ const wrapLevel = (mine, { title, was, now, what, after }) => {
   const to = line.querySelector('.to'); setTimeout(() => to.classList.add('on'), after);
 };
 const LEVEL_LIGHT = 2360; /* ms from levelUp until its light */
+/* your best lift, when you are seen doing it: a deadlift only */
+const wrapHeld = (best) => best?.name === 'Deadlift' && Number(best.set.kg) >= 40 && !reducedMotion.matches && typeof wrapFigure()?.liftReady === 'function';
 const wrapHigh = async (mine) => {
   const { year, part } = mine, end = part ? mine.grown.at(-1) : wrapDays(year).at(-1), figure = wrapFigure;
   briefList(mine, false);
@@ -630,7 +632,7 @@ const wrapHigh = async (mine) => {
     const then = mine.held && wrapAs(mine, () => growPerson(timeTrained(end))); if (then) { const held = mine.held; mine.held = null; figure().prepare?.([then, wrapAs(mine, () => growPerson(timeTrained(end)))]); mine.held = held; } /* you as in January, for the end of it */
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR. A lift takes a bar and a half */
-    const intro = ups.length ? 2000 : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, best.length * 1.5 * STRONG.bar * 1000 + lead)), { bar } = songTune(mine), each = 1.5 * bar * 1000, held = best[0]?.name === 'Deadlift' && Number(best[0].set.kg) >= 40 && !reducedMotion.matches && typeof figure().liftReady === 'function', more = held ? bar * 1000 : 0, before = best.length * each + more;
+    const intro = ups.length ? 2000 : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, best.length * 1.5 * STRONG.bar * 1000 + lead)), { bar } = songTune(mine), each = 1.5 * bar * 1000, held = wrapHeld(best[0]), more = held ? bar * 1000 : 0, before = best.length * each + more;
     const ready = held ? figure().liftReady(Number(best[0].set.kg)).catch(() => false) : null;
     if (!own) await songAgain(mine, Math.max(1500, before + lead)); const drop = on ? songSpot(mine, before + lead, 0, 0).at : own ? STRONG_SPOT : songNext(mine); /* already playing: on one of its bars */
     /* every lift goes up: the kilos on it count from the most you had lifted when the year began (Marcus, 30 Dec: "show cool lifts, show 290 deadlift") */
@@ -639,10 +641,10 @@ const wrapHigh = async (mine) => {
       const grow = (now) => { if (brief !== mine || !top.box.isConnected) return; const t = from ? Math.min(1, Math.max(0, (now - began - 450) / 1300)) : 1; top.say(`${t < 1 ? Math.round(from + (max - from) * (1 - (1 - t) ** 3)) : set.kg}\u00a0kg`, from ? `from ${from}\u00a0kg last year` : known || part ? '' : 'new this year'); if (t < 1) requestAnimationFrame(grow); else { top.beat(); buzz(6); } }; grow(began);
       briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? `${mine.first ? `${mine.first}\u2019s best` : 'Best'} lift of ${year.name}` : hadKg >= max ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} heaviest this year` : 'PR'}, ${dayMonth(date)}`);
       /* the last one is seen: you go to dust and stand there with it in your hands, and back again just before the next */
-      let went = true, began2 = false; const stood = top1 && held ? (async () => { if (!await Promise.race([ready, briefWait(mine, 900).then(() => false)]) || brief !== mine || !went) return false; const own = figure(); buzz(8); began2 = true; await own.liftDust('top', 750, 1250, desktopQuery.matches ? Math.min(top.box.getBoundingClientRect().left, mine.said.getBoundingClientRect().left) - 28 : 0); own.shineAll?.(1.8, 1300); return true; })().catch(() => false) : null, back = stood ? 1300 : 0, rest = top1 ? 0 : more;
+      let went = true, began2 = false; const stood = top1 && held ? (async () => { if (!await Promise.race([ready, briefWait(mine, 900).then(() => false)]) || brief !== mine || !went) return false; const own = figure(); buzz(8); began2 = true; if (await own.liftDust('top', 1150, desktopQuery.matches ? Math.min(top.box.getBoundingClientRect().left, mine.said.getBoundingClientRect().left) - 28 : 0)) own.shineAll?.(1.8, 1300); return true; })().catch(() => false) : null, back = stood ? 950 : 0, rest = top1 ? 0 : more;
       try {
         if (songNow(mine) !== null) await songReach(mine, drop - ((best.length - 1 - at) * each + rest + falls + intro + (top1 ? 350 : 0) + back) / 1000); /* a little early for the last, so a slow moment never costs the drop */ else await briefWait(mine, each + (top1 ? more : 0) - back);
-        if (began2) await Promise.race([figure().liftDust('', 500, 800), briefWait(mine, back + 200)]); /* also on a phone so slow that it stands there only just */ went = false;
+        if (began2) await Promise.race([figure().liftDust('', 900), briefWait(mine, back + 200)]); /* also on a phone so slow that it stands there only just */ went = false;
       } finally { top.off(); if (stood && went) { went = false; figure()?.liftStop?.(); } } /* skipped, or stopped: you stand as always at once */
     }
     if (view.musclePick) pickMuscle(null);
@@ -724,6 +726,8 @@ const wrapLocked = async (mine, turn) => {
     /* large in the dark and alone, then the light goes through your body (Marcus, 30 Dec: "You don't see anything happening … make it that you actually read you locked in, you don't even see it") */
     briefSay(mine, null); over.prepend(dark); requestAnimationFrame(() => dark.classList.add('on')); hello.classList.add('mid'); await briefWait(mine, 450); figure().faceMuscle('chest');
     briefDust(mine, `${esc(mine.first || 'You')} locked in`, 60000); await briefWait(mine, 2700); if (own) await songReach(mine, STRONG_SPOT); else await briefWait(mine, 200); lift(); wrapHelloOff(mine); if (own) figure().shineAll(2.6, 1800); buzz(12); /* the light on the drop only: without his song that is where the climb ends */
+    /* the figure with its bar is made ready here, where you read and nothing else is on its way: among the lifts it stood still for it (Marcus, 1 Jan: "less lag") */
+    mine.prs?.then((got) => { const [best] = got?.list || []; if (brief === mine && wrapHeld(best)) return wrapFigure().liftReady(Number(best.set.kg)); }).catch(() => {});
     /* why, counting up beside you (Marcus, 30 Dec: "just in a quick way with text show why") */
     /* before and after stand beside each other, large (Marcus, 30 Dec: "I only see, and this is what came out of it. I didn't see what was before") */
     const often = turn.was > 0 ? Number(turn.now.toFixed(1)) / Number(turn.was.toFixed(1)) : 0; /* of the two numbers you see */ briefSay(mine, often >= 1.5 ? `${mine.first || 'You'} trained ${rate(often)} times as often` : `${mine.first || 'You'} started training more`, TIME_ICON, `From ${dayMonth(turn.iso)}${turn.weeks ? `, ${turn.weeks} weeks before and after` : ''}`); top = wrapCount(mine, 'pair weeks');
