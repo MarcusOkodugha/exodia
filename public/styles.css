@@ -3601,7 +3601,7 @@ html.railOn.briefing { --railW: 4px; }
 html:not(.inBrain, .onMap) .menuBar .menuIcon.on, html.inBrain:not(.onMap) .menuBar [data-menu="mind"] { background: rgb(var(--clayRgb) / 0.16); color: var(--clayText); font-weight: 600; }
 html.keyboard .menuBar { display: none; }
 html.barOn .topbarInner > .brand { position: absolute; left: 50%; transform: translateX(-50%); }
-html.barOn:not(.brainDark) .dock:not(.open) { background: linear-gradient(0deg, rgb(var(--bgRgb) / 0.9), rgb(var(--bgRgb) / 0.96) 60px, var(--bg) 84px); }
+html.barOn:not(.brainDark) .dock:not(.open) { background: linear-gradient(0deg, var(--bg) 22px, rgb(var(--bgRgb) / 0.88) 40px, rgb(var(--bgRgb) / 0.94) 70px, var(--bg) 90px); }
 html.brainDark .menuBar { border-color: color-mix(in srgb, var(--onRoom) 14%, transparent); background: color-mix(in srgb, var(--room) 84%, var(--onRoom)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 html.brainDark .menuBar .menuIcon { color: var(--inkOnDark); }
 html.brainDark.inBrain:not(.onMap) .menuBar [data-menu="mind"] { color: var(--clay); }
