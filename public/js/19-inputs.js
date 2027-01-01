@@ -164,6 +164,7 @@ document.addEventListener('input', (event) => {
     const wasNote = view.noteForce, wasLock = view.noteLock;
     if (notesOn() && noteKeys(target, event)) { view.draft = target.value; } else { if (!view.noteForce && !view.noteAdd && !view.meeting) completeShortcut(target, event); view.draft = target.value; }
     if (!target.value && wasNote === 'training') view.noteForce = null;
+    if (!target.value && wasNote === 'note' && event.inputType?.startsWith('delete') && !view.brain && !earth) noteLetGo(); /* all of it wiped out: the next thing is training again */
     if (!target.value.trim()) view.noteYes = false;
     if (view.noteHeld && target.value !== view.noteHeld) { view.noteHeld = null; view.noteYes = false; view.status = ''; document.querySelector('.dockStatus')?.remove(); } /* the line about the words as they were (17b-notes) */
     if (target.value) view.afterNote = null;

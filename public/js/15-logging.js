@@ -75,7 +75,7 @@ const renamePicks = () => {
   return `<div class="picks">${list.map(button).join('')}${custom}</div>${query ? restHtml([...list, from], button) : ''}`;
 };
 const closeComposer = () => {
-  placeForget();
+  if (view.brain || earth) placeForget(); else noteLetGo();
   stopRename();
   view.fixing = null;
   if (!view.draft.trim()) view.asked = null;

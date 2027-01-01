@@ -242,15 +242,16 @@ const destination = () => {
   if (view.confirm || view.renaming || view.fixing || view.replyTo || view.editContext || view.listening || askedOpen() || view.files?.length || ['admin', 'feedback', 'friend', 'together'].includes(view.route)) return null;
   if (view.noteFiles?.length) return 'note';
   const text = view.draft, force = view.noteForce;
-  const key = `${text}|${force}|${view.noteLock}|${view.noteAdd}|${view.meeting?.id}|${notesStamp}|${view.unlocked}`;
+  const key = `${text}|${force}|${view.noteLock}|${view.noteAdd}|${view.meeting?.id}|${notesStamp}|${view.unlocked}|${Boolean(view.brain || earth)}|${view.notePick}`;
   if (destFor.key === key) return destFor.value;
   let value = null;
   if ((view.noteAdd && !(view.noteAddAuto && readsAsTraining(text))) || (force !== 'training' && earthOn() && (flightLine(text) || flightList(text)))) value = 'note';
   else if (force === 'training') value = null;
   else if (force === 'note') value = 'note';
+  else if ((view.brain || earth) && text.trim() && !/^\//.test(text) && (forTheLog(text) || readsAsTraining(text) || isLog(text))) value = forTheLog(text) ? null : 'note'; /* among your notes the pill says what send does: it said Training and kept a note */
   else if (/^\/(note|lock)\b/i.test(text) || TO_NOTES.test(text) || saysTodo(text) || spanIn(text)) value = 'note';
   else if (!text.trim() || /^\//.test(text)) value = view.meeting && !text ? 'note' : null;
-  else if (autoMarks().length || readsAsTraining(text) || isLog(text)) value = null;
+  else if (autoMarks().length || readsAsTraining(text) || isLog(text) || (view.meeting && !view.brain && !earth && gymTalk(text))) value = null;
   else if (view.meeting) value = 'note';
   else if (wordsIn(text).length === 1 && (FAMILY.includes(fold(text.trim())) || NAMES.includes(fold(text.trim()))) && isAsk(text)) value = 'find';
   else if (/^[a-z][a-z -]{0,2}$/i.test(text) || (liftGuessAny() && (liftUse().get(liftGuessAny().name) || wordsIn(text).length < 2 && !TOPIC_WORD.has(fold(text.trim())) && !SEED.has(fold(text.trim())) && !CASED.has(fold(text.trim()))) && !/\s\S+\s/.test(text))) value = null; /* "ben", "squ": could still be a lift */
@@ -272,18 +273,30 @@ const stripped = (text) => {
 };
 
 // The box is for training (Marcus, 30 Dec: "by default, it should be training mode. So stuff don't accidentally go to notes. You should click
-// if this is supposed to go to the brain. Then there's a button"). Only what says plainly that it is a note goes to Mind by itself; for the
-// rest that reads like one the button Mind stands beside Training, and without that tap nothing is kept there. In Mind and on the map you
-// are among your notes, so there it is as it was.
-const plainlyNote = (text) => Boolean(view.brain || earth || view.noteYes || view.noteForce === 'note' || view.noteAdd || view.meeting || view.notePick || view.noteFiles?.length || view.noteLock) || /^\/(note|lock)\b/i.test(text.trim()) || TO_NOTES.test(text) || NOTE_SAID.test(text) || LOCK_SAID.test(text) || saysTodo(text) || Boolean(spanIn(text)) || /^\s*https?:\/\/\S+\s*$/.test(text) || (earthOn() && Boolean(flightLine(text) || flightList(text))) || (TODO_START.test(text.trim()) && !/\d/.test(text) && !musclesIn(text).length);
+// if this is supposed to go to the brain. Then there's a button"). Since 2 Jan only a tap makes it a note, never the words alone, also not
+// "buy milk" or a date (Marcus: "I should have to click for it to go to notes and not click anything and it goes to gym in a smart way").
+// /note and /lock are a choice too. In Mind and on the map you are among your notes, so there it is as it was.
+const plainlyNote = (text) => Boolean(view.brain || earth || view.noteYes || view.noteForce === 'note' || view.noteAdd || view.meeting || view.notePick || view.noteFiles?.length || view.noteLock) || /^\/(note|lock)\b/i.test(text.trim());
 const noteMaybe = () => destination() === 'note' && !plainlyNote(view.draft);
 /* numbers that look like sets, of something the phone doesn't know: the log tries those */
 const setsMaybe = (text) => /\d\s*[x×*]\s*\d|\d\s*(?:kgs?|kilos?|reps?|sets?)\b|\d\s+(?:for|på)\s+\d|\d\s+\d/i.test(text);
+/* Talk from a training day, however it is said: sets, a lift, a remark about how it went. The log reads those (sets, or a note on the workout).
+   What is only about the rest of your life never leaves the phone that way: it waits for your tap. */
+const GYM_SAID = /(?<!\p{L})(?:sets?|reps?|rpe|warm(?:ed|ing)?[ -]?ups?|failure|drop ?sets?|super ?sets?|same again|another one|next one|last one|(?:legs?|push|pull|arms?|chest|back|shoulders?|upper|lower) (?:day|body)|treadmill|cardio|stretch(?:ed|ing)?|pump|sore|elbows?|abs|dumb+el+s?|barbell|kettlebells?|bench(?:ed|ing)|squat(?:ted|ting)|deadlift(?:ed|ing)|curled|pressed|rowed|failed|(?:felt|feels?|feeling|kändes|känns) (?:\p{L}+ )?(?:strong|heavy|easy|light|weak|tired|slow|fast|tungt?|lätta?|starkt?|svagt?)|hantlar|stången|uppvärmning|bendag|benpass|träning(?:en)?|tränade)(?!\p{L})/iu;
+const gymLift = (text) => searchLifts(fold(text.replace(/[\d.,]+/g, ' ').trim())).length > 0 || Boolean(typedLift(text));
+const gymTalk = (text) => {
+  const typed = spokenAsTyped(text), sets = setsMaybe(typed);
+  if (LOCK_SAID.test(text) || saysTodo(text) || MEETING.test(text) || spanIn(text) || /https?:|www\./i.test(text)) return false;
+  if (TODO_START.test(text.trim())) return sets && gymLift(text); /* "buy squat shoes" is not training, "remember bench 100x5" is */
+  return sets || readsAsTraining(typed) || gymLift(text) || trainingWord(text) || musclesIn(text).length > 0 || GYM_SAID.test(text);
+};
 /* One choice at a time (Marcus, 30 Dec: "Those things show where inside the mind it goes"): while it is for the log only Add to Mind stands there;
    after that tap the place in Mind and its lock, as always, and send keeps it. view.noteYes: that tap, for the words in the box now.
-   Sent without it: the words stay, the place shows, and sent once more they go there (never by a double press). */
+   Sent without it and nothing of training in it: the words stay in the box, and sent once more the log tries them (never by a double press). */
 let heldAt = 0;
-const noteHold = (text) => { heldAt = Date.now(); Object.assign(view, { draft: text, noteHeld: text, noteYes: true, status: 'No sets in that. Send again to keep it in Mind' }); if (!view.composer) openChat(); view.focusDraft = true; render(); view.focusDraft = false; return true; };
+const noteHold = (text) => { heldAt = Date.now(); Object.assign(view, { draft: text, noteHeld: text, status: 'No training in that. Add to Mind, or send again to log it' }); if (!view.composer) openChat(); view.focusDraft = true; render(); view.focusDraft = false; return true; };
+/* What you chose for one note never waits for the next thing you write: closing the box or leaving Mind lets go of it (2 Jan). */
+const noteLetGo = () => { if (view.noteForce === 'note' && !view.noteFiles?.length) view.noteForce = null; Object.assign(view, { noteLock: false, noteYes: false, noteHeld: null }); if (!deciding()) Object.assign(view, { noteAdd: null, noteAddAuto: false }); placeForget(); };
 const mindButton = () => `<button class="modelTag destTag toMind" data-action="note-mind" aria-label="Keep it in Mind instead of the log">${DOORS.brain[1]}<span>Add to Mind</span></button>`;
 
 // Where it belongs: the words themselves, what you've moved before, and what you were just writing about.
@@ -789,7 +802,7 @@ const sendSpoken = (said) => {
   const kind = spokenKind(said);
   if (!kind) return false;
   if (kind === 'find') { askNotes(askWords(said)); return true; }
-  if (!plainlyNote(said)) return setsMaybe(spokenAsTyped(said)) ? false : noteHold(said.trim());
+  if (!plainlyNote(said)) return gymTalk(said) ? false : noteHold(said.trim());
   view.draft = said.trim();
   if (!view.noteAdd) view.noteForce = 'note';
   saidAloud = true;
@@ -797,9 +810,10 @@ const sendSpoken = (said) => {
   return sent;
 };
 // The same for a recording that waited for internet: saved without touching what you're writing now.
-const keepSpoken = (said) => {
+const keepSpoken = (said, mind) => {
   const force = view.noteForce; view.noteForce = null; const kind = spokenKind(said); view.noteForce = force; /* what you chose for the next one says nothing about this one */
   if (!kind) return false;
+  if (!mind) { if (kind !== 'note' || gymTalk(said)) return false; addLog(said, ['Not logged: no training in that'], { heard: said }); return true; } /* only a tap makes it a note */
   const now = { add: view.noteAdd, meeting: view.meeting, lock: view.noteLock, files: view.noteFiles };
   Object.assign(view, { noteAdd: null, meeting: null, noteLock: false, noteFiles: null });
   const { text, locked } = stripped(said);
@@ -810,8 +824,10 @@ const keepSpoken = (said) => {
 // From the box. True when the notes part took it.
 const sendNotes = (asked = noteAsked(view.draft)) => {
   if (findSend()) return true;
-  if (takeFlights(view.draft)) { view.draft = ''; view.noteForce = null; closeComposer(); render(); setTimeout(() => earthOpen(), 60); return true; }
-  if (view.noteYes && view.noteHeld === view.draft && Date.now() - heldAt < 600) return true;
+  if (plainlyNote(view.draft) && takeFlights(view.draft)) { view.draft = ''; view.noteForce = null; closeComposer(); render(); setTimeout(() => earthOpen(), 60); return true; }
+  const again = Boolean(view.noteHeld) && view.noteHeld === view.draft && !plainlyNote(view.draft);
+  if (view.noteHeld === view.draft && view.draft && Date.now() - heldAt < 600) return true;
+  if (again) { view.noteHeld = null; view.status = ''; return false; } /* sent once more without Add to Mind: the log tries it */
   let where = destination();
   /* sent as it is: a word too short to judge while typing ("ok") is a note too, unless it's a lift */
   const word = view.draft.trim();
@@ -821,7 +837,7 @@ const sendNotes = (asked = noteAsked(view.draft)) => {
     askNotes(askWords(view.draft));
     return true;
   }
-  if (where === 'note' && noteMaybe()) { if (!setsMaybe(view.draft)) return noteHold(view.draft); where = null; }
+  if (where === 'note' && noteMaybe()) { if (!gymTalk(view.draft)) return noteHold(view.draft); where = null; }
   view.noteYes = false; view.noteHeld = null;
   if (where !== 'note') { addLetGo(); return false; }
   const { text, locked } = stripped(view.draft), typed = view.draft.trim().replace(TO_NOTES, '');
@@ -941,7 +957,7 @@ const notesHere = () => { const where = destination(); return where === 'note' |
 const destTag = () => {
   if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('log', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note' && plainlyNote(text)) ? placePill(placeGoes(text), placeName(text), 'This is a note') : !view.brain && !earth && !(text && spokenKind(text) === 'find') ? placePill('log', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
   const where = destination() || (view.noteYes && view.noteHeld === view.draft ? 'note' : null);
-  if (noteMaybe()) return mindButton();
+  if (noteMaybe() || (!where && view.noteHeld && view.noteHeld === view.draft)) return mindButton();
   const lock = where === 'note' ? `<button class="roundBtn soft lockBtn${stripped(view.draft).locked ? ' on' : ''}" data-action="note-lock" aria-pressed="${stripped(view.draft).locked}" aria-label="${stripped(view.draft).locked ? 'Locked note. Tap to unlock it' : 'Lock this note'}">${LOCK}</button>` : '';
   if (where === 'note') {
     if (view.noteAdd || view.meeting) return `<button class="modelTag destTag" data-action="note-flip" aria-label="This is a note. Tap to log it as training">${dot(view.meeting ? 'work' : 'thoughts')}<span>Note</span></button>${lock}`;

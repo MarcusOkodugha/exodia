@@ -154,8 +154,8 @@ const run = async () => {
   await ev(() => cutBack()); await page.waitForTimeout(400); say(await ev(() => notes.length === 0 && state.sessions.length === 1), 'one Undo takes back both', await ev(() => [notes.length, state.sessions.map((session) => session.date)]));
   await clear(); const past = Array.from({ length: 14 }, (unused, at) => `2026-0${1 + at % 9}-1${at % 9}\nBench 1${at % 9}0x5 100x5 100x5\nSquat 140x3 140x3\nPlank 1 min`).join('\n\n');
   await paste(past); await page.waitForTimeout(900); say(await ev(() => !cuts().length && !notes.length && view.route === 'home'), 'a pasted training history goes straight to the log, as always', await ev(() => [cuts().length, notes.length, view.route]));
-  await clear(); await paste('A thought in one piece, just a bit longer than usual. '.repeat(14).trim()); await page.waitForTimeout(500); say(await ev(() => notes.length === 1 && !cuts().length), 'one long thought is one note at once, as always', await ev(() => [notes.length, cuts().length]));
-  await clear(); await paste('buy milk'); await page.waitForTimeout(300); say(await ev(() => notes.length === 1 && notes[0].text === 'Buy milk'), 'a short note lands as always');
+  await clear(); await paste('A thought in one piece, just a bit longer than usual. '.repeat(14).trim()); await page.waitForTimeout(700); await press('.dock .toMind'); await page.waitForTimeout(700); await press('.dock [data-action="send"]'); await page.waitForTimeout(500); say(await ev(() => notes.length === 1 && !cuts().length), 'one long thought is one note, after Add to Mind', await ev(() => [notes.length, cuts().length]));
+  await clear(); await paste('buy milk'); await page.waitForTimeout(700); await press('.dock .toMind'); /* only a tap makes it a note, 2 Jan */ await page.waitForTimeout(700); await press('.dock [data-action="send"]'); await page.waitForTimeout(300); say(await ev(() => notes.length === 1 && notes[0].text === 'Buy milk'), 'a short note lands after Add to Mind');
   };
   /* in Mind: pasted there, saved, back in Mind with one line that takes it back */
   const mind = async ({ page, world, ev, until, press, paste, shown, kept, shot, load }) => {
