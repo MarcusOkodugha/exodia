@@ -652,7 +652,7 @@ const wrapHigh = async (mine) => {
     const list = wrapSides([...ups].reverse());
     try {
       document.documentElement.classList.add('wrapLevels');
-      if (list.length) { figure().faceMuscle('chest'); briefSay(mine, `${wrapTimes(list.length, 'muscle')} went up a level`, TIME_ICON, `${mine.first || 'You'} on 1 January`); await briefWait(mine, intro); }
+      if (list.length) { figure().faceMuscle('chest'); briefSay(mine, `${wrapTimes(list.length, 'muscle')} went up a level`, TIME_ICON, `${mine.first || 'You'} on 1 January`); const now = songNow(mine); await briefWait(mine, now === null ? intro : Math.min(intro, Math.max(700, (drop - now) * 1000 - falls - 350))); /* as long as planned; only where the way back from the lift came late it is shorter, so the drop is never missed */ }
       for (const [at, { key, title, was, tier, level }] of list.entries()) {
         const pace = at && at < list.length - 1 ? (list.length > 8 ? 0.42 : 0.55) : 1, light = LEVEL_LIGHT * pace, step = bar / 4, tune = songTune(mine);
         if (!at) await songLand(mine, light, 5000, [drop]); else if (songNow(mine) !== null) await songReach(mine, tune.one + Math.ceil((songNow(mine) + light / 1000 - tune.one) / step) * step, light);
