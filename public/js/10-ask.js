@@ -194,7 +194,7 @@ const runAiSearch = () => {
 // Trends stands before the brief (Marcus, 1 Jan: "Have trends before the brief").
 const SETTINGS_PAGES = ['you', 'import', 'feedback', 'help', 'admin'];
 const menuRow = (route, label, icon, more = '') => { const on = view.route === route || (route === 'you' && SETTINGS_PAGES.includes(view.route)); return `<a class="navItem${on ? ' on' : ''}" href="#/${route === 'home' || route === 'mind' ? '' : route}"${more}${view.route === route ? ' aria-current="page"' : ''}>${icon}${label}</a>`; };
-const drawerContent = () => `<label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search your training" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
+const drawerContent = () => `<label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
       <div id="drawerList">${drawerList()}</div>
       <div class="menuRest">${menuRow('home', 'Home', ICONS.home)}${brainOn() ? menuRow('mind', 'Mind', DOORS.brain[1], ' data-door="brain"') : ''}${menuRow('trends', 'Trends', ICONS.trends.replace('width="24" height="24"', 'width="22" height="22"'))}${brainOn() ? briefMenu() : ''}
       ${friendsSide()}</div>
