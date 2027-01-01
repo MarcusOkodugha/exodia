@@ -11,8 +11,11 @@ const DOORS = {
 };
 const doorsOn = () => brainOn() && earthOn();
 const doorsHtml = (here = placeNow()) => {
-  if (!doorsOn()) return '';
-  return `<nav class="doors" aria-label="Go to">${timeDoor()}${[here === 'brain' ? 'log' : 'brain', here === 'earth' ? 'log' : 'earth'].map((place) => `<button class="roundBtn door" data-door="${place}" aria-label="${DOORS[place][0]}">${DOORS[place][1]}</button>`).join('')}</nav>`;
+  const home = boxHome(); /* your body full screen, or a friend: Home first, where the timeline's stands on a page (54-box-up.js) */
+  if (!doorsOn() && !home) return '';
+  const door = (place) => `<button class="roundBtn door" data-door="${place}" aria-label="${home && place === 'log' ? 'Home' : DOORS[place][0]}">${DOORS[place][1]}</button>`;
+  if (!doorsOn()) return `<nav class="doors" aria-label="Go to">${door('log')}</nav>`;
+  return `<nav class="doors" aria-label="Go to">${home ? door('log') : timeDoor()}${[here === 'brain' ? 'log' : 'brain', here === 'earth' ? 'log' : 'earth'].map(door).join('')}</nav>`;
 };
 // The words on the Earth end above the box.
 const doorsOver = () => {
@@ -27,6 +30,7 @@ const doorGo = (place) => {
   clearTimeout(doorSoon);
   if (veilBusy) { doorSoon = setTimeout(() => doorGo(place), 40); return; } /* the dark is still on its way: the tap waits for it */
   const here = placeNow();
+  if (here === place && boxHome()) { boxGoHome(); return; }
   if (here === place) return;
   if (view.menu && place === 'brain') { mindGo(brainLeft || undefined); return; } /* from the menu: it closes behind you */
   document.activeElement?.blur?.();

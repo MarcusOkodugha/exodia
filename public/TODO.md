@@ -6,9 +6,14 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
-- v1153: the deadlift (Marcus, 1 Jan: "Fix the hands … not turned in like that", "transition to it needs to be better, less lag", "show it … a little bit longer without changing the tempo or the total time"). Wrists and fingers worked out anew (`POSES` in lift3d.js). The dust is one movement: every grain sits on a point of your body and goes to the same point in the lift (`morphFor` in body3d.js). All of it is made ahead while the numbers before it stand (`liftReady`, `wrapHeld`), the bar in the worker. Seen whole about 3.6 s in place of 2.5; the time comes out of the dust itself, no other scene is shorter. Only a real iPhone shows how smooth it is.
+- v1155: the deadlift (Marcus, 1 Jan: "Fix the hands … not turned in like that", "transition to it needs to be better, less lag", "show it … a little bit longer without changing the tempo or the total time"). Wrists and fingers worked out anew (`POSES` in lift3d.js). The dust is one movement: every grain sits on a point of your body and goes to the same point in the lift (`morphFor` in body3d.js). All of it is made ahead while the numbers before it stand (`liftReady`, `wrapHeld`), the bar in the worker. Seen whole about 3.6 s in place of 2.5; the time comes out of the dust itself, no other scene is shorter. Only a real iPhone shows how smooth it is.
+- v1153: swipe up and the box is there on your body full screen, the whole body in Mind, everyone in Train together and a friend's page, with Home in it (Marcus, 1 Jan, `54-box-up.js`, held by `tools/box-up-check.cjs`). Only his iPhone shows how the swipe feels. Not there: the brief and the Wrapped (the swipe brings the chapters), Music (no swipes, 28 Dec), a picture opened large, sharing, the mission.
 
 - v1152: far down Home, a tap on Exodia at the top (phone, computer, the menu) travels up to the start, where it did nothing before (Marcus, 1 Jan; 19-inputs.js). Held by `tools/leave-check.cjs`. Only a real iPhone shows how smooth it is.
+
+- v1154: everyone's Wrapped as full as his (Marcus, 1 Jan): a friend's has their brain, their twin (`wrapTwin(year, part)`, found among you and the friends you see) and January beside today; who got stronger without a new level sees January too (`wrapWas`); the best lift also when it was never beaten; under 8 days the best lift, levels and twin as well. The twin stood there alone for everyone who never hit Exodia: fixed in `duoOff`/`setPeople`. Held by `tools/wrap-friends-check.cjs`.
+  - [ ] Exodia hits in a friend's Wrapped: their old days hold only their bests, so the server has to send the days they hit it. Needs his yes.
+  - [ ] The name of a friend's year (`wrapNamed`) counts only the days they beat a best, so "Back after 40 days away" or "12 days to build on" can be wrong for them. Count the days they share, else leave the name out. Needs his yes.
 
 - v1140: light or dark follows the phone or computer, live, when it comes back and at the first frame (Marcus, 30 Dec); a pick in Settings against it stays. Held by `tools/dark-check.cjs` (ONLY=switch). Only a real iPhone shows the bar at the top in the installed app.
 
@@ -25,9 +30,9 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - [x] Silver bar, straight on and level when locked out, the hand and the far 20 turned as on a plate that rolls (v1146).
 - [ ] Forearms: the same long clean muscles as on the standing figure, only turned at the wrist (`move()` in `public/lift3d.js`); compare close up with the standing one.
-- [x] Hands: a clear closed fist round the bar, the bar still seen through it (`POSES.top.fing`, `FIST` in `public/body3d.js`) (v1153).
+- [x] Hands: a clear closed fist round the bar, the bar still seen through it (`POSES.top.fing`, `FIST` in `public/body3d.js`) (v1155).
 - [x] (v1149) One plate for the Wrapped and the lift: the Wrapped's soft shine with the text, hand and numbers of the lift's.
-- [x] (v1148, better in v1153) Wrapped: at the best lift dust into the locked-out figure and back; only once hands and forearms are right. The figure is `setLift('top')` on body3d's handle; the load is fixed in `EACH` in `lift3d.js`, any other weight still to build.
+- [x] (v1148, better in v1155) Wrapped: at the best lift dust into the locked-out figure and back; only once hands and forearms are right. The figure is `setLift('top')` on body3d's handle; the load is fixed in `EACH` in `lift3d.js`, any other weight still to build.
 - [x] The same figure in the deadlift with the bar, spinning (v1137); hands closed on the bar, cord and nerves along the bent back (v1138).
 - [x] Locked out as a third choice; bar and plates new after real photos, Exodia in the logo's letters and the metal hand; forearms, grip, start angle (v1142).
 - [x] The Wrapped's own plate on the bar, live in 3D, with the logo's letters and hand; every measure from Eleiko; forearms, feet (v1144). The Wrapped's plate keeps its look.
@@ -368,6 +373,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Swipe a row left to delete**: `.swipe` holding `.swipeDel` and `.swipeFace` (20).
 - **Swipe between pages**: `pageSwipe` (20); a new page joins its list of routes. Things that slide sideways themselves go in `PAGE_SWIPE_SKIP`.
 - **Hold**: `hold` (20). **Swipe a pill away**: `pillSwipe` (20). **Drag the panel over the box**: `setSheet` (11).
+- **The box where it is out of sight** (a full screen thing, swiped up): one more place in `boxWhere`, what goes up with it in `boxRises` (54).
 - **Line to drag for more or less text**: `grabLine` (11) with its sizes in `grabOf` (20): the panel, the notes in Mind, a long text in the box.
 - **The notes in Mind on the phone**: `brainPage` (21), the same list outside and inside the brain, never styled apart; its title is the open dot (`dotsTake`, `dotsSlide`).
 - **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **What stands under a part in Mind**, clicked or under the mouse: `partNotes` (30). **A linked note as a row to tap**: `linkLine` (21), hung from its note by a tree's `.treeBend` (notes.css), under a name inside the brain `insideGoes` (29).

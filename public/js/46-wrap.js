@@ -86,6 +86,8 @@ const wrapPrs = async (mine) => {
   }
   /* the big three by the most kilos you held this year, whether that day's set was a PR or not */
   if (!mine.alone) for (const name of SBD) for (const { date, exercises } of state.sessions) if (wrapIn(mine.year, date)) for (const one of exercises) if (one.name === name) for (const set of validSets(one)) if (!set.warmup && Number(set.reps) > 0) { const had = best.get(name), kg = Number(set.kg), top = had?.heavy; if (!top || kg > Number(top.set.kg) || (kg === Number(top.set.kg) && Number(set.reps) > Number(top.set.reps))) best.set(name, { name, date, set, max: liftedMax(name, set), ...had, heavy: { date, set } }); }
+  /* somebody without a PR and without the big three still has a best lift: the heaviest set of each other big one (Marcus, 1 Jan: "Everyone should get … the best lift and everything") */
+  if (!mine.alone && !best.size) for (const [name, days] of wrapYearSets(mine.year)) for (const { date, good } of days) for (const set of good) { const top = best.get(name)?.heavy; if (!top || Number(set.kg) > Number(top.set.kg)) best.set(name, { name, date, set, max: liftedMax(name, set), heavy: { date, set } }); }
   return wrapPrList(count, all, best, (name) => Math.max(0, ...priorSets(name, from).map((set) => liftedMax(name, set))), (name) => Math.max(0, ...priorSets(name, from).map((set) => Number(set.kg) || 0)), !mine.alone);
 };
 const wrapPrList = (count, all, best, beforeOf, kgOf = () => 0, kilos = true) => { /* the video to share still picks its lifts as it did: `kilos` off */
@@ -97,7 +99,7 @@ const wrapPrList = (count, all, best, beforeOf, kgOf = () => 0, kilos = true) =>
   const list = [...best.values()].map((one) => { const { date, set } = kilos ? one.heavy || heaviest(one) : one, max = liftedMax(one.name, set), before = beforeOf(one.name); return { ...one, date, set, max, before, more: before ? max - before : 0, hadKg: kgOf(one.name) }; });
   const big = ({ name, more }) => (SBD.includes(name) && (kilos || more >= 1) ? 1 : 0);
   const named = wrapBig(all), names = new Set(named.map(({ name }) => name));
-  return { count, all: all.sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0)), names, list: list.filter(({ name }) => names.has(name)).sort((one, two) => big(two) - big(one) || (kilos && big(one) ? Number(two.set.kg) - Number(one.set.kg) : two.more - one.more || two.max - one.max)).slice(0, 5) };
+  return { count, all: all.sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0)), names, list: list.filter(({ name, heavy }) => names.has(name) || (kilos && heavy)) /* also one you never beat, such as the only heavy deadlift of the year */.map((one) => ({ ...one, only: !all.some(({ name }) => name === one.name) })).sort((one, two) => big(two) - big(one) || (kilos && big(one) ? Number(two.set.kg) - Number(one.set.kg) : two.more - one.more || two.max - one.max)).slice(0, 5) };
 };
 // What each muscle was when the year began, as far as the log knows it (Marcus, 29 Dec: "color on anatomy looks wrong, shoulders gray … have real"):
 // one without a lift by then has the first level it ever got, never none; and a log that only just began says Beginner of somebody who is
@@ -168,28 +170,32 @@ const wrapCalled = (year) => (year && wrapNamed(year)?.name) || '';
 // Your twin (Marcus, 28 Dec: "also show tour twin"): the friend who trains most like you, by what they share with you anyway, their best set
 // of each lift. The more of your lifts of this year you have in common, and the closer you are in them, the more alike. From three lifts on.
 const TWIN_LEAST = 3, TWIN_NEAR = 0.9;
-const wrapTwin = (year) => {
-  if (!featureOn('friends') || !body3dOn()) return null;
+// A friend's twin, in their Wrapped (Marcus, 1 Jan: "Everyone should get a twin as long as it's possible"), is found the same way among you and the
+// friends you see: `part` is that friend, and everything of theirs is counted as them. You are in it as your friends are, by your best set of each lift.
+const twinMe = () => { const tops = new Map(); for (const { exercises } of state.sessions) for (const { name, sets } of exercises) for (const set of validSets({ sets })) { const max = liftedMax(name, set); if (!set.warmup && max > (tops.get(name)?.max || 0)) tops.set(name, { name, set, max }); } return { me: true, handle: 'me', name: myName(), shares: { strength: true }, body: { ...state.body, exact: true }, tops: [...tops.values()], place: view.social?.me?.place || null }; };
+const wrapTwin = (year, part = null) => {
+  if (!featureOn('friends') || !body3dOn() || (part && !part.shares?.strength)) return null;
+  const as = (one, count) => (one && !one.me ? asPerson(friendState(one), count) : count()), body0 = part ? part.body : state.body;
   const mine = new Map(), known = (name) => musclesFor(name)?.[1]?.length, close = (one, two) => Math.min(one, two) / Math.max(one, two), mean = (list) => list.reduce((sum, one) => sum + one, 0) / list.length;
-  for (const { date, exercises } of state.sessions) if (wrapIn(year, date)) for (const { name, sets } of exercises) if (known(name)) for (const set of validSets({ sets })) { const max = liftedMax(name, set); if (max > (mine.get(name) || 0)) mine.set(name, max); }
-  const alike = friendsList().filter((friend) => friend.shares?.strength).map((friend) => {
-    const theirs = asPerson(friendState(friend), () => new Map((friend.tops || []).filter(({ name, set }) => known(name) && set).map(({ name, set }) => [name, liftedMax(name, set)]).filter(([, max]) => max > 0)));
+  as(part, () => { for (const { date, exercises } of state.sessions) if (wrapIn(year, date)) for (const { name, sets } of exercises) if (known(name)) for (const set of validSets({ sets })) { const max = liftedMax(name, set); if (max > (mine.get(name) || 0)) mine.set(name, max); } });
+  const alike = [...(part ? [twinMe()] : []), ...friendsList()].filter((friend) => friend.shares?.strength && friend.handle !== part?.handle).map((friend) => {
+    const theirs = as(friend, () => new Map((friend.tops || []).filter(({ name, set }) => known(name) && set).map(({ name, set }) => [name, liftedMax(name, set)]).filter(([, max]) => max > 0)));
     const both = [...mine].filter(([name]) => theirs.has(name)).map(([name, max]) => ({ name, max, other: theirs.get(name), near: close(max, theirs.get(name)) }));
     return { friend, both, like: both.reduce((sum, { near }) => sum + near, 0) / (mine.size + theirs.size - both.length) };
   }).filter(({ both }) => both.length >= TWIN_LEAST).sort((one, two) => two.like - one.like);
   if (!alike.length) return null;
-  const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`, percent = (part) => `${Math.round(part * 100)}\u00a0%`;
+  const [{ friend, both }] = alike, first = friend.me ? 'You' : friend.name.split(' ')[0], kg = (max) => `${Math.round(max)}\u00a0kg`, percent = (part) => `${Math.round(part * 100)}\u00a0%`;
   /* how alike, counted out of what your twin shares and nothing else (Marcus, 29 Dec: "his stats are 95% match or whatever"), each the smaller
      part of the larger: the body, its height and weight; the strength, your e1RM in every lift you both do; the balance, how your levels
      lie over the muscles, each against your own middle, so a stronger one of the same build is still your match. The match is the middle of them. */
-  const levels = growLevels(wrapDays(year).at(-1)) || {}, theirs = asPerson(friendState(friend), () => ({ ...muscleLevels() })), rated = MUSCLES.map(([key]) => key).filter((key) => levels[key] > 0 && theirs[key] > 0), [own, their] = [levels, theirs].map((all) => mean(rated.map((key) => all[key])));
-  const body = [[state.body?.cm, friend.body?.cm], [state.body?.kg, friend.body?.kg]].filter(([one, two]) => Number(one) > 0 && Number(two) > 0).map(([one, two]) => close(Number(one), Number(two)));
+  const levels = as(part, () => growLevels(wrapDays(year).at(-1))) || {}, theirs = as(friend, () => ({ ...muscleLevels() })), rated = MUSCLES.map(([key]) => key).filter((key) => levels[key] > 0 && theirs[key] > 0), [own, their] = [levels, theirs].map((all) => mean(rated.map((key) => all[key])));
+  const body = [[body0?.cm, friend.body?.cm], [body0?.kg, friend.body?.kg]].filter(([one, two]) => Number(one) > 0 && Number(two) > 0).map(([one, two]) => close(Number(one), Number(two)));
   const parts = [body.length && ['body', mean(body)], ['strength', mean(both.map(({ near }) => near))], rated.length > 3 && ['balance', mean(rated.map((key) => close(levels[key] / own, theirs[key] / their)))]].filter(Boolean), match = mean(parts.map(([, part]) => part));
   /* the numbers of yours that lie closest to theirs, each in its own unit, the closest last: what you both lift, the days you trained and, when they show it, what you weigh */
-  const theirDays = ringDays(friend, year)?.size, days = wrapDays(year).length, near = [...both.map(({ name, max, other, near: part }) => ({ what: name, you: kg(max), them: kg(other), near: part, kind: SBD.includes(name) ? 'big' : 'lift' })),
-    theirDays && days && { what: 'days trained', you: String(days), them: String(theirDays), near: close(days, theirDays), kind: 'days' }, friend.body?.exact && Number(friend.body.kg) > 0 && Number(state.body?.kg) > 0 && { what: 'bodyweight', you: kg(state.body.kg), them: kg(friend.body.kg), near: close(Number(state.body.kg), Number(friend.body.kg)), kind: 'body' }].filter(Boolean).sort((one, two) => two.near - one.near);
+  const theirDays = ringDays(friend, year)?.size, days = part ? ringDays(part, year)?.size : wrapDays(year).length, near = [...both.map(({ name, max, other, near: part }) => ({ what: name, you: kg(max), them: kg(other), near: part, kind: SBD.includes(name) ? 'big' : 'lift' })),
+    theirDays && days && { what: 'days trained', you: String(days), them: String(theirDays), near: close(days, theirDays), kind: 'days' }, friend.body?.exact && (!part || part.body?.exact) && Number(friend.body.kg) > 0 && Number(body0?.kg) > 0 && { what: 'bodyweight', you: kg(body0.kg), them: kg(friend.body.kg), near: close(Number(body0.kg), Number(friend.body.kg)), kind: 'body' }].filter(Boolean).sort((one, two) => two.near - one.near);
   const [closest] = near, best = [closest, ...near.filter((one) => one !== closest && one.near >= TWIN_NEAR && (one.kind !== 'lift' || near.filter(({ kind }) => kind !== 'lift').length < 3))].slice(0, 3).reverse();
-  return { near: best.map((one) => ({ ...one, says: percent(one.near) })), place: twinPlace(friend, first), names: [friend.name], handles: [friend.handle], first, match: Math.round(match * 100), parts: parts.map(([what, part], at) => `${at ? what : `${what[0].toUpperCase()}${what.slice(1)}`} ${percent(part)}`).join(', ').replace(/([a-z]) (?=\d)/g, '$1\u00a0') };
+  return { near: best.map((one) => ({ ...one, says: percent(one.near) })), place: part ? (part.place && friend.place) || null : twinPlace(friend, first), from: part?.place || null, names: [friend.name], handles: [friend.handle], row: part ? [part.handle, friend.handle] : null, first, match: Math.round(match * 100), parts: parts.map(([what, part], at) => `${at ? what : `${what[0].toUpperCase()}${what.slice(1)}`} ${percent(part)}`).join(', ').replace(/([a-z]) (?=\d)/g, '$1\u00a0') };
 };
 // It gets ready first (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … like one more thing, you have
 // a twin"): the dark, the song steps back, two lines out of dust, then their
@@ -215,7 +221,7 @@ const wrapReveal = async (mine, twin) => {
       /* the Earth is laid ready behind these words, when we know where your twin is */
       let ends = await way; if (ends) try { briefList(mine, false); let wrong = null; await briefThere(mine, 'in', () => { try { mine.signal = wrapSignal(mine, ends.from, ends.to); } catch (why) { wrong = why; } /* thrown in the dark it would never get light again */ }); if (wrong) throw wrong; } catch (why) { if (brief !== mine || why === GONE || why === NEXT) throw why; console.warn('brief', why); ends = null; }
       await briefWait(mine, Math.max(0, (ends ? 3500 : 3600) - (performance.now() - said)));
-      briefDust(mine, 'You have a twin', 1700);
+      briefDust(mine, mine.part ? `${esc(mine.first)} has a twin` : 'You have a twin', 1700);
       let from = performance.now();
       if (ends) {
         /* the words blow away over the Earth while it fires, and the hit falls on the beat; the city stands there while the two of you get ready */
@@ -224,25 +230,25 @@ const wrapReveal = async (mine, twin) => {
           const { ms } = songSpot(mine, SIGNAL_LONG, 0, 0), beat = SONG.bar * 500, run = songNow(mine) === null ? SIGNAL_LONG : ms - Math.floor(Math.max(0, ms - SIGNAL_LONG * 0.8) / beat) * beat;
           mine.signal.fire(run); boom?.charge(run / 1000); await briefWait(mine, run);
           mine.signal.hit(); boom?.strike(); buzz(20); signalCity(mine, ends.says, mine.signal.at());
-          briefSay(mine, `${ends.km < 10 ? ends.km.toFixed(1).replace('.', ',') : Math.round(ends.km).toLocaleString('sv-SE')}\u00a0km from you, the same lifts`, DOORS.earth[1], 'Your twin', 'map');
+          briefSay(mine, `${ends.km < 10 ? ends.km.toFixed(1).replace('.', ',') : Math.round(ends.km).toLocaleString('sv-SE')}\u00a0km from ${mine.first || 'you'}, the same lifts`, DOORS.earth[1], mine.part ? `${mine.first}\u2019s twin` : 'Your twin', 'map');
           await briefWait(mine, 1900); if (songNow(mine) !== null && songNow(mine) < SONG.drops[2]) await songReach(mine, SONG.drops[2], 1700); /* the map stands until the two of you are due: the city alone on black was an empty wait */ from = performance.now() - 1760; dark.classList.add('on'); briefSay(mine, null);
         } finally { setTimeout(() => boom?.off(), 1800); }
       }
       /* the two of you get ready behind the dark, so the name, the body and the song come at the same moment (Marcus, 29 Dec: "show his full name at the reveal, as at the same time his body is shown") */
-      await briefThere(mine, 'out', () => { document.documentElement.classList.add('wrapTwin'); briefSquad(twin.handles); }); await briefWait(mine, Math.max(0, 1760 - (performance.now() - from))); await songReach(mine, SONG.drops[2], 400);
+      await briefThere(mine, 'out', () => { document.documentElement.classList.add('wrapTwin'); briefSquad((twin.row || twin.handles).filter((one) => one !== 'me'), undefined, twin.row); }); await briefWait(mine, Math.max(0, 1760 - (performance.now() - from))); await songReach(mine, SONG.drops[2], 400);
       const gone = hello.cloneNode(false); gone.append(...hello.childNodes); over.append(gone); if (ends) requestAnimationFrame(() => gone.classList.add('off')); setTimeout(() => gone.remove(), 1000); /* these words still blow away while the name comes */
       hello.style.top = ''; hello.className = 'title briefHello twin'; twinName(mine, twin.names[0], 60000);
       /* your twin first and alone, with their name, and then you beside them (Marcus, 30 Dec: "it should reveal the person, so not myself, my twin, and his name, and then he comes to the screen together with me") */
       body3d.appearIn(TWIN_ALONE, 1500, 1, 0, 0, null, true); body3d.faceMuscle('chest'); await briefWait(mine, 400); lift(); soundMain(mine.sound, 1, 0.15); buzz(12); await briefWait(mine, TWIN_ALONE + 1500); /* the dust is on its way before the dark goes: no empty second */
       /* where the match comes from (Marcus, 30 Dec: "where does this number come from? … highlight what is making us really similar"): your closest numbers side by side, each at its own body, and then all of it in one */
       const alike = wrapCount(mine, 'pair alike'); try {
-        briefSay(mine, 'Your closest numbers', SQUAD_ICON, 'Lifts by e1RM', '');
-        for (const { you, them, what, says } of twin.near) { alike.pair([you, 'You'], [says, what], [them, twin.first]); alike.beat(); buzz(6); await songBeat(mine, 1900); }
+        briefSay(mine, mine.part ? 'Their closest numbers' : 'Your closest numbers', SQUAD_ICON, 'Lifts by e1RM', '');
+        for (const { you, them, what, says } of twin.near) { alike.pair([you, mine.first || 'You'], [says, what], [them, twin.first]); alike.beat(); buzz(6); await songBeat(mine, 1900); }
       } finally { alike.off(); }
       const count = wrapCount(mine, 'match'); count.say(0, 'match'); body3d.faceMuscle('chest');
       briefSay(mine, twin.parts, SQUAD_ICON, 'The match is counted from', '');
       const began = performance.now(), up = (now) => { if (brief !== mine || !count.box.isConnected) return; const t = Math.min(1, (now - began) / 1100); count.say(`${Math.round(twin.match * (1 - (1 - t) ** 3))}\u00a0%`, 'match'); if (t < 1) requestAnimationFrame(up); else { body3d.shineAll(2.6, 1500); buzz(8); } }; requestAnimationFrame(up);
-      try { await songBeat(mine, 2900); briefSay(mine, 'You would have a legendary lift together', SQUAD_ICON, `You and ${twin.first}`, ''); body3d.throwSpin?.(0.03); await songBeat(mine, 2900); } finally { count.off(); }
+      try { await songBeat(mine, 2900); briefSay(mine, `${mine.part ? 'They' : 'You'} would have a legendary lift together`, SQUAD_ICON, mine.part ? (twin.first === 'You' ? `You and ${mine.first}` : `${mine.first} and ${twin.first}`) : `You and ${twin.first}`, ''); body3d.throwSpin?.(0.03); await songBeat(mine, 2900); } finally { count.off(); }
       body3d.scatter(1300);
     } finally { lift(); hello.classList.remove('mid'); if (brief === mine) soundMain(mine.sound, 1, 0.5); }
   } finally { wrapHelloOff(mine); document.documentElement.classList.remove('wrapTwin'); }
@@ -256,7 +262,7 @@ const songTo = async (mine, spot, far, ms, loud) => {
 };
 const twinLead = (twin) => TWIN_LEAD + (twin.place && earthOn() ? TWIN_FAR : 0);
 /* worked out once, when the first asks */
-const yourTwin = (mine) => (mine.twin === undefined ? mine.twin = wrapTwin(mine.year) : mine.twin);
+const yourTwin = (mine) => (mine.twin === undefined ? mine.twin = wrapTwin(mine.year, mine.part) : mine.twin);
 /* the big words go softly, and the place they stood in is free for the next */
 const wrapHelloOff = (mine) => { const { hello } = mine, was = [...hello.children]; if (!was.length || hello.dataset.off) return; hello.dataset.off = '1'; hello.classList.add('off'); setTimeout(() => { delete hello.dataset.off; hello.className = 'title briefHello'; hello.style.fontSize = ''; if (hello.firstElementChild === was[0]) hello.innerHTML = ''; }, 420); };
 // What counts while the picture moves (Marcus, 29 Dec: "in the top, nothing's happening"): one large number at the top left.
@@ -294,10 +300,10 @@ const placeSays = (place) => {
   return name && !place.name.includes(name) ? `${place.name}, ${name}` : place.name;
 };
 /* the two ends, found while the first words stand there; from your own town when your twin is in another one, else from your area */
-const wrapWay = async ({ place }) => {
+const wrapWay = async ({ place, from: theirs }) => { /* theirs: where a friend's own line begins, in their Wrapped */
   if (!earthOn() || !place) return null;
-  const late = (ms) => new Promise((done) => setTimeout(() => done(null), ms)), [ready, home] = await Promise.all([Promise.race([Promise.all([earthLoad(), worldLoad()]).then(() => earthDraws), late(2600)]), Promise.race([wrapHome().catch(() => null), late(2200)])]);
-  const from = !home || (isHome(home) && !isHome(place)) ? EARTH_PLACE : home;
+  const late = (ms) => new Promise((done) => setTimeout(() => done(null), ms)), [ready, home] = await Promise.all([Promise.race([Promise.all([earthLoad(), worldLoad()]).then(() => earthDraws), late(2600)]), theirs || Promise.race([wrapHome().catch(() => null), late(2200)])]);
+  const from = theirs ? theirs : !home || (isHome(home) && !isHome(place)) ? EARTH_PLACE : home;
   return ready && from.name !== place.name && earthApart(from, place) > 1 ? { from, to: place, km: earthApart(from, place), says: placeSays(place) } : null;
 };
 // The signal (Marcus, 29 Dec: "that link, but neurons firing animation thing from Stockholm to … Colliding and boom"): over the same Earth, both of
@@ -539,14 +545,24 @@ const wrapBody = async (mine) => {
   else if (out) await one(out.name, `${Math.round(out.max)}\u00a0kg`, 'e1RM', `${out.name} ${briefSet(out.name, out.set)}`, `${dayMonth(out.date)}, that set stands out`);
 };
 // January's you steps out of today's and the two look at each other: how much you grew in one picture (Marcus, 30 Dec: "And this new one is obviously bigger, wider").
+// Who didn't go up a whole level but did get stronger sees it too (Marcus, 1 Jan: "Show themselves compared to themselves. Like, of course we gotta show
+// that"): then January is every muscle as it was when the year began. Nobody who stands where they stood is shown as grown.
+const wrapWas = (mine, end) => wrapAs(mine, () => {
+  const all = growDays(), before = all.filter((iso) => iso < mine.year.from).at(-1), from = before && before !== all[0] ? before : all[1]; if (!from || from >= end) return null;
+  const start = wrapStart(from), today = growLevels(timeTrained(end)); if (!MUSCLES.some(([key]) => start[key] > 0 && today[key] - start[key] >= 0.1)) return null;
+  const { held } = mine; mine.held = { people: new Map(), sig: () => 'was', shown: (levels) => Object.fromEntries(MUSCLES.map(([key]) => [key, Math.min(levels?.[key] || 0, start[key] || levels?.[key] || 0)])) };
+  try { return growPerson(timeTrained(end)); } finally { mine.held = held; }
+});
+/* when a log began later in the year its first month stands there, never a January nobody knows */
+const wrapSince = (mine) => { const [first] = wrapAs(mine, () => growDays()); return first > `${mine.year.name}-01-31` ? [dayMonth(first), new Date(`${first}T12:00`).toLocaleDateString('en-GB', { month: 'long' })] : ['1 January', 'January']; };
 const wrapGhost = async (mine, then, end) => {
   if (!then) return; mine.held = null; /* nothing is held back any more: this is you today */
   const figure = wrapFigure(), now = wrapAs(mine, () => growPerson(timeTrained(end))), top = wrapCount(mine, 'pair alike then');
   try {
-    timeFigure(now, 0); briefSay(mine, `This is how much stronger ${mine.first ? `${mine.first} got` : 'you got'}`, TIME_ICON, `1 January and today`); buzz(8);
-    await Promise.race([figure.duo({ ...then, id: 'then', name: '' }, now), briefWait(mine, 4500)]); top.box.style.setProperty('--gap', `${Math.round(figure.duoGap())}px`); top.pair(['January', mine.first || 'You'], ['Today', mine.first || 'You']); figure.shineAll(1.8, 1400);
+    timeFigure(now, 0); briefSay(mine, `This is how much stronger ${mine.first ? `${mine.first} got` : 'you got'}`, TIME_ICON, `${wrapSince(mine)[0]} and today`); buzz(8);
+    await Promise.race([figure.duo({ ...then, id: 'then', name: '' }, now), briefWait(mine, 4500)]); top.box.style.setProperty('--gap', `${Math.round(figure.duoGap())}px`); top.pair([wrapSince(mine)[1], mine.first || 'You'], ['Today', mine.first || 'You']); figure.shineAll(1.8, 1400);
     await songBeat(mine, 3600);
-  } finally { top.off(); figure.duoOff(now); }
+  } finally { top.off(); figure.duoOff(now); } /* your twin can come right after it: body3d lets go of the two by itself then */
 };
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
@@ -629,17 +645,17 @@ const wrapHigh = async (mine) => {
   try {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { wrapPage(mine); timeOpen(end); });
     briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60); figure().faceMuscle('chest'); /* the lifts are seen from in front */
-    const then = mine.held && wrapAs(mine, () => growPerson(timeTrained(end))); if (then) { const held = mine.held; mine.held = null; figure().prepare?.([then, wrapAs(mine, () => growPerson(timeTrained(end)))]); mine.held = held; } /* you as in January, for the end of it */
+    const grew = wrapAs(mine, () => wrapLevels(year)).length ? null : wrapWas(mine, end), then = grew || mine.held && wrapAs(mine, () => growPerson(timeTrained(end))); if (then) { const held = mine.held; mine.held = null; figure().prepare?.([then, wrapAs(mine, () => growPerson(timeTrained(end)))]); mine.held = held; } /* you as in January, for the end of it */
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR. A lift takes a bar and a half */
     const intro = ups.length ? 2000 : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, best.length * 1.5 * STRONG.bar * 1000 + lead)), { bar } = songTune(mine), each = 1.5 * bar * 1000, held = wrapHeld(best[0]), more = held ? bar * 1000 : 0, before = best.length * each + more;
     const ready = held ? figure().liftReady(Number(best[0].set.kg)).catch(() => false) : null;
     if (!own) await songAgain(mine, Math.max(1500, before + lead)); const drop = on ? songSpot(mine, before + lead, 0, 0).at : own ? STRONG_SPOT : songNext(mine); /* already playing: on one of its bars */
     /* every lift goes up: the kilos on it count from the most you had lifted when the year began (Marcus, 30 Dec: "show cool lifts, show 290 deadlift") */
-    for (const [at, { name, date, set, before: known, hadKg }] of [...best].reverse().entries()) {
+    for (const [at, { name, date, set, before: known, hadKg, only }] of [...best].reverse().entries()) {
       const top = wrapCount(mine, 'lift'), max = Number(set.kg), from = hadKg && hadKg < max ? hadKg : 0, began = performance.now(), top1 = at === best.length - 1; buzz(6);
       const grow = (now) => { if (brief !== mine || !top.box.isConnected) return; const t = from ? Math.min(1, Math.max(0, (now - began - 450) / 1300)) : 1; top.say(`${t < 1 ? Math.round(from + (max - from) * (1 - (1 - t) ** 3)) : set.kg}\u00a0kg`, from ? `from ${from}\u00a0kg last year` : known || part ? '' : 'new this year'); if (t < 1) requestAnimationFrame(grow); else { top.beat(); buzz(6); } }; grow(began);
-      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? `${mine.first ? `${mine.first}\u2019s best` : 'Best'} lift of ${year.name}` : hadKg >= max ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} heaviest this year` : 'PR'}, ${dayMonth(date)}`);
+      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? `${mine.first ? `${mine.first}\u2019s best` : 'Best'} lift of ${year.name}` : hadKg >= max || only ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} heaviest this year` : 'PR'}, ${dayMonth(date)}`);
       /* the last one is seen: you go to dust and stand there with it in your hands, and back again just before the next */
       let went = true, began2 = false; const stood = top1 && held ? (async () => { if (!await Promise.race([ready, briefWait(mine, 900).then(() => false)]) || brief !== mine || !went) return false; const own = figure(); buzz(8); began2 = true; if (await own.liftDust('top', 1150, desktopQuery.matches ? Math.min(top.box.getBoundingClientRect().left, mine.said.getBoundingClientRect().left) - 28 : 0)) own.shineAll?.(1.8, 1300); return true; })().catch(() => false) : null, back = stood ? 950 : 0, rest = top1 ? 0 : more;
       try {
@@ -652,7 +668,7 @@ const wrapHigh = async (mine) => {
     const list = wrapSides([...ups].reverse());
     try {
       document.documentElement.classList.add('wrapLevels');
-      if (list.length) { figure().faceMuscle('chest'); briefSay(mine, `${wrapTimes(list.length, 'muscle')} went up a level`, TIME_ICON, `${mine.first || 'You'} on 1 January`); const now = songNow(mine); await briefWait(mine, now === null ? intro : Math.min(intro, Math.max(700, (drop - now) * 1000 - falls - 350))); /* as long as planned; only where the way back from the lift came late it is shorter, so the drop is never missed */ }
+      if (list.length) { figure().faceMuscle('chest'); briefSay(mine, `${wrapTimes(list.length, 'muscle')} went up a level`, TIME_ICON, `${mine.first || 'You'} on ${wrapSince(mine)[0]}`); const now = songNow(mine); await briefWait(mine, now === null ? intro : Math.min(intro, Math.max(700, (drop - now) * 1000 - falls - 350))); /* as long as planned; only where the way back from the lift came late it is shorter, so the drop is never missed */ }
       for (const [at, { key, title, was, tier, level }] of list.entries()) {
         const pace = at && at < list.length - 1 ? (list.length > 8 ? 0.42 : 0.55) : 1, light = LEVEL_LIGHT * pace, step = bar / 4, tune = songTune(mine);
         if (!at) await songLand(mine, light, 5000, [drop]); else if (songNow(mine) !== null) await songReach(mine, tune.one + Math.ceil((songNow(mine) + light / 1000 - tune.one) / step) * step, light);
@@ -664,7 +680,7 @@ const wrapHigh = async (mine) => {
         buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, 700);
       }
     } finally { mine.up = null; document.documentElement.classList.remove('wrapLevels'); }
-    if (list.length && !reducedMotion.matches && figure().duo) await wrapGhost(mine, then, end);
+    if ((list.length || grew) && !reducedMotion.matches && figure().duo) await wrapGhost(mine, then, end);
     if (hits) await wrapExodia(mine, hits);
     if (own && songNow(mine) !== null) { await songBeat(mine, 700, 600); strongOff(mine); }
   } finally { mine.held = null; if (brief === mine) { if (mine.sound?.tune) strongOff(mine); else soundOn(mine.sound); if (time) timeFigure(); } } /* skipped before it came back, or while it was still going quiet */
@@ -785,16 +801,17 @@ const wrapInside = async (mine, list, trips) => {
 // with the same friend, and the best lift the brightest.
 const SPARK_AT = { push: 'work', pull: 'ideas', legs: 'finds', arms: 'thoughts', move: 'training' };
 const wrapSparks = async (mine) => {
-  const { year } = mine, days = wrapDays(year), first = new Map(state.sessions.filter(({ date }) => wrapIn(year, date)).map((session) => [session.date, session.exercises.map(({ name }) => libraryEntry(name)?.piece).find(Boolean)])), withWho = new Map();
-  const past = (view.social?.past || []).filter(({ date }) => wrapIn(year, date)), pairs = [];
-  for (const { date } of [...past].sort((one, two) => (one.date < two.date ? -1 : 1))) for (const name of trainedWith(date)) { const was = withWho.get(name); if (was && was !== date) pairs.push([`spark|${was}`, `spark|${date}`]); withWho.set(name, date); }
+  /* a friend's: the days they share, else the days they beat a best, and it says which; the lines are the days with you */
+  const { year, part } = mine, shared = part && otherDays(part, year), days = part ? shared || mine.grown || [] : wrapDays(year), first = wrapAs(mine, () => new Map(state.sessions.filter(({ date }) => wrapIn(year, date)).map((session) => [session.date, session.exercises.map(({ name }) => libraryEntry(name)?.piece).find(Boolean)]))), withWho = new Map();
+  const past = (view.social?.past || []).filter(({ date }) => wrapIn(year, date) && (!part || days.includes(date))), pairs = [];
+  for (const { date } of [...past].sort((one, two) => (one.date < two.date ? -1 : 1))) for (const name of trainedWith(date)) { if (part && name !== part.name) continue; const was = withWho.get(name); if (was && was !== date) pairs.push([`spark|${was}`, `spark|${date}`]); withWho.set(name, date); }
   const beads = days.map((iso) => ({ id: `spark|${iso}`, section: partOf(SPARK_AT[first.get(iso)] || 'training') }));
   briefList(mine, false); await briefMind(mine); body3d.brainFull?.(BRAIN_PARTS.map(() => true)); body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018);
   try {
-    briefSay(mine, 'Every time you trained, something lit up in here', DOORS.brain[1], 'Your brain'); await songBeat(mine, 1200);
+    briefSay(mine, `Every time ${mine.first || 'you'} ${part && !shared ? 'got stronger' : 'trained'}, something lit up in here`, DOORS.brain[1], part ? `${mine.first}\u2019s brain` : 'Your brain'); await songBeat(mine, 1200);
     const steps = Math.min(beads.length, 26); for (let at = 1; at <= steps; at += 1) { const upTo = Math.round(beads.length * at / steps); body3d.brainNotes?.(beads.slice(0, upTo), pairs, beads[upTo - 1].id, true); buzz(4); await briefWait(mine, Math.max(130, 4200 / steps)); }
     body3d.brainNotes?.(beads, pairs, null, false); await songBeat(mine, 900);
-    if (pairs.length) { briefSay(mine, `The lines are the days with ${[...withWho.keys()].slice(0, 2).map((name) => name.split(' ')[0]).join(' and ')}`, SQUAD_ICON, 'Friends'); await songBeat(mine, 3600); }
+    if (pairs.length) { briefSay(mine, `The lines are the days with ${part ? 'you' : [...withWho.keys()].slice(0, 2).map((name) => name.split(' ')[0]).join(' and ')}`, SQUAD_ICON, 'Friends'); await songBeat(mine, 3600); }
     const best = (await mine.prs)?.list[0]; parisNow(partOf('training')); buzz(8);
     if (best) briefSay(mine, `The brightest one: ${best.name} ${briefSet(best.name, best.set)}`, DOORS.brain[1], dayMonth(best.date)); await songBeat(mine, 4400);
   } finally { beadsNow(); }
@@ -830,7 +847,7 @@ const wrapPart = (part, title, run) => Object.assign(run, { part, title });
 const wrapScenes = (mine) => {
   const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
   mine.prs = wrapPrs(mine); heapReady(liftedBetween(year.from, year.to)); growBuildSoon(); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
-  if (wrapDays(year).length < WRAP_FEW) return [() => wrapHello(mine), body && (() => wrapFirst(mine)), () => wrapSparks(mine), () => wrapLast(mine)].filter(Boolean);
+  if (wrapDays(year).length < WRAP_FEW) return [wrapPart('open', 'Start', () => wrapHello(mine)), body && wrapPart('year', 'Your year', () => wrapFirst(mine)), wrapPart('sparks', 'Mind', () => wrapSparks(mine)), /* their best lift, the levels and their twin too, when there are any (Marcus, 1 Jan: "Everyone should get a twin … The best lift and everything") */ body && wrapYearSets(year).size > 0 && wrapPart('levels', 'Level up', () => wrapHigh(mine)), yourTwin(mine) && wrapPart('twin', 'Your twin', () => wrapReveal(mine, yourTwin(mine))), wrapPart('last', 'Totals', () => wrapLast(mine))].filter(Boolean);
   if (!written.length) mine.noNotes = true;
   /* the order of the night it "gave me goosebumps" (v1009; Marcus, 29 Dec: "You had better taste the other day") */
   /* each with what it is called on the timeline of chapters */

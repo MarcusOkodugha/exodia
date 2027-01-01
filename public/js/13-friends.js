@@ -226,7 +226,8 @@ const togetherPeople = (date, there = view.together?.people) => {
     const friend = friendByHandle(handle);
     if (friend) people.push({ name: friend.name, handle, friend, person: friendState(friend) });
   }
-  if (brief?.year && briefMiddle(people.length)) people.splice(briefMiddle(people.length), 0, people.shift());
+  const row = brief?.year && view.together?.row; if (row) people.splice(0, people.length, ...row.map((handle) => people.find((entry) => (entry.me ? 'me' : entry.handle) === handle)).filter(Boolean));
+  else if (brief?.year && briefMiddle(people.length)) people.splice(briefMiddle(people.length), 0, people.shift());
   for (const entry of people) {
     const [load, last] = entry.me ? [muscleLoad(date), lastTrained()] : asPerson(entry.person, () => [muscleLoad(date), lastTrained()]);
     entry.load = load;

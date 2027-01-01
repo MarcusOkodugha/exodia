@@ -90,6 +90,7 @@ const ALONE = [
   ['strong', 'his own song in the Wrap: PRs on its bars, its drop on the first level up, the Wrap\'s song before and after', page('strong-check')],
   ['music', 'the sand hears the song, Spotify in one tap each, nothing moves, your own songs stay on the device', page('music-check')],
   ['smoke', 'the smoke into Mind and out is really drawn, from every page, also after the graphics were taken away', page('smoke-check')],
+  ['boxup', 'the box comes up by a swipe wherever it is out of sight, stays, goes, and Home in it goes home', page('box-up-check')],
   ['cross', 'the way out of Mind is always there and works; orange only for what is on', page('cross-check')],
   ['keyboard', 'the box stands on the iPhone\'s keyboard while you type in it', page('keyboard-check')],
   ['leave', 'out of Mind by any way: nothing of it stays, the page stands where it was', page('leave-check')],

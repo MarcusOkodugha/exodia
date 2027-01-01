@@ -200,7 +200,7 @@ const strongOff = (mine) => {
 /* the drop that comes after what was already heard: the second, or the third when "You locked in" took that one */
 const songNext = (mine) => SONG.drops[mine.dropped ? 2 : 1];
 /* where it comes back after his own song: in the quiet that carries "One more thing" to your twin on the third drop, else just before the totals */
-const songBack = (mine) => { const twin = !mine.part && mine.scenes?.[mine.at + 1]?.part === 'twin' && yourTwin(mine); return twin ? SONG.drops[2] - twinLead(twin) / 1000 : songNext(mine) - SONG_OVER / 1000; };
+const songBack = (mine) => { const twin = mine.scenes?.[mine.at + 1]?.part === 'twin' && yourTwin(mine); return twin ? SONG.drops[2] - twinLead(twin) / 1000 : songNext(mine) - SONG_OVER / 1000; };
 /* it can also come by itself: Claude puts it in his own storage at Cloudflare, only his key reads it there, and it then stands among his songs */
 const strongFetch = async (now = false) => {
   if (!view.isAdmin || !musicOn() || !wrapOn() || (brief && !now) || (await strongKeys()).length) return;

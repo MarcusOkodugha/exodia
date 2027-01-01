@@ -36,9 +36,9 @@ const guideClose = () => { if (!guide) return; guide = null; document.documentEl
 const guideShow = (sel, fresh = true) => { guide.mine = true; if (view.brain.sel !== sel || view.brain.note) brainGo({ sel, note: null }); if (inside && sel !== null) insideFly(sel); guide.mine = false; guideDraw(fresh); };
 /* you went somewhere yourself: your notes are back */
 const guideLeft = () => { if (guide && !guide.mine) guideClose(); };
-// By itself once, for someone without notes.
+// By itself once, for someone without notes; never over their Wrapped or brief, where it covered the words: the next time they come in.
 const guideFirst = (into) => {
-  if (into.sel !== null || into.find || view.sandbox || view.brainNotes.length || tipsSeen().includes('mind')) return;
+  if (brief || into.sel !== null || into.find || view.sandbox || view.brainNotes.length || tipsSeen().includes('mind')) return;
   try { localStorage.setItem('exodia.tips', JSON.stringify([...tipsSeen(), 'mind'])); } catch { return; } /* it would come back every time */
   guideOpen();
 };
