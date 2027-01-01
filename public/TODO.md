@@ -6,6 +6,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1156: Home first among the box's icons, in Mind and on the map as at your body full screen: home, calendar, then the other place (Marcus, 1 Jan: "always home is like the most important thing"; `doorsHtml` in 26-doors.js). Held by `tools/timeline-check.cjs`.
 - v1156: the bar is a Texas deadlift bar (Marcus, 1 Jan: "make the bar look more real", "Have it be a Texas deadlift bar", "is this bar black?"). Its maker's measures in `barParts` (lift3d.js), bare steel with real knurling, chrome sleeves, caps sunk in the ends; fine lathe rings on the plates. In the Wrapped you spin into it, stand straight ahead, then turn 66 degrees aside and come closer (`liftAside`), as sharp as the screen can be (`liftSharp`); same timing. Only his iPhone shows if it is smooth.
 - v1155: the deadlift (Marcus, 1 Jan: "Fix the hands … not turned in like that", "transition to it needs to be better, less lag", "show it … a little bit longer without changing the tempo or the total time"). Wrists and fingers worked out anew (`POSES` in lift3d.js). The dust is one movement: every grain sits on a point of your body and goes to the same point in the lift (`morphFor` in body3d.js). All of it is made ahead while the numbers before it stand (`liftReady`, `wrapHeld`), the bar in the worker. Seen whole about 3.6 s in place of 2.5; the time comes out of the dust itself, no other scene is shorter. Only a real iPhone shows how smooth it is.
 - v1153: swipe up and the box is there on your body full screen, the whole body in Mind, everyone in Train together and a friend's page, with Home in it (Marcus, 1 Jan, `54-box-up.js`, held by `tools/box-up-check.cjs`). Only his iPhone shows how the swipe feels. Not there: the brief and the Wrapped (the swipe brings the chapters), Music (no swipes, 28 Dec), a picture opened large, sharing, the mission.
@@ -369,7 +370,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
 - **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25). **A way back on the Earth**: `earthStep` before every jump, `earthReturn` (23).
-- **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22).
+- **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22). **Where the menu's places stand on the phone**: `menuMain` (55).
 
 ### Swipe, scroll, close
 - **Swipe a row left to delete**: `.swipe` holding `.swipeDel` and `.swipeFace` (20).
@@ -792,7 +793,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- [x] v1160: two other phone menus to try, only on Marcus's user (Marcus, 1 Jan): Developer list, Phone menu: Small sidebar or Bottom bar. `55-menus.js`, `styles/menus.css`. Open: which one he keeps, if any.
+
 - [x] v1157: a shorter menu (Marcus, 1 Jan): search on top, Trends before the brief, one logo in sight; Add your data, Help & feedback, Music, Admin and Mission in Settings. `drawerContent` in `10-ask.js`.
+- [x] v1158: Search in the menu is a plain row, not a box (Marcus, 1 Jan: "Just have it look like how it does here in Claude"). Still the field itself: `.searchBox` in `box.css`.
 
 - [x] v1151: a bike ride shows distance and time (Marcus, 1 Jan). `cardioSaid`, `rideBoth`, `RIDE_PACE` (18 km/h) and `RIDE_HARD` (25). Held by `rules` (rides). Running, walking and swimming are as before: "ran 5k" typed still shows only minutes; asked Marcus whether they should work the same.
 

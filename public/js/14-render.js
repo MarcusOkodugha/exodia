@@ -404,6 +404,7 @@ const drawHome = (app, pageHtml) => {
 };
 const render = () => {
   keepDraft();
+  menusNow();
   if (notesOn()) { openNotes(); dayBack(); }
   if (document.documentElement.classList.contains('b3dDrag') || view.reading) { renderHeld = true; return; } /* also with a finger on a graph: a redraw would take it from under it (28 Dec) */
   if (editing() || document.activeElement?.matches?.('.madeSay input, .dayWords')) return; /* writing in a note: its words stay under the caret; leaving it draws the page */
@@ -479,7 +480,7 @@ const render = () => {
         <a class="brand" href="#/"><span class="logo${view.blue ? ' blue' : ''}" aria-hidden="true"></span>Exodia</a>
         ${bellButton()}
         ${view.route === 'home' ? `<a class="iconBtn" href="#/trends" aria-label="Trends">${ICONS.trends}</a>` : `<a class="iconBtn" href="#/" aria-label="Home">${ICONS.home}</a>`}
-      </div></header>
+      </div></header>${menuRail()}
       ${page}${dock}${view.menu ? renderDrawer() : ''}`;
     if (!view.menu) { view.menuShown = false; clearTimeout(view.menuTimer); view.menuTimer = null; }
   // The computer's right panel scrolls on its own; a redraw builds it new, so its place is carried over (it used to
@@ -488,7 +489,7 @@ const render = () => {
   view.rightTo = null; view.asideLate = false;
   // The menu, the computer's sidebar and their lists keep their place too: a redraw (a sync, a friend) used to throw the
   // menu to the top, then the search field's focus pulled it back down: the jump up and down while searching (29 Nov).
-  const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll', '.newsList', '.asidePeek'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
+  const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll', '.newsList', '.asidePeek', '.menuFaces'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
   // The session calendar scrolls sideways back through the years; a redraw (tapping a day) keeps it where it was.
   const calLeft = [...document.querySelectorAll('.calScroll')].map((strip) => strip.scrollLeft);
   const whoLeft = document.querySelector('.tgWho')?.scrollLeft; /* and the row of friends in Train together: it jumped back to the start when you picked someone */

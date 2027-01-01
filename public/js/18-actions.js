@@ -322,7 +322,7 @@ document.addEventListener('click', (event) => {
     if (quick || !copyFlies(copyPill, handle, again?.date)) copyPill.classList.add('pillAway');
     setTimeout(() => copyPill.remove(), 220);
   }
-  const insideDock = Boolean(event.target.closest('.dock'));
+  const insideDock = Boolean(event.target.closest('.dock')) && !event.target.closest('.menuBar'); /* the bar under the box (55-menus.js) goes somewhere, it doesn't open the box */
   if (view.composer && !insideDock && !event.target.closest('[data-action]')) {
     closeTray();
     return;

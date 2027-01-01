@@ -29,6 +29,9 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     return page;
   };
   const icons = (page) => page.evaluate(() => [...document.querySelectorAll('.dock .door')].map((one) => { const box = one.querySelector('svg').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height), Math.round(box.top), getComputedStyle(one).color].join(); }));
+  /* Marcus, 1 Jan: "always home is like the most important thing. We can't have calendar then home or calendar then brain then home" */
+  const order = (page) => page.evaluate(() => [...document.querySelectorAll('.dock .door')].map((one) => one.dataset.door === 'log' ? 'home' : one.dataset.door || 'calendar').join(' '));
+  const stands = async (page, where, want) => { const is = await order(page); hold(`${where}: the icons stand as ${want}`, is === want, is); };
   const tap = async (page, what, wait = 900) => { await page.click(`.dock ${what}`); await page.waitForTimeout(wait); };
   const to = async (page, day, wait = 1400) => { await page.evaluate((iso) => { time.scroll.scrollLeft = daysBetween(time.from, iso) * time.per + 1; }, day); await page.waitForTimeout(wait); };
 
@@ -40,7 +43,7 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
   const phone = async () => {
     const page = await open();
     hold('it is never open by itself', await page.evaluate(() => !time && !document.querySelector('.timeline')));
-    let look = await icons(page); hold('the log: three icons, same size, height and colour', look.length === 3 && new Set(look).size === 1, look);
+    let look = await icons(page); hold('the log: three icons, same size, height and colour', look.length === 3 && new Set(look).size === 1, look); await stands(page, 'the log', 'calendar brain earth');
     await page.evaluate(() => { location.hash = '#/trends'; }); await page.waitForTimeout(1200); await page.click('.body3dExpand'); await page.waitForTimeout(900);
     hold('the big body opens without it', await page.evaluate(() => view.body3dOpen && !time)); await page.click('.body3dClose'); await page.waitForTimeout(900);
     const was = await page.evaluate(() => { scrollPage(120); return [document.querySelector('.dock .prompt').getBoundingClientRect().bottom, scroller().scrollTop, body3dSig]; });
@@ -113,13 +116,13 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
   const places = async () => {
     const page = await open();
     await page.evaluate(() => mindGo()); await page.waitForFunction('view.brain && !veilBusy'); await page.waitForTimeout(900);
-    let look = await icons(page); hold('Mind: three icons, all the same', look.length === 3 && new Set(look).size === 1, look);
+    let look = await icons(page); hold('Mind: three icons, all the same', look.length === 3 && new Set(look).size === 1, look); await stands(page, 'Mind', 'home calendar earth');
     await tap(page, '[data-time="open"]');
     hold('Mind: every note is still there when it opens', await page.evaluate(() => time?.host === 'brain' && beadList().length === brainNotes().length));
     await to(page, '2026-11-05'); hold('Mind: the notes you had by that day', await page.evaluate(() => beadList().map(({ id }) => id).sort().join() === 'm0,m1,m5,m6'), await page.evaluate(() => beadList()));
     await tap(page, '[data-door="earth"]', 0); await page.waitForFunction('earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(1200);
     hold('it goes along to the Earth, on the same day', await page.evaluate(() => time?.host === 'earth' && view.time === '2026-11-05' && earthClock(earth.at).iso === '2026-11-05'), await page.evaluate(() => [view.time, earthClock(earth.at).iso]));
-    look = await icons(page); hold('the Earth: three icons, all the same', look.length === 3 && new Set(look).size === 1, look);
+    look = await icons(page); hold('the Earth: three icons, all the same', look.length === 3 && new Set(look).size === 1, look); await stands(page, 'the Earth', 'home calendar brain');
     await to(page, '2026-06-21'); hold('the Earth turns to the day you scroll to', await page.evaluate(() => earthClock(earth.at).iso === '2026-06-21'));
     await page.click('.earthNow'); await page.waitForTimeout(600); hold('Back to now takes the strip along', await page.evaluate(() => view.time === todayIso() && timeAt() === todayIso()), await page.evaluate(() => [view.time, timeAt()]));
     await tap(page, '[data-time="open"]'); hold('the Earth: closed, the date stands by the sun again', await page.evaluate(() => !time && getComputedStyle(document.querySelector('.earthSays h2')).visibility === 'visible'));
