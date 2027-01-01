@@ -76,7 +76,7 @@ let fails = 0; const say = (ok, what, got = '') => { if (!ok) fails += 1; consol
     await page.mouse.move(...at); await page.mouse.down(); for (const dx of [20, 60, 110]) await page.mouse.move(at[0] + dx, at[1]); await page.mouse.up(); await page.waitForTimeout(1500);
     say(await bell() === 1 && await page.evaluate(() => !moments().length), `${who}: swiped away it flies there`, [await bell(), said]); await page.evaluate(() => { view.draft = ''; render(); });
     await go(); await page.waitForTimeout(3500); say(!(await page.$('.momentPanel')), `${who}: and doesn't open by itself`);
-    const list = await inbox(); say(list.length === 1 && list[0].startsWith(said) && /Today · 100 × 11/.test(list[0]), `${who}: with the level and the set behind it`, [said, list]); await shot(`${who.replace(/\W+/g, '-')}-inbox`);
+    const list = await inbox(); say(list.length === 1 && said === 'Level up coming: Incline Bench Press' && list[0].startsWith('Incline Bench Press: Advanced') && /Today · 100 × 11/.test(list[0]), `${who}: with the level and the set behind it`, [said, list]); await shot(`${who.replace(/\W+/g, '-')}-inbox`);
     await tap('.missedRow'); await page.waitForSelector('.momentPanel[data-step="2"]', { timeout: 45000 }).catch(() => {}); await page.waitForTimeout(600);
     say(await page.evaluate(() => /Level up/.test(document.querySelector('.momentPanel')?.innerText || '') && Boolean(document.querySelector('.body3dOver.on'))), `${who}: a tap there plays it on the anatomy`); await shot(`${who.replace(/\W+/g, '-')}-again`);
     await tap('.pickDone'); await page.waitForFunction(() => view.route === 'notifications' && !view.moment, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(300);

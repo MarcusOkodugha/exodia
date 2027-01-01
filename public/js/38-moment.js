@@ -5,6 +5,9 @@
 // button. You're going to show it to me until it's done", with "what lift did it, with how much, what I got to, and what it takes to the
 // next level". Nothing counts as seen before Done: closing the app, going to another page or a sync leaves it waiting. The parts are the
 // opened figure, its level-up (body3d.js), the panel of Pick muscles and the words of the (i) under a muscle. Held by tools/moment-check.cjs.
+// Marcus, 1 Jan: "show the bar going to the next level ... that one took me to advanced, which was enough to take the whole shoulder ... We just
+// want to see that sliding and then, again, show our muscle transition thing", "when their eyes are actually looking": the lift's own bar
+// slides from where it stood over the line (momentWas, momentSlide), then the muscle's, while the muscle builds. Away before Done: it plays again.
 const PR_WAIT = 'exodia.prWait';
 const prWaiting = () => { try { return JSON.parse(kept(PR_WAIT) || '[]'); } catch { return []; } };
 /* a PR is known when it's logged, and kept on this phone until you've seen it; a better one of the same lift takes its place */
@@ -52,20 +55,86 @@ const momentSeen = (one) => {
   if (one.pr) { const left = prWaiting().filter((pr) => pr.name !== one.pr.name); keep(PR_WAIT, left.length ? JSON.stringify(left) : ''); }
   save();
 };
-// The words. All of them have their place from the first frame, and come in one after another while the muscle builds.
+const momentComing = (one) => (one.ups.length ? `Level up coming: ${one.ups.some((up) => !up.muscle) ? momentName(one) : muscleTitle(one.muscles[0].key)}` : momentPill(one));
+/* the banner of the PR that took it up says it too, in the seconds before it opens */
+const momentBanner = (toast) => (toast.pr && moments().some((one) => one.ups.length && one.pr?.name === toast.name) ? toast.text.replace('tap to see it', 'level up coming') : toast.text);
+// Where each bar stood before the set that did it, out of the log: the lift's, the other lifts of its muscle and the muscle's own. The
+// lift may have got better twice since you looked: back from best to best until nothing had gone up yet.
+const momentRank = (score) => TIER_RANK[tierOf(score)?.[2]] || 0;
+const momentWas = (one) => {
+  const own = one.part.lift.key, body = state.body, now = liftScores(), rated = ratedLifts();
+  const keys = [...new Set([own, ...one.muscles.flatMap((up) => Object.keys(MUSCLE_LIFTS[up.key]).flatMap((key) => SAME_PLACE[key] || [key]))])];
+  const from = Object.fromEntries(one.ups.map((up) => [up.key, up.from])), high = (scores) => one.ups.some((up) => momentRank(scores[up.key]) > up.from);
+  const before = (date) => {
+    const keep = state, scores = { ...now }; let last = '';
+    try {
+      state = { ...keep, sessions: keep.sessions.filter((session) => session.date < date) };
+      for (const key of keys) {
+        const all = rated.filter((lift) => lift.key === key).map((lift) => liftStrength(lift, body));
+        scores[key] = Math.max(0, ...all.map((result) => result.everScore || 0));
+        if (key === own) last = all.map((result) => result.best?.date || '').sort().at(-1) || '';
+      }
+      return { last, scores: { ...scores, ...Object.fromEntries(one.muscles.map((up) => [up.key, muscleLevelsFresh(scores)[up.key]])) } };
+    } finally { state = keep; }
+  };
+  let was = before(one.part.result.best.date);
+  for (let back = 0; back < 6 && was.last && high(was.scores); back += 1) was = before(was.last);
+  /* another bodyweight took it up, not a set: it starts right under the line it went over */
+  return Object.fromEntries([...keys, ...one.muscles.map((up) => up.key)].map((key) => [key, from[key] && momentRank(was.scores[key]) > from[key] ? from[key] + 0.99 : was.scores[key]]));
+};
+const momentTo = (key) => (key in MUSCLE_LIFTS ? muscleLevels()?.[key] : liftScores()[key]) || 0;
+const momentAt = (key) => view.moment.at[key] ?? momentTo(key);
+/* the bar of every lift (levelBar), its light end up to the line it goes over */
+const momentBar = (key) => {
+  const to = momentTo(key), was = view.moment.was[key] ?? to, top = Math.max(5, to), line = momentRank(to) > momentRank(was) ? momentRank(to) : 0, at = momentAt(key);
+  return `<span class="nowBar lvBar momentBar" aria-hidden="true">${line ? `<i class="lvNeed ${tierOf(line)[2]}" style="width:${(line / top * 100).toFixed(2)}%"></i>` : ''}<i class="${tierOf(at)?.[2] || 'tierBeg'}" data-bar="${key}" data-top="${top}" style="width:100%;transform:translateX(${(Math.min(1, at / top) * 100 - 100).toFixed(2)}%)"></i></span>`;
+};
+const momentWord = (key, short = false) => `<span class="momentWord" data-word="${key}"${short ? ' data-short' : ''}>${levelBox(momentAt(key), short)}</span>`;
+const momentRow = (key, name, short = false) => `<div class="b3iLift"><p class="b3iTop"><span class="b3iName">${esc(name)}</span>${momentWord(key, short)}</p>${momentBar(key)}</div>`;
+// The words. All of them have their place from the first frame, and come in one after another while the bars slide and the muscle builds.
 const momentPanel = () => {
   const { one, step, more } = view.moment, level = momentLevel(one), tier = tierOf(level), up = one.ups.length > 0;
   const own = one.ups.some((each) => !each.muscle) || !one.muscles.length; /* the lift's own level, else its first muscle's */
   const says = up ? liftSetSays(one.part) : `${one.pr.kg} × ${one.pr.reps}`;
-  const rows = one.muscles.slice(own ? 0 : 1).map((each) => `<div class="b3iLift"><p class="b3iTop"><span class="b3iName">${esc(muscleTitle(each.key))}</span>${levelBox(muscleLevels()[each.key])}</p></div>`).join('');
   const main = own ? one.part : (() => { const [key] = Object.entries(MUSCLE_LIFTS[one.muscles[0].key]).sort((first, second) => second[1] - first[1])[0]; return liftByKey(key); })();
+  /* one muscle went up: all the lifts that set it, so you see which one was enough; more than one: only the muscles */
+  const big = (key) => `<p class="momentLevel">${momentWord(key)}</p>${momentBar(key)}`;
+  const others = up && one.muscles.length === 1 ? muscleParts(one.muscles[0].key).parts.filter((part) => part.lift.key !== one.part.lift.key) : [];
+  const lifts = !up ? '' : `${own ? big(one.part.lift.key) : ''}${[...(own ? [] : [one.part]), ...others].map((part) => momentRow(part.lift.key, liftNamed(part))).join('')}`;
+  const named = one.muscles.length === 1 ? `${own ? 'Enough to take' : 'Together they take'} the ${muscleTitle(one.muscles[0].key).toLowerCase()} to ${tierOf(momentTo(one.muscles[0].key))?.[1]}` : 'Enough to take these up too';
+  const muscles = !one.muscles.length ? '' : `<div class="momentWhole"><p class="b3iHead">${named}</p>${one.muscles.length === 1 ? big(one.muscles[0].key) : `<div class="momentAll${one.muscles.length > 3 ? ' two' : ''}">${one.muscles.map((each) => momentRow(each.key, muscleTitle(each.key), one.muscles.length > 3)).join('')}</div>`}</div>`;
   return `<div class="body3dModes pickPanel momentPanel" role="dialog" aria-label="${up ? 'Level up' : 'New PR'}" data-step="${step}"><div class="momentSays">
       <p class="b3iHead">${up ? (one.pr ? 'New PR and level up' : 'Level up') : 'New PR'}</p>
       <p class="momentLift">${esc(momentName(one))}</p><p class="b3iNext num">${says} · ${plainWhen(one.date)}</p>
-      ${tier ? `<div class="momentGot"><p class="momentLevel">${levelBox(level)}${own ? '' : `<span>${esc(muscleTitle(one.muscles[0].key))}</span>`}</p>${rows}</div>` : ''}
+      ${up ? `<div class="momentLifts">${lifts}</div>${muscles}` : tier ? `<div class="momentGot"><p class="momentLevel">${levelBox(level)}</p></div>` : ''}
       ${tier && main ? `<div class="momentNext">${nextSays(main, level, own ? 0 : muscleParts(one.muscles[0].key).parts.find((part) => part.lift.key === main.lift.key)?.need || 0)}</div>` : ''}
     </div><button class="fxBtn clay pickDone" data-action="moment-done">${more ? 'Next' : 'Done'}</button></div>`;
 };
+// One clock for the bar, its number and its colour. Only a transform moves, so the figure beside it stays smooth; a redraw in between
+// draws the bars where they are. The tick in your hand is the moment it goes over the line.
+const momentDraw = (key) => {
+  const at = momentAt(key), bar = document.querySelector(`.momentPanel [data-bar="${key}"]`), word = document.querySelector(`.momentPanel [data-word="${key}"]`);
+  if (bar) { bar.style.transform = `translateX(${(Math.min(1, at / Number(bar.dataset.top)) * 100 - 100).toFixed(2)}%)`; bar.className = tierOf(at)?.[2] || 'tierBeg'; }
+  const html = levelBox(at, word?.dataset.short !== undefined);
+  if (word && word.says !== html) word.innerHTML = word.says = html;
+};
+const momentSlide = (now, keys, ms, wait = 0) => new Promise((done) => {
+  const going = keys.filter((key) => now.was[key] !== undefined && momentTo(key) > now.was[key]); let start = 0;
+  if (!going.length) { done(); return; }
+  const step = (time) => {
+    if (view.moment !== now || now.unseen) { done(); return; }
+    start ||= time + wait;
+    const part = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / ms)), gone = part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2;
+    for (const key of going) {
+      const was = now.was[key], to = momentTo(key), before = momentRank(momentAt(key));
+      now.at[key] = part === 1 ? to : was + (to - was) * gone;
+      if (momentRank(now.at[key]) > before) buzz(12);
+      momentDraw(key);
+    }
+    if (part < 1) requestAnimationFrame(step); else done();
+  };
+  requestAnimationFrame(step);
+});
 const momentStep = (step) => { if (!view.moment) return; view.moment.step = step; const panel = document.querySelector('.momentPanel'); if (panel) panel.dataset.step = step; };
 // Not in the middle of something: a finger or a key in the last second and a half, a day being edited, words in the box, a menu, the
 // mind, the map, an opened figure, Aura. Then it waits, and looks again.
@@ -73,13 +142,17 @@ let momentTouch = 0, momentTimer = null;
 for (const kind of ['pointerdown', 'pointerup', 'keydown', 'wheel']) document.addEventListener(kind, () => { momentTouch = Date.now(); }, { passive: true, capture: true });
 const momentQuiet = () => !document.hidden && !mission && Date.now() - momentTouch > 1400 && ['home', 'trends', 'log'].includes(view.route) && !prBusy() && !(showSheet() && (view.showQuick || view.pending.length)) && !onboarding()
   && !(view.brain || view.body3dOpen || view.besideOpen || view.time || view.growOpen || view.confirm || view.kgAsk || view.changeLog || view.newsOpen || view.homeOpen || view.copyOpen || view.splitAsk || view.linkOffer || view.celebrating || view.briefDark || view.draft?.trim() || aura || earth || veilBusy);
-const momentSoon = () => {
+// Someone is looking: the app is in sight and has been for a moment; on the computer its window is the one in use.
+let momentSince = Date.now();
+for (const [on, kind] of [[document, 'visibilitychange'], [window, 'focus'], [window, 'pageshow']]) on.addEventListener(kind, () => { momentSince = Date.now(); });
+const momentEyes = () => !document.hidden && (!desktopQuery.matches || document.hasFocus()) && Date.now() - momentSince > 700;
+const momentSoon = (ms = 1500) => {
   if (momentTimer || view.moment || asFriend || !moments().length) return;
-  momentTimer = setTimeout(() => { momentTimer = null; if (momentQuiet()) momentOpen(); else momentSoon(); }, 1500);
+  momentTimer = setTimeout(() => { momentTimer = null; if (momentQuiet() && momentEyes()) momentOpen(); else momentSoon(500); }, ms);
 };
 const momentTake = (one, more) => {
-  const held = Object.fromEntries(one.muscles.map((up) => [up.key, up.from + 0.5]));
-  return { one, more, held, step: 0, on: false, back: view.moment?.back || null };
+  const was = one.ups.length ? momentWas(one) : {}, held = Object.fromEntries(one.muscles.map((up) => [up.key, was[up.key] || up.from + 0.5]));
+  return { one, more, was, at: { ...was }, held, step: 0, on: false, back: view.moment?.back || null };
 };
 const momentRoom = () => { const panel = document.querySelector('.momentPanel'); if (panel) document.body.style.setProperty('--pickH', `${panel.offsetHeight}px`); };
 const momentOpen = async (again = null) => { /* again: one you missed, from Notifications (43-missed.js) */
@@ -102,27 +175,41 @@ const momentOpen = async (again = null) => { /* again: one you missed, from Noti
   if (view.body3dOpen && !body3d.expand(0)) view.body3dOpen = false;
   momentPlay(now);
 };
-// The muscle builds up. Out of sight nothing is drawn, so what you didn't see plays again when you're back.
+// The lift's bar slides over its line, then the muscle's while the muscle builds up, then what the next level takes.
+const momentShow = async (now) => {
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms)), here = () => view.moment === now && !now.unseen;
+  const { one } = now, up = one.ups.length > 0, keys = one.muscles.length ? one.muscles.map((each) => each.key) : prMuscles(momentName(one));
+  if (up) {
+    await wait(700); /* the bar is seen where it stood first */
+    await momentSlide(now, Object.keys(now.was).filter((key) => !(key in MUSCLE_LIFTS)), 1700);
+    if (here()) await wait(450);
+    if (here()) momentStep(1);
+  }
+  for (const key of keys) {
+    const level = muscleLevels()?.[key] || 0, tier = tierOf(level);
+    if (!here()) return;
+    if (!tier || !body3d || !view.body3dOpen) { await momentSlide(now, [key], 1500); continue; }
+    if (!up && key === keys[0]) setTimeout(() => { if (here() && now.step < 1) momentStep(1); }, 1500);
+    await Promise.all([Promise.race([body3d.levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), wait(4500)]), momentSlide(now, [key], 1800, 560)]); /* 560: it drains first */
+  }
+  if (here()) { momentStep(1); await wait(250); if (here()) momentStep(2); }
+};
+// It counts only with someone looking: gone from sight before Done, it plays from its start when you are back.
 const momentPlay = async (now) => {
-  const wait = (ms) => new Promise((done) => setTimeout(done, ms)), here = () => view.moment === now;
-  const { one } = now, keys = one.muscles.length ? one.muscles.map((up) => up.key) : prMuscles(momentName(one));
-  let missed = false;
-  const away = () => { if (document.hidden) missed = true; };
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms)), here = () => view.moment === now, start = { ...now.held };
+  const away = () => { if (document.hidden) now.unseen = true; };
   document.addEventListener('visibilitychange', away);
   await wait(650);
-  do {
-    while (document.hidden && here()) await wait(300);
-    missed = false;
-    for (const key of keys) {
-      const level = muscleLevels()?.[key] || 0, tier = tierOf(level);
-      if (!here() || !tier || !body3d || !view.body3dOpen) break;
-      if (key === keys[0]) setTimeout(() => { if (here() && now.step < 1) momentStep(1); }, 1500);
-      await Promise.race([body3d.levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), wait(4500)]);
-    }
-    if (here()) { momentStep(Math.max(1, now.step)); await wait(250); momentStep(2); }
-  } while (missed && here());
+  for (let again = false; here(); again = true) {
+    while (here() && !momentEyes()) await wait(150);
+    if (!here()) break;
+    now.unseen = false;
+    if (again) { Object.assign(now, { at: { ...now.was }, held: { ...start }, step: 0 }); body3dSig = ''; render(); await wait(300); }
+    await momentShow(now);
+    if (here() && !now.unseen) now.held = {};
+    while (here() && !now.unseen) await wait(300);
+  }
   document.removeEventListener('visibilitychange', away);
-  if (here()) now.held = {};
 };
 const momentDone = () => {
   const now = view.moment;

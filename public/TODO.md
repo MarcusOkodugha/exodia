@@ -28,6 +28,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 ## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
 
+- [x] **Level-ups slide up live (1 Jan), v1156.** The lift's bar over its line, then the muscle's while it builds; it says one is coming and plays again when you looked away. `momentWas`, `momentSlide`, `momentEyes` in `38-moment.js`, held by `moment`.
 - [x] Silver bar, straight on and level when locked out, the hand and the far 20 turned as on a plate that rolls (v1146).
 - [ ] Forearms: the same long clean muscles as on the standing figure, only turned at the wrist (`move()` in `public/lift3d.js`); compare close up with the standing one.
 - [x] Hands: a clear closed fist round the bar, the bar still seen through it (`POSES.top.fing`, `FIST` in `public/body3d.js`) (v1155).
