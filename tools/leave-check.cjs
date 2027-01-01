@@ -101,6 +101,11 @@ const run = async (desk) => {
     if (await ev(() => view.homeScroll || 0) !== start) { fails += 1; console.log(`FAIL ${name}: Home remembers another place`); }
   }
   await home(0); await ev(() => mindGo()); await until('view.brain && !veilBusy'); await ev(() => brainClose()); await until(gone); await page.mouse.move(desk ? 550 : 200, 400); await page.mouse.wheel(0, 150).catch(() => ev(() => { document.dispatchEvent(new Event('touchmove')); scrollTo(0, 150); })); await wait(1500); await said('your own scroll right after Mind stays', 150);
+  /* Marcus, 1 Jan: far down Home, "click the Exodia in the top and it goes to the top. And you see it go to the top" */
+  await home(0); await ev(() => { const more = document.querySelector('[data-action="home-more"]'); more?.click(); }); await wait(200); await ev(() => scrollTo(0, 1e6)); await wait(300);
+  await ev(() => { window.wentBy = [scrollY]; addEventListener('scroll', () => wentBy.push(scrollY)); }); await page.click(desk ? '.sideBrand' : '.brand'); await until('scrollY < 1'); await wait(200);
+  const went = await ev(() => wentBy), between = new Set(went.filter((top) => top > 1 && top < went[0] - 1)).size, seen = went[0] > 600 && between > 5 && went.every((top, index) => !index || top <= went[index - 1] + 1) && await ev(() => scrollY === 0 && view.route === 'home' && !view.homeScroll);
+  if (!seen) fails += 1; console.log(`${seen ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, Exodia at the top, tapped far down Home: you see the page travel to its start`, seen ? '' : JSON.stringify(went.slice(0, 20)));
   await home(0); await ev(() => mindGo()); await until('view.brain && !veilBusy'); await ev(() => scrollPage(600)); await wait(100);
   const kept = await ev(() => { let scroll = null; const put = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (key === RESUME_KEY) { scroll = JSON.parse(value).scroll; throw 0; } return put.call(this, key, value); }; reloadInPlace(); return scroll; }).catch(() => 'lost');
   if (kept !== 0) fails += 1; console.log(`${kept === 0 ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, an update while you are in Mind keeps Home's own place`, kept === 0 ? '' : kept);

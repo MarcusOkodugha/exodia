@@ -6,6 +6,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1152: far down Home, a tap on Exodia at the top (phone, computer, the menu) travels up to the start, where it did nothing before (Marcus, 1 Jan; 19-inputs.js). Held by `tools/leave-check.cjs`. Only a real iPhone shows how smooth it is.
+
 - v1140: light or dark follows the phone or computer, live, when it comes back and at the first frame (Marcus, 30 Dec); a pick in Settings against it stays. Held by `tools/dark-check.cjs` (ONLY=switch). Only a real iPhone shows the bar at the top in the installed app.
 
 - v1135: a friend's lifts in the bell (Marcus, 30 Dec). On his computer the hidden Developer button lay over the bell and took the click; and after copying one lift the rest, and what they logged later, never waited there that day. Held by `tools/missed-check.cjs`.
