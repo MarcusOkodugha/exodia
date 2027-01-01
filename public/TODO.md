@@ -6,6 +6,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1153: the deadlift (Marcus, 1 Jan: "Fix the hands … not turned in like that", "transition to it needs to be better, less lag", "show it … a little bit longer without changing the tempo or the total time"). Wrists and fingers worked out anew (`POSES` in lift3d.js). The dust is one movement: every grain sits on a point of your body and goes to the same point in the lift (`morphFor` in body3d.js). All of it is made ahead while the numbers before it stand (`liftReady`, `wrapHeld`), the bar in the worker. Seen whole about 3.6 s in place of 2.5; the time comes out of the dust itself, no other scene is shorter. Only a real iPhone shows how smooth it is.
+
 - v1152: far down Home, a tap on Exodia at the top (phone, computer, the menu) travels up to the start, where it did nothing before (Marcus, 1 Jan; 19-inputs.js). Held by `tools/leave-check.cjs`. Only a real iPhone shows how smooth it is.
 
 - v1140: light or dark follows the phone or computer, live, when it comes back and at the first frame (Marcus, 30 Dec); a pick in Settings against it stays. Held by `tools/dark-check.cjs` (ONLY=switch). Only a real iPhone shows the bar at the top in the installed app.
@@ -23,9 +25,9 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - [x] Silver bar, straight on and level when locked out, the hand and the far 20 turned as on a plate that rolls (v1146).
 - [ ] Forearms: the same long clean muscles as on the standing figure, only turned at the wrist (`move()` in `public/lift3d.js`); compare close up with the standing one.
-- [ ] Hands: a clear closed fist round the bar, the bar still seen through it (`POSES.top.fing`, `FIST` in `public/body3d.js`).
-- [ ] One plate for the Wrapped and the lift: the Wrapped's soft shine with the text, hand and numbers of the lift's.
-- [ ] Wrapped: at the best lift dust into the locked-out figure and back; only once hands and forearms are right. The figure is `setLift('top')` on body3d's handle; the load is fixed in `EACH` in `lift3d.js`, any other weight still to build.
+- [x] Hands: a clear closed fist round the bar, the bar still seen through it (`POSES.top.fing`, `FIST` in `public/body3d.js`) (v1153).
+- [x] (v1149) One plate for the Wrapped and the lift: the Wrapped's soft shine with the text, hand and numbers of the lift's.
+- [x] (v1148, better in v1153) Wrapped: at the best lift dust into the locked-out figure and back; only once hands and forearms are right. The figure is `setLift('top')` on body3d's handle; the load is fixed in `EACH` in `lift3d.js`, any other weight still to build.
 - [x] The same figure in the deadlift with the bar, spinning (v1137); hands closed on the bar, cord and nerves along the bent back (v1138).
 - [x] Locked out as a third choice; bar and plates new after real photos, Exodia in the logo's letters and the metal hand; forearms, grip, start angle (v1142).
 - [x] The Wrapped's own plate on the bar, live in 3D, with the logo's letters and hand; every measure from Eleiko; forearms, feet (v1144). The Wrapped's plate keeps its look.
@@ -415,7 +417,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Reading a graph by finger or mouse**: `.trend.reads` with `trendReader` for its days and words (04), `trendTo` (20).
 - **How far a lift is from a level**: the bar `levelBar`, in kg or reps `liftTarget`; what each lift gives a muscle and what it alone needs `muscleParts`; a lift's own next level under its chart `liftNext` (06).
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
-- **The 3D body in a lift**: `setLift` (body3d.js) with the pose and the bent bar with Exodia's plates in `public/lift3d.js` (`posed`, `makeBar`); two poses (`POSES`: `on`, `top`); switched on in the Developer list. Next poses go there. Steel mirrors `things/room.webp` (`tools/things/room.py`); what stands raised on the plates: `things/marks.json` (`tools/things/plate_marks.py`).
+- **The 3D body in a lift**: `setLift` (body3d.js) with the pose and the bent bar with Exodia's plates in `public/lift3d.js` (`posed`, `makeBar`); two poses (`POSES`: `on`, `top`); switched on in the Developer list. Next poses go there. Into it and back as dust in one movement: `liftDust`, and `liftReady` some seconds before, so nothing is built while it moves. Steel mirrors `things/room.webp` (`tools/things/room.py`); what stands raised on the plates: `things/marks.json` (`tools/things/plate_marks.py`).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
 - **A drawing true to scale beside your figure** (a dark stage, light and shadow; pictures of real 3D models, never drawn): `stageOn`, `heapOn`, `heapPicture`, `plateYou` (48), a friend's too: `wrapHeap(mine, days, kg, who)` (50).
