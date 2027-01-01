@@ -159,7 +159,7 @@ const wrapNamed = (year) => {
   for (const [at, iso] of days.entries()) { const was = days[at - 1] || all.filter((day) => day < iso).at(-1), gap = was ? daysBetween(was, iso) : 0, on = daysBetween(iso, year.to) + 1; if (gap < YEAR_GAP || on < 28) continue;
     const after = rate(all, iso, addDays(iso, Math.min(56, on))), before = rate(all, addDays(was, -55), addDays(was, 1)); if (after >= 2 && after >= before) say(3.2 + gap / 60, 'The Comeback', `Back after ${gap} days away`); }
   const turn = wrapTurn(year, all, days), ups = wrapLevels(year).length; if (turn) say(turn.now - turn.was, 'The Lock-In', `From ${of(turn.was)} to ${of(turn.now)} days a week`);
-  if (ups >= 4) say(ups / 5, 'The Level-Up', `${ups} muscles went up a level`);
+  if (ups >= 4) say(ups / 5, 'The Level-Up', `Leveled up ${ups} times`);
   const from = all[0] > year.from ? all[0] : year.from, weeks = Math.floor((daysBetween(from, year.to) + 1) / 7), kept = new Set(days.map((iso) => Math.floor(daysBetween(from, iso) / 7)).filter((week) => week < weeks)).size;
   if (weeks >= 12 && kept >= weeks * 0.9) say(kept === weeks ? 3 : 2, kept === weeks ? 'The Unbroken' : 'The Steady One', `Trained in ${kept} of ${weeks} weeks`);
   if (all[0] >= year.from && weeks >= 4) say(1.8, 'The First Chapter', `It began on ${dayMonth(all[0])}`);
@@ -664,11 +664,12 @@ const wrapHigh = async (mine) => {
       } finally { top.off(); if (stood && went) { went = false; figure()?.liftStop?.(); } } /* skipped, or stopped: you stand as always at once */
     }
     if (view.musclePick) pickMuscle(null);
+    /* the words: "Stronger in 13 places", never "muscles" (Marcus, 1 Jan: it "sounds so damn dumb"); "Leveled up 13 times" under The Level-Up and in the video, "13 areas stronger" in the picture */
     /* every muscle that went up, once: the first on the drop, then one on a bar, many a little quicker, the highest last and in full (Marcus, 29 Dec: "show each muscle leveling up") */
     const list = wrapSides([...ups].reverse());
     try {
       document.documentElement.classList.add('wrapLevels');
-      if (list.length) { figure().faceMuscle('chest'); briefSay(mine, `${wrapTimes(list.length, 'muscle')} went up a level`, TIME_ICON, `${mine.first || 'You'} on ${wrapSince(mine)[0]}`); const now = songNow(mine); await briefWait(mine, now === null ? intro : Math.min(intro, Math.max(700, (drop - now) * 1000 - falls - 350))); /* as long as planned; only where the way back from the lift came late it is shorter, so the drop is never missed */ }
+      if (list.length) { figure().faceMuscle('chest'); briefSay(mine, `Stronger in ${wrapTimes(list.length, 'place')}`, TIME_ICON, `${mine.first || 'You'} on ${wrapSince(mine)[0]}`); const now = songNow(mine); await briefWait(mine, now === null ? intro : Math.min(intro, Math.max(700, (drop - now) * 1000 - falls - 350))); /* as long as planned; only where the way back from the lift came late it is shorter, so the drop is never missed */ }
       for (const [at, { key, title, was, tier, level }] of list.entries()) {
         const pace = at && at < list.length - 1 ? (list.length > 8 ? 0.42 : 0.55) : 1, light = LEVEL_LIGHT * pace, step = bar / 4, tune = songTune(mine);
         if (!at) await songLand(mine, light, 5000, [drop]); else if (songNow(mine) !== null) await songReach(mine, tune.one + Math.ceil((songNow(mine) + light / 1000 - tune.one) / step) * step, light);
