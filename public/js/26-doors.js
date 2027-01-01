@@ -1,5 +1,7 @@
 // The way between your three places: the log, the brain and the map. Two small icons in the box's own row, always the two
-// places you are not in. The one you tap becomes the way back, in the same spot, so one finger goes to and fro. One dark
+// places you are not in. Home always comes first, before the calendar and the others (Marcus, 1 Jan: "always home is like the most
+// important thing. We can't have calendar then home or calendar then brain then home"). Until then the one you tapped became the way
+// back in the same spot; between Mind and the map it still does. One dark
 // takes you straight there, and each place is as you left it. The box itself comes along to the Earth too, so they never move.
 // Shown only where both the brain and the Earth are on (betas).
 const placeNow = () => (earth ? 'earth' : view.brain ? 'brain' : 'log');
@@ -15,7 +17,7 @@ const doorsHtml = (here = placeNow()) => {
   if (!doorsOn() && !home) return '';
   const door = (place) => `<button class="roundBtn door" data-door="${place}" aria-label="${home && place === 'log' ? 'Home' : DOORS[place][0]}">${DOORS[place][1]}</button>`;
   if (!doorsOn()) return `<nav class="doors" aria-label="Go to">${door('log')}</nav>`;
-  return `<nav class="doors" aria-label="Go to">${home ? door('log') : timeDoor()}${[here === 'brain' ? 'log' : 'brain', here === 'earth' ? 'log' : 'earth'].map(door).join('')}</nav>`;
+  return `<nav class="doors" aria-label="Go to">${home || here !== 'log' ? door('log') : ''}${home ? '' : timeDoor()}${['brain', 'earth'].filter((place) => place !== here).map(door).join('')}</nav>`;
 };
 // The words on the Earth end above the box.
 const doorsOver = () => {
