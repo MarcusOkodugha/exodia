@@ -138,13 +138,6 @@ const searchIndex = () => remember('searchIndex', () => {
 
 let searchTimer = 0;
 let searchSeq = 0;
-document.addEventListener('focusin', (event) => {
-  if (event.target.id === 'search') holdSearchRoom(true);
-});
-document.addEventListener('focusout', (event) => {
-  if (event.target.id === 'search' && !view.search.query.trim()) holdSearchRoom(false);
-});
-
 // Rows already on screen stay still; only a day that wasn't there a moment ago fades in.
 let searchShown = new Set();
 const searchRow = (item) => `<button class="searchRow${searchShown.has(item.date) ? '' : ' fresh'}" data-action="jump-session" data-date="${item.date}"><span class="searchTop"><span>${dayLabel(item.date)}</span><span class="searchKind">${esc(dayKind(sessionFor(item.date)))}</span></span><span class="searchLine">${esc(item.line)}</span></button>`;
@@ -157,11 +150,7 @@ const searchResults = () => {
   return `${rows.map(searchRow).join('')}${loading ? '<p class="searchNote">Searching with AI…</p>' : rows.length ? '' : '<p class="searchNote">Nothing found.</p>'}`;
 };
 
-/* the names are kept until the log changes: a PR is looked up through every day before it, half of what opening the menu took on a long log */
-const recentName = (session) => remember(`recentName|${session.date}|${view.kgAsk ? `${view.kgAsk.name}|${view.kgAsk.date}|${view.kgAsk.kg}` : ''}`, () => esc(dayName(session)));
-const recentRows = () => sortedSessions().slice(0, 8).map((session) => ({ session, name: recentName(session) })).map(({ session, name }) => `<button class="drawerRow" data-action="jump-session" data-date="${session.date}"><span class="dayName" title="${name}">${name}</span><span class="muted">${['Today', 'Yesterday'].includes(dayLabel(session.date)) ? dayLabel(session.date) : parseIso(session.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(session.date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: '2-digit' }) })}</span></button>`).join('') || '<p class="drawerRow muted">None yet</p>';
-
-const drawerList = () => (view.search.query.trim() ? `<p class="drawerLabel">${esc(view.search.answer?.label || 'Results')}</p>${searchResults()}` : `<p class="drawerLabel">Recent sessions</p>${recentRows()}`);
+const drawerList = () => (view.search.query.trim() ? `<p class="drawerLabel">${esc(view.search.answer?.label || 'Results')}</p>${searchResults()}` : '');
 
 const paintSearch = () => {
   const list = document.getElementById('drawerList');
@@ -169,15 +158,7 @@ const paintSearch = () => {
   list.innerHTML = drawerList();
   searchShown = new Set([...list.querySelectorAll('.searchRow')].map((row) => row.dataset.date));
 };
-// While you search, the list under the field never gets shorter than it was when you started: a shorter list would
-// pull the scrolled menu down, and the field with it, as you type.
-const holdSearchRoom = (on) => {
-  const list = document.getElementById('drawerList');
-  view.search.room = on && list ? Math.max(view.search.room || 0, list.offsetHeight) : 0;
-  if (list) list.style.minHeight = view.search.room ? `${view.search.room}px` : '';
-};
-
-// /search in the box (Marcus, 29 Nov): the same search as the field over Recent sessions (the phone first, then the AI),
+// /search in the box (Marcus, 29 Nov): the same search as the field on top of the menu (the phone first, then the AI),
 // opened where it shows: the sidebar on a computer, the menu on a phone.
 const searchFor = (query) => {
   view.search.query = query;
@@ -207,17 +188,18 @@ const runAiSearch = () => {
     });
 };
 
-/* the hand of the logo as a line, like the other icons in the menu */
-const MISSION_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V5.5a1.6 1.6 0 0 1 3.2 0V3.8a1.8 1.8 0 0 1 3.6 0v1.7a1.6 1.6 0 0 1 3.2 0V11c1.5.4 3 .1 4.5-.9-1.3 1.5-1.9 3-2.2 4.8-.7 4.2-3.4 7.1-7.3 7.1s-6.6-2.9-7.3-7.1C4.4 13.1 3.8 11.6 2.5 10.1c1.5 1 3 1.3 4.5.9z"/><circle cx="12" cy="15.5" r="1.6"/></svg>';
-const drawerContent = () => {
-  const history = exodiaHistory();
-  return `${[['home', 'Home', ICONS.home], ...(brainOn() ? [['mind', 'Mind', DOORS.brain[1]]] : []), ...(musicOn() ? [['music', 'Music', MUSIC_ICON.replace('width="20" height="20"', 'width="22" height="22"')]] : []), ['trends', 'Trends', ICONS.trends.replace('width="24" height="24"', 'width="22" height="22"')], ['import', 'Add your data', ICONS.clip.replace('width="18" height="18"', 'width="22" height="22"')], ['feedback', 'Help & feedback', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/></svg>'], ...(view.isAdmin ? [['admin', 'Admin', ICONS.admin]] : []), ['you', 'Settings', ICONS.settings], ['mission', 'Mission', MISSION_ICON]].map(([route, label, icon]) => `<a class="navItem${view.route === route || (route === 'feedback' && view.route === 'help') ? ' on' : ''}" href="#/${route === 'home' || route === 'mind' || route === 'music' ? '' : route}"${route === 'mind' ? ' data-door="brain"' : route === 'music' ? ' data-music="open"' : ''} ${view.route === route ? 'aria-current="page"' : ''}>${icon}${esc(label)}</a>${route === 'mind' ? briefMenu() : ''}`).join('')}
-      ${friendsSide()}
-      <label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search your training" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
-      <div id="drawerList"${view.search.room ? ` style="min-height:${view.search.room}px"` : ''}>${drawerList()}</div>
-      <div class="drawerTools"><button class="drawerTool" data-action="undo-change" ${undoSteps.length ? '' : 'disabled'}>Undo</button><button class="drawerTool" data-action="redo-change" ${redoSteps.length ? '' : 'disabled'}>Redo</button></div>
-      <button class="drawerVersion num" data-action="update-now" aria-label="Update now">${versionText()}</button>`;
-};
+// The menu, on the computer's side and on the phone. What was in it and left (Marcus, 1 Jan: "There's too many stuff over there") stands in
+// Settings: Add your data, Help & feedback, Music, Admin, Mission. The search stays ("the search bar is gone, which doesn't work"), on top,
+// so it stands still however many friends there are; what it finds takes the place of the rest. Recent sessions are on Home.
+// Trends stands before the brief (Marcus, 1 Jan: "Have trends before the brief").
+const SETTINGS_PAGES = ['you', 'import', 'feedback', 'help', 'admin'];
+const menuRow = (route, label, icon, more = '') => { const on = view.route === route || (route === 'you' && SETTINGS_PAGES.includes(view.route)); return `<a class="navItem${on ? ' on' : ''}" href="#/${route === 'home' || route === 'mind' ? '' : route}"${more}${view.route === route ? ' aria-current="page"' : ''}>${icon}${label}</a>`; };
+const drawerContent = () => `<label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search your training" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
+      <div id="drawerList">${drawerList()}</div>
+      <div class="menuRest">${menuRow('home', 'Home', ICONS.home)}${brainOn() ? menuRow('mind', 'Mind', DOORS.brain[1], ' data-door="brain"') : ''}${menuRow('trends', 'Trends', ICONS.trends.replace('width="24" height="24"', 'width="22" height="22"'))}${brainOn() ? briefMenu() : ''}
+      ${friendsSide()}</div>
+      <div class="menuFoot">${menuRow('you', 'Settings', ICONS.settings)}
+      <div class="drawerTools"><button class="drawerTool" data-action="undo-change" ${undoSteps.length ? '' : 'disabled'}>Undo</button><button class="drawerTool" data-action="redo-change" ${redoSteps.length ? '' : 'disabled'}>Redo</button><button class="drawerVersion num" data-action="update-now" aria-label="Update now">${versionText()}</button></div></div>`;
 
 // How to get data out of other apps; used on onboarding and on the "Add your data" page.
 const exportHelp = (open) => `<details class="onboardHow"${open ? ' open' : ''}><summary>How to export from your app</summary>
@@ -240,8 +222,8 @@ const HOW_ANSWERS = [
   [/^(how (do i|can i|to)|hur|where is|where do i|var är) (undo|ångrar jag|ångra)( (it|that|something|a set))?$/, 'Tap Undo beside the day right after a change, or open the menu: Undo is at the bottom.'],
   [/^(how (do i|can i|to)|hur) (change|edit|fix|correct|ändrar jag) (a |an |the |my |ett |en )?(last )?(set|sets|weight on a set|reps|day|workout|dag|pass)$/, 'Tap a number and type the new one. For more, tap the pencil beside the day.'],
   [/^(how (do i|can i|to)|hur) (mark|log|add|markerar jag|loggar jag) (a |an )?(warm ?-?ups?|warm ?-?up sets?|uppvärmning)$/, 'Tap the pencil beside the day and type W in the set’s @ box. Warm-ups stay out of your bests.'],
-  [/^(how (do i|can i|to)|hur) (add|find|invite|lägger jag till) (a |my |en )?(friends?|vän|vänner)$/, 'Open the menu and tap Add friends, then search for their name.'],
-  [/^(how (do i|can i|to)|hur) (import|bring in|importerar jag)( my)?( old)?( training| workouts| data| history)?( from (strong|hevy|strengthlog|excel|another app|notes))?$/, 'Open the menu and tap Add your data: paste your notes or choose a file.'],
+  [/^(how (do i|can i|to)|hur) (add|find|invite|lägger jag till) (a |my |en )?(friends?|vän|vänner)$/, 'Open the menu and tap the + beside Friends, then search for their name.'],
+  [/^(how (do i|can i|to)|hur) (import|bring in|importerar jag)( my)?( old)?( training| workouts| data| history)?( from (strong|hevy|strengthlog|excel|another app|notes))?$/, 'Open Settings and tap Add your data: paste your notes or choose a file.'],
   [/^(what(s| is)|vad är|how does) (an? )?exodia( work)?$/, 'Your training log: say or type a workout and it lands. The card on Home is Exodia’s own goal, five things in 10 days: a heavy press twice, a heavy deadlift, legs, arms, and moving twice.']
 ];
 const howAnswer = (said) => {
@@ -279,7 +261,7 @@ const helpMore = () => `
     <details class="helpMore"><summary class="section">Handy tricks${ICONS.chevRight}</summary>
       <section class="card helpList">${HELP_TRICKS.map(([said, means]) => `<div class="row"><span class="helpSaid">${esc(said)}</span><span class="muted">${esc(means)}</span></div>`).join('')}</section>
     </details>`;
-// How Exodia works, shown under feedback on Help & feedback (one place in the menu for both).
+// How Exodia works, shown under feedback on Help & feedback (one place in Settings for both).
 const helpSections = () => renderHelp().replace(/^<main class="page">\s*<p class="eyebrow">How Exodia works<\/p>\s*<h1 class="title">Help<\/h1>/, '').replace(/<\/main>\s*$/, '');
 const renderHelp = () => `<main class="page">
     <p class="eyebrow">How Exodia works</p>
@@ -297,7 +279,7 @@ const renderHelp = () => `<main class="page">
     ${helpMore()}
   </main>`;
 
-// Always reachable from the menu: bring in history from another app, a file or notes.
+// Always reachable from Settings: bring in history from another app, a file or notes.
 const renderImport = () => `<main class="page">
     <p class="eyebrow">From another app, a file or notes</p>
     <h1 class="title">Add your data</h1>

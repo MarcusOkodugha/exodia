@@ -1,8 +1,12 @@
 /* Friends: the list, a friend's page, asking, notifications, push. */
 
 /* In the sidebar and the phone menu. */
-.fxSide { margin: 0 0 6px; } /* half the old gap under Settings (Marcus, 29 Nov) */
-.fxScroll { max-height: calc(48px * 4.5); overflow-y: auto; scrollbar-width: none; padding-bottom: 20px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+.fxSide { flex: 0 1 auto; min-height: 190px; display: flex; flex-direction: column; } /* room for a few friends, also on a low screen */
+.fxSide > .fxRow, .fxScroll > .fxRow { flex: none; }
+.fxHead { flex: none; display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.fxHead .drawerLabel { margin: 0 12px; }
+.fxPlus { color: var(--text2); }
+.fxScroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 24px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
 
 /* Scrolled down: the top fades too, so no friend is cut off hard at either edge (Marcus, 29 Nov). */
 .fxScroll.up { -webkit-mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
@@ -16,9 +20,6 @@
 .fxName { font-size: 15px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .fxSub { font-size: 12.5px; line-height: 16px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.fxAdd { color: var(--text2); }
-.fxAdd .fxName { flex: 1; }
 
 .fxStack { position: relative; flex: none; display: flex; align-items: center; width: 28px; }
 .fxStack i { width: 18px; height: 18px; border-radius: 50%; background: var(--stackPlain); box-shadow: 0 0 0 2px var(--drawer); }
@@ -132,13 +133,10 @@
 .fxFail p.fxFailFix { min-height: 0; margin-top: 4px; font-weight: 500; color: var(--text2); }
 .dashCard .fxFail { padding: 2px 0 12px; }
 .fxErr[data-action] { cursor: pointer; }
-.side .fxScroll { max-height: min(calc(48px * 4.5), 26vh); } /* fewer friend rows on short screens, so Recent sessions keeps room */
 
 /* A fixed message that didn't go through stays in the list, quieter, with when it was fixed and whether they saw it. */
 .fxFail.fixed .fxFailSaid, .fxFail.fixed .fxFailDid { color: var(--text2); }
 @media (min-width: 1024px) {
-  .side .fxSide { margin-bottom: 0; }
-  .side .fxSide > .drawerLabel { margin: 16px 12px 4px; }
   .side .fxRow { min-height: 44px; }
 }
 
@@ -146,10 +144,6 @@
 .fxFailNote { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--field); color: var(--text); font: inherit; font-size: 15px; line-height: 20px; }
 .fxFailNote:focus { outline: 2px solid rgb(var(--clayRgb) / 0.4); outline-offset: 0; }
 .fxFailActs { display: flex; gap: 8px; margin-top: 8px; }
-
-/* Friends get the room first (4.5 rows on a MacBook window), Recent sessions what's left (Marcus, 29 Nov: too tight) */
-/* Friends take the room a tall screen has (30 Nov): from 4.5 rows on a MacBook window up to every friend. */
-@media (min-width: 1024px) { .side .fxScroll { padding-bottom: 12px; max-height: max(88px, calc(100vh - 700px)); } }
 
 /* A friend's recent days as cards like Train together's (Marcus, 12 Dec): the day, its kind muted beside it. */
 .fxDayCards { margin: 2px 0 18px; }
