@@ -6,12 +6,9 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
-<<<<<<< HEAD
 - v1189: a day of only movement is named by everything you did, the longest first, two at most (Marcus, 2 Jan: "how is this day called only cycling"; `movementKind` in 03-days.js). It was named by the activity added first. Held by `rules` (kinds).
-=======
+- v1191: in Mind, CNS and Anatomy beside the brain (`fleshSet`, `pick-muscle`), Open all over the list (`everySet` in `33-mind.js`; on the phone the icon after the dots), and the places of a note in the pill itself (`placeDrawn`, `.placePicks`; Marcus, 2 Jan). His verdict on the look and how smooth it is on his Mac and iPhone are open.
 - v1182: the body at the start of Wrapped fills up whole before the plates come (Marcus, 2 Jan: "lagging and is not completed"): the plates' scene came 0.7 s into a build of 1.7 s, cut it off at the belly and took its picture meanwhile. One steady climb now (`flow` in `buildSeq`), and the plates wait for it (`BARE_SPARED` in `46-wrap.js`): the days count 1.25 s quicker, the light up the spine sets off 0.6 s sooner, the song's drop stays. How smooth it is on a real iPhone only he can say.
-- v1187: a day of only movement is named by everything you did, the longest first, two at most (Marcus, 2 Jan: "how is this day called only cycling"; `movementKind` in 03-days.js). It was named by the activity added first. Held by `rules` (kinds).
->>>>>>> origin/main
   - [x] On the phone the time of a day with two activities is short (1 h 34 min), and on an opened day it makes room for the names (`headTime`; Marcus, 2 Jan, by card: "Yes, short time").
   - [ ] A day with lifts and an activity still says only the lifts ("Push day"): adding the activity renames old days, needs his yes.
 - v1188: your overall level over the level-ups in Wrapped, a friend's too (Marcus, 2 Jan: "show your over all what it went to from .. to adv 4"): `wrapOverall` and `overallSay` in `46-wrap.js`. Total's own number (`strengthNow`), as the timeline says it of those two days; it goes up with each level-up, in its level's color. Who began during the year counts from the first level each part ever got; fewer than half the parts rated, or nothing that went up: nothing is shown. No time added. Not in the video.
@@ -406,7 +403,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Light or dark**: follows the device (`systemTurned`, 22); a pick against it is kept: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
-- **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33); whether they join a workout's note, for the pill and the saving alike: `dayTakes` (17b).
+- **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, in the pill itself, `placePill`, `placeDrawn` (33); whether they join a workout's note, for the pill and the saving alike: `dayTakes` (17b).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
 - **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy. Both What's new cards stand in `overBox()`: straight over the box and exactly as wide, wherever the box is.
 - **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
@@ -468,7 +465,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A level-up or PR on screen until Done**: `moments`, `momentOpen` (38); the words about a lift's set, level and next level: `liftSetSays`, `levelBox`, `nextSays` (06).
 - **Reading a graph by finger or mouse**: `.trend.reads` with `trendReader` for its days and words (04), `trendTo` (20).
 - **How far a lift is from a level**: the bar `levelBar`, in kg or reps `liftTarget`; what each lift gives a muscle and what it alone needs `muscleParts`; a lift's own next level under its chart `liftNext` (06).
-- **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
+- **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21); also beside the brain alone. **Every category in Mind open at once**: `everyOn`, `everySet` (33).
 - **The 3D body in a lift**: `setLift` (body3d.js) with the pose and the bent bar with Exodia's plates in `public/lift3d.js` (`posed`, `makeBar`); two poses (`POSES`: `on`, `top`); switched on in the Developer list. Next poses go there. Into it and back as dust in one movement: `liftDust`, and `liftReady` some seconds before, so nothing is built while it moves. Steel mirrors `things/room.webp` (`tools/things/room.py`); what stands raised on the plates: `things/marks.json` (`tools/things/plate_marks.py`).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
