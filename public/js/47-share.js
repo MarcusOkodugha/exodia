@@ -195,7 +195,7 @@ const shareScenes = async (mine, look) => {
   best.forEach(({ name, set, before: from, max, more }, at) => {
     const [muscle] = musclesFor(name)[1], big = at === best.length - 1;
     scenes.push({ long: (big ? 4 : 3) * beat, stand: near(muscle), begin: () => { figure.setPeople([after]); figure.faceMuscle(muscle); figure.shineAll(big ? 2.6 : 1.8, 1100); }, flash: big, draw: (g, t, left) => draw(g, [
-      words(300, at ? name : `${wrapTimes(prs.count, 'PR')} this year`, { size: 46, colour: look.quiet, out: 0.2 }), words(445, lifts(name, set), { size: 150, serif: true, out: 0.2, from: 0.05 }),
+      words(300, at ? name : `${wrapTimes(prs.count, 'PR')} in ${year.name}`, { size: 46, colour: look.quiet, out: 0.2 }), words(445, lifts(name, set), { size: 150, serif: true, out: 0.2, from: 0.05 }),
       words(525, [!at && name, more >= 1 && `${Number(set.reps) === 1 ? 'Max' : 'Estimated max'} ${Math.round(from)} to ${Math.round(max)}\u00a0kg`].filter(Boolean).join(': '), { size: 46, weight: 600, colour: look.clay, out: 0.2, from: 0.2 })], t, left), sound: [{ what: 'hit', loud: big ? 0.9 : 0.5 }] });
   });
   /* under them it climbs once more, to the biggest one */
