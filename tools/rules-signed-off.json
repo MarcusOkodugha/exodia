@@ -51,6 +51,13 @@
    ],
    "words": "how is this day called only cyking (2 Jan 2027)",
    "answers": 6
+  },
+  {
+   "rules": [
+    "kinds"
+   ],
+   "words": "Yes, add it (by card, 2 Jan 2027)",
+   "answers": 4
   }
  ],
  "answers": {
@@ -276,7 +283,11 @@
    "Cycling 20 min, Running 30 min, Cycling 15 min": "Cycling + Running",
    "Swimming 10 min, Running 30 min, Cycling 20 min": "Running + Cycling",
    "Movement 60 min, Running 30 min": "Running",
-   "Movement 30 min": "Movement"
+   "Movement 30 min": "Movement",
+   "Bench and 20 min Cycling": "Push + Cycling",
+   "Bench, Deadlift and 20 min Cycling": "Push + Pull + Cycling",
+   "Bench and 20 min without a name": "Push day",
+   "Bench alone": "Push day"
   },
   "rides": {
    "1.5 kilometer bike": "Cycling 1.5 km · ~5 minutes (Added Cycling 1.5 km · ~5 minutes)",

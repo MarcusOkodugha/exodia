@@ -474,12 +474,20 @@ const headTime = (session, open) => {
   if (facesInHead() || session.label || !movementKind(session).includes(' + ')) return humanMinutes(session.cardio);
   return open ? `<span class="dayTold dayTimeGoes"><span>&#8203;</span><span>${clockMinutes(session.cardio)}</span></span>` : clockMinutes(session.cardio);
 };
-const dayKind = (session) => {
+const kindPieces = (session) => [...new Set(session.exercises.filter((exercise) => validSets(exercise).length).map((exercise) => libraryEntry(exercise.name)?.piece).filter(Boolean))];
+/* only what you lifted: Train together picks its kind by this one */
+const liftKind = (session) => {
   if (session.label) return session.label[0].toUpperCase() + session.label.slice(1);
-  const pieces = [...new Set(session.exercises.filter((exercise) => validSets(exercise).length).map((exercise) => libraryEntry(exercise.name)?.piece).filter(Boolean))];
+  const pieces = kindPieces(session);
   if (pieces.length === 1) return KINDS[pieces[0]];
   if (pieces.length > 1) return pieces.slice(0, 2).map((piece) => piece[0].toUpperCase() + piece.slice(1)).join(' + ');
   return session.cardio ? movementKind(session) : '';
+};
+/* The activity stands in the name of a day with lifts too, after them: Push + Cycling, the longest one (Marcus, 2 Jan, by card: "Yes, add it").
+   Time nobody gave a name adds nothing. */
+const dayKind = (session) => {
+  const pieces = session.label || !session.cardio ? [] : kindPieces(session), did = pieces.length ? movementKind(session).split(' + ')[0] : '';
+  return did && did !== 'Movement' ? [...pieces.slice(0, 2).map((piece) => piece[0].toUpperCase() + piece.slice(1)), did].join(' + ') : liftKind(session);
 };
 
 const dayPrKind = (session, name) => remember(`dayPr|${session.date}|${name}`, () => dayPrKindFresh(session, name), session.date); /* the same until your log changes */

@@ -322,7 +322,7 @@ const facesOf = (names) => names.map((name) => avatar(name)).join('');
 const visitedDay = () => (view.route === 'together' && view.visitOpen && view.visitOpen < todayIso() ? view.visitOpen : null);
 const wasThere = (iso) => { const day = (view.social?.past || []).find((one) => one.date === iso); return new Set((day?.names || []).map((name, index) => day.handles?.[index] || friendsList().find((friend) => friend.name === name)?.handle).filter(Boolean)); };
 /* what you did that day, as the kind of day a plan can be */
-const didKind = (iso) => PLAN_KINDS.find((one) => dayKind(sessionFor(iso) || { exercises: [] }).startsWith(one));
+const didKind = (iso) => PLAN_KINDS.find((one) => liftKind(sessionFor(iso) || { exercises: [] }).startsWith(one));
 const wasSet = (iso, handle, on) => {
   const together = view.together, past = view.social.past || [], day = past.find((one) => one.date === iso) || { date: iso, names: [] };
   const handles = [...wasThere(iso)].filter((one) => one !== handle).concat(on ? handle : []), kind = didKind(iso);
@@ -1714,7 +1714,7 @@ const renderTogether = () => {
   view.squadHandles = people.map((entry) => (entry.me ? 'me' : entry.handle));
   const fit = bestFit(people, together.date);
   together.fit = fit.best;
-  const didKinds = visited ? dayKind(sessionFor(visited) || { exercises: [] }) : '';
+  const didKinds = visited ? liftKind(sessionFor(visited) || { exercises: [] }) : '';
   const picked = (visited && PLAN_KINDS.find((kind) => didKinds.startsWith(kind))) || together.kind || fit.best;
   const friends = friendsList();
   const short = (iso) => parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -1776,7 +1776,7 @@ const renderTogether = () => {
   const infoPanel = pickKey ? `<aside class="tgInfo" style="--since:-${Math.min(2000, Date.now() - (view.pickAt || 0))}ms" aria-label="${esc(MUSCLES.find(([key]) => key === pickKey)[1])}"><p class="tgInfoTitle">${esc(MUSCLES.find(([key]) => key === pickKey)[1])}</p>${people.map((entry) => `<div class="tgInfoWho"><p class="tgInfoName"><span>${esc(entry.me ? 'You' : entry.name)}</span>${whose(entry)}</p>${why(entry) || '<p class="b3iNext">Strength not shared.</p>'}</div>`).join('')}</aside>` : '';
   const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${picking ? fullBtn : ''}${tools}${infoPanel}</div><div class="tgNames${together.swapAt && Date.now() - together.swapAt < 700 ? ' swap' : ''}" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
-  const headline = visited ? `${esc(didKinds || 'Training')} ${onDay(visited)}` : plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  const headline = visited ? `${esc((sessionFor(visited) && dayKind(sessionFor(visited))) || 'Training')} ${onDay(visited)}` : plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   const back = visited && (!next || next.date === together.date) ? `<button class="textBtn clay tgNext" data-action="together-next">${next ? `Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}` : 'Today'}${ICONS.chevRight}</button>` : next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
   // Top right: the way to the next workout when there is one; otherwise "not planned yet" for a day without a plan.
   const status = addedStatus() || back || (plan ? '' : `<span class="tgStatus">${esc(picked)} · not planned yet</span>`);

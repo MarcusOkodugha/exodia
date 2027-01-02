@@ -20,7 +20,7 @@ const DECIDED = {
   recovery: 'Recovery has four steps; heavy days take the full time; only intense cardio counts (6 Nov, 7 Dec)',
   levels: 'Reps count: a set is its e1RM (26 Dec). A muscle has its main lift\'s level and a weaker lift never lowers it (15 Nov); abs one level harder (3 Dec); incline against bench (30 Nov)',
   typed: 'What a typed line becomes: no reps is 1 rep (13 Dec), squat 5x5 is 5 kg for 5, pull ups 3x8 is 3 sets (22 Dec)',
-  kinds: 'a day of only movement is named by what you did, the longest first, two at most, as a day of lifts is',
+  kinds: 'a day of only movement is named by what you did, the longest first, two at most, as a day of lifts is; after lifts stands the longest activity',
   rides: 'A ride shows distance and time: what you said as you said it, the other with ~ at 18 km/h, 25 when intense (1 Jan); a run, a swim and other movement keep the distance you said, with the time when you said it (2 Jan); old rides as before',
   names: 'One lift has one name; variants stay their own (22 Nov, 21 Dec); plain leg curl is the seated one (5 Dec)',
   shortcuts: 'B, S, D, L and the other shortcuts (29 and 30 Nov)'
@@ -76,6 +76,7 @@ const NAMES = ['Leg Curl', 'Lying Leg Curl', 'Pause Squat', 'Pull-ups', 'Squat (
     for (const line of ['ran 5k in 27 minutes', 'ran 30 minutes, 5 km', 'swam 500 m', 'swam 500 meters in 15 min', 'sprang en mil', 'walk 3 km']) ride(line, [line]);
     ride('ran 5k, no: it took 27 min', ['ran 5k', { exercises: [], cardioMinutes: 27, cardioName: 'Running', cardioTotal: true }]); ride('ran 5k in 27 min, then 20 min', ['ran 5k in 27 min', 'ran 20 min']);
     for (const parts of [[['Cycling', 4], ['Hiking', 90]], [['Cycling', 45]], [['Cycling', 20], ['Running', 30], ['Cycling', 15]], [['Swimming', 10], ['Running', 30], ['Cycling', 20]], [['Movement', 60], ['Running', 30]], [['Movement', 30]]]) out.kinds[parts.map(([name, minutes]) => `${name} ${minutes} min`).join(', ')] = safe(() => dayKind({ date, exercises: [], cardio: parts.reduce((sum, [, minutes]) => sum + minutes, 0), cardioName: parts[0][0], cardioParts: parts.map(([name, minutes]) => ({ name, minutes })) }));
+    for (const [what, lifts, name] of [['Bench and 20 min Cycling', ['Bench Press'], 'Cycling'], ['Bench, Deadlift and 20 min Cycling', ['Bench Press', 'Deadlift'], 'Cycling'], ['Bench and 20 min without a name', ['Bench Press'], 'Movement'], ['Bench alone', ['Bench Press'], '']]) out.kinds[what] = safe(() => dayKind({ date, exercises: lifts.map((lift) => ({ name: lift, sets: [S(100, 5)] })), cardio: name ? 20 : 0, ...(name ? { cardioName: name } : {}) }));
     for (const name of names) out.names[name] = safe(() => strengthLogName(name));
     /* reps over 10 beside fewer (Marcus, 28 Dec), on a log of its own */
     const own = state, I = 'Incline Bench Press', on = (date, ...sets) => ({ date, cardio: 0, exercises: [{ name: I, sets }] });

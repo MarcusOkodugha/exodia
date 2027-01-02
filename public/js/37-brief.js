@@ -72,7 +72,7 @@ const briefNews = (mine) => {
   const prs = session.exercises.filter(({ name }) => musclesFor(name)?.[1]?.length).map(({ name, sets }) => ({ name, date, ...(bestPr(name, date, validSets({ sets })) || {}) })).filter(({ set }) => set).sort((one, two) => (two.kind === 'max') - (one.kind === 'max') || Number(two.set.kg) - Number(one.set.kg));
   return { date, key: key + mine.time, kind: briefKind(session), names, handles, prs, ups: briefUps(session, prs) };
 };
-const briefKind = (session) => { const kind = dayKind(session), day = / day$/i.test(kind); return !kind ? 'trained' : session.label ? `did ${kind}` : `hit ${(day ? kind.slice(0, -4) : kind).toLowerCase().replace(' + ', ' and ')}`; };
+const briefKind = (session) => { const kind = dayKind(session), day = / day$/i.test(kind); return !kind ? 'trained' : session.label ? `did ${kind}` : `hit ${(day ? kind.slice(0, -4) : kind).toLowerCase().replace(/ \+ (?=.* \+ )/g, ', ').replace(' + ', ' and ')}`; };
 /* the muscles that day took to a higher level, with the lift that did it; the levels are the timeline's */
 const briefUps = (session, prs) => {
   const days = growDays(), before = days[days.indexOf(session.date) - 1];
