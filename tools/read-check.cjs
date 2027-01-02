@@ -119,7 +119,7 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     await page.click('.dock [data-time="open"]'); await wait(900);
     /* the figure over the open calendar is small there alone: closed in any way it is its own size again on Home (Marcus, 28 Dec: "that broke the head") */
     if (desk) {
-      const own = () => see(() => [...document.querySelectorAll('.body3dCanvas')].map((one) => { const { scale, opacity } = getComputedStyle(one); return `${one.closest('.body3dOver') ? 'over' : 'page'} ${scale} ${one.closest('.brainCard') ? '' : opacity}`.trim(); }).filter((said) => !/^(page|over) none/.test(said)));
+      const own = () => see(() => [...document.querySelectorAll('.body3dCanvas')].map((one) => { const { scale, opacity } = getComputedStyle(one); return `${one.closest('.body3dOver') ? 'over' : 'page'} ${scale} ${one.closest('.brainCard') ? '' : opacity}`.trim(); }).filter((said) => !/^(page|over) (none|1 1$)/.test(said)));
       await see(() => { brainClose(); }); await page.waitForFunction('!view.brain && !veilBusy', null, { timeout: 20000 }); await see(() => { location.hash = '#/'; }); await wait(1200);
       for (const way of ['the icon', 'the cross', 'another page', 'a lower window']) {
         await page.click('.dock [data-time="open"]'); await wait(1600); await see(() => { if (!timeWide()) timeWider(); }); await wait(900);
