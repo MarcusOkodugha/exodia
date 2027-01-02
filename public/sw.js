@@ -8,7 +8,7 @@ const SHELL = ['/', '/theme.css', '/styles.css', '/brain.css', '/notes.css', '/e
 // each file must hold, so a file this phone already has is taken from the phone and only what changed is downloaded. Every
 // piece is checked before it goes in, and kept if the app closes halfway: the next opening carries on from there. '/' goes in
 // last: a set that has it is whole. Anything that doesn't match stops the install, and the version you have stays as it is.
-const setNumber = (name) => Number((/^exodia-v1186(\d+)$/.exec(name) || [])[1]) || 0;
+const setNumber = (name) => Number((/^exodia-v(\d+)$/.exec(name) || [])[1]) || 0;
 const setsBefore = async () => (await caches.keys()).filter((name) => setNumber(name) && name !== CACHE).sort((a, b) => setNumber(b) - setNumber(a));
 const printOf = async (response) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await response.arrayBuffer()))].slice(0, 12).map((byte) => byte.toString(16).padStart(2, '0')).join('');
 /* a file of this very version from the server. From /fast it is handed over without that address, or a style would look for its fonts there. */
