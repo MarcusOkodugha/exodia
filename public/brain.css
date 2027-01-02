@@ -650,7 +650,7 @@ html.wrapFistGone .exodiaShow { opacity: 0 !important; } /* it flies to the days
   html.wrapped.timeBody .timeline:not(.wrapTime, .onEarth) { transition: opacity 0.28s ease, visibility 0s; }
   html.wrapped.timeBody:not(.wrapCalendar) .timeline:not(.wrapTime, .onEarth) { opacity: 0; visibility: hidden; transition: opacity 0.28s ease, visibility 0s 0.28s; }
   html.wrapped.timeBody.wrapCalendar .timeline:not(.wrapTime, .onEarth) > .timeIn { animation: daysRise 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  html.wrapped.timeBody:not(.wrapCalendar) .briefOver.wrapped .briefBar::before { top: -20px; background: linear-gradient(to top, var(--bg) calc(100% - 20px), color-mix(in srgb, var(--bg) 0%, transparent)); }
+  html.wrapped.timeBody:not(.wrapCalendar) .briefOver.wrapped .briefBar::before { top: -20px; bottom: -50vh; opacity: 1; /* down to the very foot, also where the box stands higher over the bottom bar: Home looked out under it (Marcus, 2 Jan) */ background: linear-gradient(to top, var(--bg) calc(100% - 20px), color-mix(in srgb, var(--bg) 0%, transparent)); }
 }
 /* what counts stands beside your head and over your shoulders, never on them: you are bigger now */
 @media (max-width: 1023px) {
