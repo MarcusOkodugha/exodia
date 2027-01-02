@@ -342,7 +342,7 @@ const brainLeave = () => {
   if (!brief) view.wrapOpen = false;
   mindGrowEnd(); doneHere.clear(); orderHere.clear();
   if (view.musclePick) pickMuscle(null);
-  decideOff(); view.brain = null; brainLive = null;
+  decideOff(); noteLetGo(); view.brain = null; brainLive = null;
   const top = pageStood, under = underBack();
   beadsNow(); brainShow();
   view.body3dOpen = false; body3d.brainShut?.(); /* the cross is the way out, always to the page (Marcus, 22 Dec) */
@@ -702,7 +702,14 @@ const takeList = (text) => {
 };
 // In the brain, what you write or say in the box is a note. Everywhere else the box works as always. Sets the phone
 // reads by itself and commands are never kept as notes: they leave the brain and go the box's normal way.
-const forTheLog = (text) => /^\s*\//.test(text) || !(notesOn() && saysTodo(text)) && (Boolean(parseLocally(text)?.exercises.length) || movedOnly(text));
+const forTheLog = (text) => /^\s*\//.test(text) || !(notesOn() && saysTodo(text)) && (Boolean(parseLocally(text)?.exercises.length) || movedOnly(text) || setsInMind(text));
+// Sets said in your own words while Mind is open ("bench 100 for 5 felt easy", "last set was 80 for 6", "100x5"): the log, as the pill says.
+// Something to do, a plan or a day to come stays a note, and so does what you placed or locked by hand.
+const setsInMind = (text) => {
+  if (!notesOn() || /\n/.test(text) || view.noteForce === 'note' || view.notePick || view.noteAdd || view.noteLock || view.noteFiles?.length || deciding() || TODO_START.test(text.trim()) || DUE.test(text) || /\b(?:want|goal|plan|try|could|would|should|will|next|if|idea|mål|vill|ska)\b/i.test(text)) return false;
+  const typed = spokenAsTyped(text);
+  return setsMaybe(typed) && !LOCK_SAID.test(text) && ((gymLift(text) && (readsAsTraining(text) || readsAsTraining(typed))) || /\b(?:sets?|reps?)\b/i.test(text) || /^(?:[\d\s.,x×*@+]|kgs?|kilos?|for)+$/i.test(typed));
+};
 // "Bike 10", "I ran 5 km today", "Padel 1 hour": a movement and how much, nothing else, is training too (Marcus, 28 Dec: "This was
 // supposed to go on my tranig today"; the pill said Training and Mind kept a note). Anything more in it ("Walk 2 dogs", "Run 5 km
 // with Sam", "Bike 10 km tomorrow") stays a note, and so does what you placed or locked by hand.

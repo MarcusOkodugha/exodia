@@ -185,7 +185,8 @@ const send = async () => {
   }
   // Not training: a note, or finding one (17b-notes). Nothing about it goes to the log, Admin or friends.
   if (notesOn() && !voice && sendNotes()) return;
-  view.noteForce = null;
+  const mind = notesOn() && plainlyNote(text); /* you chose Mind, and there is no internet to write it down yet */
+  view.noteForce = null; view.noteYes = false;
   // /feedback from any box, for anyone: the rest goes to Marcus as feedback.
   if (/^\/feedback(\s|$)/i.test(text)) {
     const rest = text.replace(/^\/feedback\s*/i, '');
@@ -351,7 +352,7 @@ const send = async () => {
     view.draft = '';
     view.status = '';
     if (!desktopQuery.matches) document.activeElement?.blur();
-    await queueLater({ prompt: text, said: text || live || 'Voice note', date: guessDate(text || live, date), known: Boolean(guessDate(text || live, null) || view.dayPicked || view.editContext || view.editDay), live, voice });
+    await queueLater({ prompt: text, said: text || live || 'Voice note', date: guessDate(text || live, date), known: Boolean(guessDate(text || live, null) || view.dayPicked || view.editContext || view.editDay), live, voice, mind });
     render();
     closeTray();
     return;

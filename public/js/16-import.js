@@ -995,11 +995,11 @@ const dropHeld = (id) => {
   writeLocal();
 };
 const ownHeld = (job) => job.page === PAGE_ID;
-const queueLater = async ({ prompt, said, date, known = true, live = '', voice = null, heard = '', context = noteContext() }) => {
+const queueLater = async ({ prompt, said, date, known = true, live = '', voice = null, heard = '', context = noteContext(), mind = false }) => {
   const id = `later-${Date.now()}`;
   if (voice?.size) await keepVoice(id, voice);
   const at = Date.now();
-  state.later = [...laterJobs(), { id, prompt, said, date, known, live, heard, context, voice: Boolean(voice?.size), at, tries: 0, next: at + LATER_WAIT[0] * 1000 }];
+  state.later = [...laterJobs(), { id, prompt, said, date, known, live, heard, context, ...(mind ? { mind } : {}), voice: Boolean(voice?.size), at, tries: 0, next: at + LATER_WAIT[0] * 1000 }];
   addLog(said, ['Exodia is on it in the background. It lands by itself, keep going.'], { laterId: id, manual: true });
   save();
   render();
@@ -1029,7 +1029,7 @@ const runLaterHere = async (force = false) => {
         if (notesOn() && audio && !view.sandbox) {
           const words = await heardWords(await loadVoice(job.id));
           if (!words) throw Object.assign(new Error('Could not hear that.'), { later: job.tries < 3 });
-          if (keepSpoken([job.prompt, words].filter(Boolean).join(' '))) {
+          if (keepSpoken([job.prompt, words].filter(Boolean).join(' '), job.mind)) {
             state.later = laterJobs().filter((item) => item.id !== job.id);
             state.log = (state.log || []).filter((entry) => entry.laterId !== job.id);
             dropVoice(job.id); save(); render();
