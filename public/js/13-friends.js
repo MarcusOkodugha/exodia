@@ -82,6 +82,7 @@ const loadSocial = () => {
         if (view.route === 'together') markPlansSeen();
         prepareBodies();
         syncTogether();
+        autoTogether(data.withNow);
       }
       render();
     })
@@ -93,6 +94,9 @@ const loadSocial = () => {
 };
 const friendsList = () => view.social?.friends || [];
 const friendByHandle = (handle) => friendsList().find((friend) => friend.handle === handle) || null;
+/* someone in your workout who isn't your friend: that day's sets and nothing else of theirs (Marcus's yes, 2 Jan), in the shape of a friend */
+const guestsOn = (date) => { const all = [...(view.social?.plans || []).filter((plan) => plan.date === date).flatMap((plan) => plan.members), ...((view.social?.past || []).find((day) => day.date === date)?.guests || [])]; return all.filter((one, at) => one.day && !friendByHandle(one.handle) && all.findIndex((other) => other.handle === one.handle && other.day) === at).map(({ handle, name, day }) => ({ handle, name, guest: true, shares: { workouts: true }, sessions: [day] })); };
+const withByHandle = (handle, date) => friendByHandle(handle) || guestsOn(date).find((one) => one.handle === handle) || null;
 const myName = () => state.name || view.social?.me?.name || 'You';
 
 // Seeing a friend through the same code as yourself: their sessions are swapped in for a moment.
@@ -300,8 +304,9 @@ const syncTogether = () => {
   if (plan) {
     view.together.people = new Set(plan.members.filter((member) => !member.me && friendByHandle(member.handle)).map((member) => member.handle));
     if (!view.together.conflict) view.together.kind = plan.kind;
-  } else if (view.together.saved) {
-    view.together.people = new Set();
+    if (plan.members.some((member) => member.auto)) view.together.saved = plan.date; /* who came in by themselves goes again when the other one takes them off */
+  } else if (view.together.saved === true || view.together.saved === view.together.date) {
+    view.together.people = new Set(); view.together.added = null;
     view.together.saved = false;
   }
 };
@@ -316,9 +321,11 @@ const facesOf = (names) => names.map((name) => avatar(name)).join('');
 // (Marcus, 28 Dec: "you can add him later so he can also get the lifts"). `was` says the server knows how.
 const visitedDay = () => (view.route === 'together' && view.visitOpen && view.visitOpen < todayIso() ? view.visitOpen : null);
 const wasThere = (iso) => { const day = (view.social?.past || []).find((one) => one.date === iso); return new Set((day?.names || []).map((name, index) => day.handles?.[index] || friendsList().find((friend) => friend.name === name)?.handle).filter(Boolean)); };
+/* what you did that day, as the kind of day a plan can be */
+const didKind = (iso) => PLAN_KINDS.find((one) => dayKind(sessionFor(iso) || { exercises: [] }).startsWith(one));
 const wasSet = (iso, handle, on) => {
   const together = view.together, past = view.social.past || [], day = past.find((one) => one.date === iso) || { date: iso, names: [] };
-  const handles = [...wasThere(iso)].filter((one) => one !== handle).concat(on ? handle : []), kind = PLAN_KINDS.find((one) => dayKind(sessionFor(iso) || { exercises: [] }).startsWith(one));
+  const handles = [...wasThere(iso)].filter((one) => one !== handle).concat(on ? handle : []), kind = didKind(iso);
   view.social = { ...view.social, past: [...past.filter((one) => one !== day), ...(handles.length ? [{ date: iso, names: handles.map((one) => friendByHandle(one)?.name || '').filter(Boolean), handles }] : [])] };
   openWith.delete(iso); /* your own change shows on the open day at once */
   together.added = on ? { handle, name: friendByHandle(handle)?.name || '', date: iso, at: Date.now(), past: true } : null;
@@ -342,12 +349,34 @@ const startTogether = (handle) => {
 };
 // Every change goes out in order, one at a time; the answer is the plan as the server has it.
 let togetherQueue = Promise.resolve(), plansSent = 0;
+/* You have trained already today: who you add now was there (Marcus, 2 Jan: "when i add someone after they can see the sets so far and each
+   other and it counts"). `there` tells the server so: no draft, no Send invite, in at once for everyone. */
+const startedToday = (date) => date === todayIso() && Boolean(sessionFor(date)?.exercises.some((exercise) => exercise.sets.some((set) => !isBlank(set))) || Number(sessionFor(date)?.cardio) > 0);
+// Who really trained with you today is added by itself (Marcus, 2 Jan: "auto add the ones who have actually trained together"). The server says
+// who (trainedNow in worker.js); nobody is told, and a tap on their face takes them off for good that day.
+const autoAsked = new Set();
+const autoTogether = (handles) => {
+  const date = todayIso(), fresh = (handles || []).filter((handle) => !autoAsked.has(`${date}:${handle}`) && friendByHandle(handle));
+  if (!fresh.length || view.together?.pending) return;
+  for (const handle of fresh) {
+    autoAsked.add(`${date}:${handle}`);
+    togetherQueue = togetherQueue.then(() => { plansSent += 1; return socialPost('/api/together', { action: 'add', there: true, auto: true, handle, date, kind: togetherPlan(date)?.kind || didKind(date) || 'Full body' }); })
+      .then(({ ok, data }) => { if (!ok || !data?.plans) return; keepSocial({ ...view.social, plans: data.plans }); syncTogether(); render(); })
+      .catch(() => { autoAsked.delete(`${date}:${handle}`); });
+  }
+};
+/* said once, the first time you see them there, in the same words and with the same Undo as someone you tapped */
+const autoSaid = () => {
+  const together = view.together, plan = togetherPlan(), key = (one) => `${plan.date}:${one.handle}`, said = kept('exodia.autoSaid').split('|');
+  const one = !together.added && !visitedDay() && plan?.members.find((member) => member.auto && !member.me && friendByHandle(member.handle) && !said.includes(key(member)));
+  if (one) { keep('exodia.autoSaid', [...said.filter(Boolean), key(one)].slice(-20).join('|')); justAdded(one.handle); }
+};
 const togetherSend = (body) => {
   const together = view.together;
   /* the day it was tapped on: picking another day while it waits in the queue must not send it there */
-  const date = together.date, kind = together.kind || together.fit || 'Pull';
+  const date = together.date, late = body.action === 'add' && startedToday(date), kind = together.kind || (late && didKind(date)) || together.fit || 'Pull';
   together.pending += 1; plansSent += 1;
-  togetherQueue = togetherQueue.then(() => socialPost('/api/together', { date, kind, ...(typeof body === 'function' ? body() : body) })
+  togetherQueue = togetherQueue.then(() => socialPost('/api/together', { date, kind, ...(late ? { there: true } : {}), ...(typeof body === 'function' ? body() : body) })
     .then(({ ok, status, data }) => {
       const added = together.added;
       if (added && body.action === 'add' && added.handle === body.handle && added.date === date) {
@@ -385,6 +414,7 @@ const togetherSend = (body) => {
 const ADD_UNDO = 8000;
 const justAdded = (handle) => { view.together.added = { handle, name: friendByHandle(handle)?.name || '', date: view.together.date, at: Date.now() }; setTimeout(render, ADD_UNDO + 50); };
 const addedStatus = () => {
+  if (view.together) autoSaid();
   const added = view.together?.added;
   if (!added || added.date !== (visitedDay() || view.together.date)) return '';
   const undo = !added.folded && Date.now() - added.at < ADD_UNDO;
@@ -1689,9 +1719,11 @@ const renderTogether = () => {
   const friends = friendsList();
   const short = (iso) => parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const coming = (handle) => (there || together.people).has(handle);
+  /* in it too, added by someone else and not your friend: you see who you train with (Marcus, 2 Jan: "the new person can see the other ones") */
+  const others = visited ? ((view.social.past || []).find((day) => day.date === visited)?.names || []).filter((name) => !friends.some((friend) => friend.name === name)) : (plan?.members || []).filter((member) => !member.me && member.name && !friendByHandle(member.handle)).map((member) => member.name);
   const row = `<div class="tgWho" role="group" aria-label="${visited ? 'Who was there' : "Who's coming"}">
     <span class="tgP on me${plan && !isDraft(plan) && !isMine(plan) && plan.members.find((member) => member.me)?.going !== 'yes' ? ' waiting' : ''}">${avatar(myName(), view.blue)}<span class="tgName">${esc(myName())}</span></span>
-    ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" ${visited && !view.social?.was ? 'disabled' : `data-action="${visited ? 'together-was' : 'together-person'}"`} data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend)).replace('class="fav" style="', view.together?.shine === friend.handle ? `class="fav shine" style="--shineSince:-${Math.min(5000, Date.now() - view.together.shineAt)}ms;` : 'class="fav" style="')}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}
+    ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" ${visited && !view.social?.was ? 'disabled' : `data-action="${visited ? 'together-was' : 'together-person'}"`} data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend)).replace('class="fav" style="', view.together?.shine === friend.handle ? `class="fav shine" style="--shineSince:-${Math.min(5000, Date.now() - view.together.shineAt)}ms;` : 'class="fav" style="')}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}${others.map((name) => `<span class="tgP on other">${avatar(name)}<span class="tgName">${esc(name)}</span></span>`).join('')}
     <a class="tgP add" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="tgName">Add</span></a></div>`;
   // The figures turn to fit what you train: Pull shows the back, Push, Legs and Move the front, Full body both.
   const sides = picked === 'Pull' ? ['back'] : picked === 'Full body' ? ['front', 'back'] : ['front'];
@@ -1814,11 +1846,11 @@ const laterSets = (day, date) => (day?.exercises || []).map((exercise) => {
 // then one row per lift or cardio, every name the same size, its sets under it, lines between rows like a day's sets,
 // and a round + to copy that one; what you already have shows a tick instead.
 const loggedTogether = (date, plan, there = view.together?.people) => {
-  const handles = [...new Set([...(plan?.members || []).filter((member) => !member.me && member.handle).map((member) => member.handle), ...(there || [])])];
+  const handles = [...new Set([...(plan?.members || []).filter((member) => !member.me && member.handle).map((member) => member.handle), ...(there || []), ...guestsOn(date).map((one) => one.handle)])];
   const sets = (exercise) => condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) })), exercise.name);
   const undoFor = (handle, name) => view.copyUndo && view.copyUndo.handle === handle && view.copyUndo.names.includes(name) && Date.now() - view.copyUndo.at < 60000;
   const row = (name, detail, add, undo) => `<div class="tgLiftRow"><span class="tgLiftText"><span class="tgLiftName">${esc(name)}</span><span class="tgLiftSets num">${esc(detail)}</span></span>${add || (undo ? '<button class="tgUndo" data-action="undo-change">Undo</button>' : `<span class="tgHave" aria-label="You have it">${ICONS.check}</span>`)}</div>`;
-  const rows = handles.map((handle) => friendByHandle(handle)).filter(Boolean).map((friend) => [friend, friendDay(friend, date)]).filter(([, day]) => day).map(([friend, day]) => {
+  const rows = handles.map((handle) => withByHandle(handle, date)).filter(Boolean).map((friend) => [friend, friendDay(friend, date)]).filter(([, day]) => day).map(([friend, day]) => {
     const later = new Map(laterSets(day, date).map((exercise) => [exercise.name, exercise.sets.length])); /* you have the lift, they did more sets: the + stays and adds only those */
     const can = new Set([...copyable(day, date).map((exercise) => exercise.name), ...later.keys()]);
     const canCardio = new Set(copyableCardio(day, date).map((part) => part.name));
@@ -1826,7 +1858,7 @@ const loggedTogether = (date, plan, there = view.together?.people) => {
     const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, lastSets(later, exercise.name)) : ''));
     const cardio = Number(day.cardio) > 0 ? cardioParts(day).map((part) => row(part.name, `${part.minutes} min${part.meters ? ` · ${part.meters >= 1000 ? `${Math.round(part.meters / 100) / 10} km` : `${part.meters} m`}` : ''}`, canCardio.has(part.name) ? plus(`data-cardio="${esc(part.name)}"`, part.name) : '', undoFor(friend.handle, part.name))) : [];
     const left = can.size + canCardio.size;
-    return `<div class="tgLoggedCard"><div class="tgLoggedTop">${avatar(friend.name, friendHasExodia(friend))}<span class="tgLoggedName">${esc(friend.name)}</span>${left ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-date="${date}">Copy all</button>` : `<span class="goingPill" aria-pressed="true">${ICONS.check}Copied</span>`}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;
+    return `<div class="tgLoggedCard"><div class="tgLoggedTop">${avatar(friend.name, !friend.guest && friendHasExodia(friend))}<span class="tgLoggedName">${esc(friend.name)}</span>${left ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-date="${date}">Copy all</button>` : `<span class="goingPill" aria-pressed="true">${ICONS.check}Copied</span>`}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;
   });
   return rows.length ? `<p class="section tgLoggedHead">Logged ${date === todayIso() ? 'today' : dayLabel(date).toLowerCase()}</p><div class="tgLogged">${rows.join('')}</div>` : '';
 };
