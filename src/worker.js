@@ -2349,14 +2349,23 @@ const planMuscles = (plan) => {
   return Array.isArray(value) ? { all: value, skip: {} } : { all: Array.isArray(value?.all) ? value.all : [], skip: value?.skip && typeof value.skip === 'object' ? value.skip : {} };
 };
 const muscleList = (list) => (Array.isArray(list) ? [...new Set(list.filter((muscle) => typeof muscle === 'string' && /^[a-zA-Z]{2,24}$/.test(muscle)))].slice(0, 20) : []);
+// The sets of someone in your workout who isn't your friend: that day's and nothing else of theirs (Marcus's yes, 2 Jan: "Yes, that day's sets only").
+// Only between people who were there (said Going, or logged that day), and only when they share their workouts.
+const daySets = async (env, plan, key, members) => {
+  const rsvp = planRsvp(plan), strangers = members.filter((one) => one !== key); if (plan.sent === 0 || strangers.length < 2 || rsvp[key] === 'no') return new Map();
+  const friends = await friendKeys(env, key), asked = strangers.filter((one) => !friends.has(one) && rsvp[one] !== 'no'); if (!asked.length) return new Map();
+  if (rsvp[key] !== 'yes' && !(await env.DB.prepare('SELECT 1 FROM sessions WHERE profile = ? AND date = ? AND data IS NOT NULL').bind(key, plan.date).first())) return new Map();
+  const { results } = await env.DB.prepare('SELECT d.profile, d.data FROM sessions d JOIN sharing s ON s.profile = d.profile WHERE d.date = ?1 AND d.data IS NOT NULL AND s.workouts = 1 AND d.profile IN (SELECT value FROM json_each(?2))').bind(plan.date, JSON.stringify(asked)).all();
+  return new Map(results.map((row) => { try { return [row.profile, shareSession(plan.date, JSON.parse(row.data))]; } catch { return [row.profile, null]; } }).filter(([, day]) => day));
+};
 const planOut = async (env, plan, key) => {
   const members = JSON.parse(plan.members || '[]');
   const { all, skip } = planMuscles(plan);
   const rsvp = planRsvp(plan);
-  const people = [];
+  const people = [], days = await daySets(env, plan, key, members);
   for (const member of members) {
     const row = await env.DB.prepare('SELECT s.handle, p.meta FROM profiles p LEFT JOIN sharing s ON s.profile = p.id WHERE p.id = ?').bind(member).first();
-    if (row) people.push({ handle: row.handle || '', name: metaName(row.meta), ...(member === key ? { me: true } : {}), ...(member === plan.owner ? { owner: true } : {}), ...(rsvp[member] ? { going: rsvp[member] } : {}), ...(skip[member]?.length ? { skip: skip[member] } : {}) });
+    if (row) people.push({ handle: row.handle || '', name: metaName(row.meta), ...(member === key ? { me: true } : {}), ...(member === plan.owner ? { owner: true } : {}), ...(rsvp[member] ? { going: rsvp[member] } : {}), ...(member !== key && rsvp.auto?.includes(member) && rsvp.auto.includes(key) ? { auto: true } : {}), ...(skip[member]?.length ? { skip: skip[member] } : {}), ...(days.has(member) ? { day: days.get(member) } : {}) });
   }
   const by = await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(plan.by).first();
   const noteBy = plan.note && plan.note_by ? (plan.note_by === key ? 'me' : metaName((await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(plan.note_by).first())?.meta)) : '';
@@ -2598,7 +2607,7 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
   // the most but showed last, ordered by when you became friends). The time itself never leaves the server.
   friends.sort((one, two) => (active.get(two) || 0) - (active.get(one) || 0));
   const fresh = await env.DB.prepare('SELECT * FROM sharing WHERE profile = ?').bind(key).first();
-  return json({ me: { handle: fresh.handle, name: myName, shares: Object.fromEntries(SHARE_KEYS.map((name) => [name, Boolean(fresh[name])])), place: metaArea((await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(key).first())?.meta) }, friends, requests, asked, plans: await plansFor(env, key, today), past: await pastWith(env, key, today), was: true, notices: await noticesFor(env, key) });
+  return json({ me: { handle: fresh.handle, name: myName, shares: Object.fromEntries(SHARE_KEYS.map((name) => [name, Boolean(fresh[name])])), place: metaArea((await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(key).first())?.meta) }, friends, requests, asked, plans: await plansFor(env, key, today), past: await pastWith(env, key, today), was: true, withNow: await trainedNow(env, key, today, known), notices: await noticesFor(env, key) });
 };
 // The Notifications page's Recent list: what friends did that concerns you, last two weeks, newest first.
 const noticesFor = async (env, key) => {
@@ -2614,18 +2623,25 @@ const plansFor = async (env, key, today) => {
 // day and share their workouts. A plan never sent only counts for its maker, and only with the friend's log to show for it.
 // The app shows it on days you logged yourself.
 const pastWith = async (env, key, today) => {
-  const { results } = await env.DB.prepare(`SELECT p.date, p.sent, p.rsvp, m.value AS member, f.meta, s.handle, s.workouts AS shares, d.date AS logged
+  const { results } = await env.DB.prepare(`SELECT p.date, p.sent, p.rsvp, p.members, m.value AS member, f.meta, s.handle, s.workouts AS shares, d.date AS logged
     FROM (SELECT * FROM plans WHERE date < ?1 AND EXISTS (SELECT 1 FROM json_each(plans.members) WHERE value = ?2) AND (sent = 1 OR owner = ?2)) p, json_each(p.members) m
     JOIN profiles f ON f.id = m.value LEFT JOIN sharing s ON s.profile = m.value LEFT JOIN sessions d ON d.profile = m.value AND d.date = p.date AND d.data IS NOT NULL
     WHERE m.value != ?2 ORDER BY p.date DESC, m.key`).bind(today, key).all().catch(() => ({ results: [] }));
-  const days = new Map();
+  const days = new Map(), recent = new Map();
   for (const row of results) {
     const rsvp = planRsvp(row), theirs = rsvp[row.member], logged = Boolean(row.logged && row.shares);
     if (rsvp[key] === 'no' || theirs === 'no' || !(logged || (row.sent !== 0 && theirs === 'yes'))) continue;
     const name = metaName(row.meta), there = days.get(row.date) || days.set(row.date, new Map()).get(row.date);
     if (name && ![...there.keys()].includes(name)) there.set(name, row.handle || '');
+    if (name && row.date >= dayPlus(today, -21)) recent.set(`${row.date} ${row.members}`, row); /* as far back as a friend's days go */
   }
-  return [...days].filter(([, there]) => there.size).map(([date, there]) => ({ date, names: [...there.keys()], handles: [...there.values()] }));
+  /* that day's sets of who was there and isn't your friend, by the handle the day has them under */
+  const guests = new Map();
+  for (const row of recent.values()) {
+    const members = JSON.parse(row.members), sets = members.length > 2 ? await daySets(env, row, key, members) : new Map();
+    for (const [member, day] of sets) { const share = await env.DB.prepare('SELECT s.handle, p.meta FROM sharing s JOIN profiles p ON p.id = s.profile WHERE s.profile = ?').bind(member).first(); if (share) guests.set(row.date, [...(guests.get(row.date) || []), { handle: share.handle, name: metaName(share.meta), day }]); }
+  }
+  return [...days].filter(([, there]) => there.size).map(([date, there]) => ({ date, names: [...there.keys()], handles: [...there.values()], ...(guests.has(date) ? { guests: guests.get(date) } : {}) }));
 };
 // Who a friend trained with in their year, how many days each, for their Wrap (Marcus's yes, 29 Dec 12:48: "if they share Workouts"): only
 // you and people who are your friends too, by the rule of pastWith above, on days the friend logged. Read once an hour at most.
@@ -2656,6 +2672,29 @@ const yearWith = async (env, other, year, known) => {
 // A new plan is a draft until its maker taps Send invite: until then nobody is told anything, however much it changes.
 // After that, changes are quiet too: the plan is marked edited and the app offers Notify again. Only a friend newly
 // added gets their invite, and someone taken off is told.
+// Who is training with you right now without a plan saying so (Marcus, 2 Jan: "auto add the ones who have actually trained together"). Only what
+// both already show each other counts, friends who both share their workouts: two lifts or more the same today, last logged within 45 minutes of
+// each other. Nobody you took off today, or who took you off. In a plan that stands, only when everyone in it trained with you and you are
+// all friends, so nobody is shown to someone who can't see them.
+const TOGETHER_MS = 45 * 60000;
+const liftsIn = (data) => { try { return new Set((JSON.parse(data).exercises || []).filter(({ sets }) => (sets || []).some((set) => Number(set?.reps) > 0 || Number(set?.sec) > 0)).map(({ name }) => String(name || '').trim().toLowerCase()).filter(Boolean)); } catch { return new Set(); } };
+const trainedNow = async (env, key, today, known) => {
+  const mine = await env.DB.prepare('SELECT d.data, d.updated FROM sessions d JOIN sharing s ON s.profile = d.profile WHERE d.profile = ? AND d.date = ? AND d.data IS NOT NULL AND s.workouts = 1').bind(key, today).first();
+  const lifts = liftsIn(mine?.data); if (lifts.size < 2) return [];
+  const { results } = await env.DB.prepare(`SELECT d.profile, d.data FROM sessions d JOIN sharing s ON s.profile = d.profile
+    WHERE d.date = ?1 AND d.data IS NOT NULL AND s.workouts = 1 AND abs(d.updated - ?2) <= ?3 AND d.profile IN (SELECT value FROM json_each(?4))`).bind(today, mine.updated, TOGETHER_MS, JSON.stringify([...known.keys()].filter((one) => one !== key))).all();
+  const same = new Set(results.filter((row) => [...liftsIn(row.data)].filter((name) => lifts.has(name)).length >= 2).map((row) => row.profile));
+  const plan = await myPlan(env, today, key), inMine = plan ? JSON.parse(plan.members).filter((one) => one !== key) : [], found = [];
+  for (const one of same) {
+    if (plan && plan.sent !== 0 && inMine.includes(one)) continue;
+    if (await env.DB.prepare("SELECT 1 FROM events WHERE profile IN (?1, ?2) AND at > ?3 AND kind = 'nottogether' AND detail IN (?4, ?5) LIMIT 1").bind(key, one, Date.now() - 2 * 86400000, `${today} ${key} ${one}`, `${today} ${one} ${key}`).first()) continue;
+    const theirs = await myPlan(env, today, one, key), inTheirs = theirs && theirs.id !== plan?.id ? JSON.parse(theirs.members).filter((other) => other !== one && other !== key) : [];
+    if (plan && theirs && theirs.id !== plan.id && plan.sent !== 0) continue; /* two workouts that both stand are never made one by themselves */
+    const group = [...new Set([...inMine, ...inTheirs])].filter((other) => other !== one), friends = group.length ? await friendKeys(env, one) : null;
+    if (group.every((other) => same.has(other) && friends.has(other))) found.push(known.get(one));
+  }
+  return found;
+};
 const UNDO_WAIT = 10000; // a little longer than the app shows Undo (ADD_UNDO in 13-friends.js)
 const togetherAction = async (env, body, { key, other, today, myName, tell }) => {
   const action = body.action || 'list';
@@ -2682,6 +2721,26 @@ const togetherAction = async (env, body, { key, other, today, myName, tell }) =>
   if (action === 'add') {
     const target = await other(body.handle);
     if (!target || !friends.has(target.profile)) return json({ error: 'Only friends can be added.' }, 403);
+    // `there`: the workout has begun, so who is added now was there (Marcus, 2 Jan: "when i add someone after they can see the sets so far and each
+    // other and it counts that they trained together"): the plan stands for everyone at once and both are in it. `auto`: Exodia saw it by
+    // itself (trainedNow), so nobody is told anything, and it is looked at once more here.
+    const there = body.there === true && date === today, auto = there && body.auto === true;
+    if (auto && !(await trainedNow(env, key, today, new Map([...friends].map((one) => [one, one])))).includes(target.profile)) return answer();
+    const added = async (extra = {}) => {
+      if (!there) return answer(200, extra);
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const now1 = await myPlan(env, date, key);
+        if (!now1 || !membersOf(now1).includes(target.profile)) return answer(200, extra);
+        const was = planRsvp(now1), rsvp = { ...was, [key]: 'yes', [target.profile]: 'yes', ...(auto ? { auto: [...new Set([...(was.auto || []), key, target.profile])] } : was.auto ? { auto: was.auto.filter((one) => one !== target.profile) } : {}) };
+        const done = await env.DB.prepare('UPDATE plans SET rsvp = ?, sent = 1, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify(rsvp), now, now1.id, now1.version).run();
+        if (!(done.meta?.changes > 0)) continue;
+        /* a draft that stands now: the others you had picked hear of it too, as with Send invite */
+        const still = async () => membersOf(await env.DB.prepare('SELECT members FROM plans WHERE id = ?').bind(now1.id).first()).includes(target.profile);
+        if (!auto && now1.sent === 0) { tell([target.profile], { title: `${myName} added you to ${now1.kind.toLowerCase()} day`, body: invite(now1), url }, still); tell(membersOf(now1).filter((one) => one !== target.profile), { title: `${myName} invited you to ${now1.kind.toLowerCase()} day`, body: invite(now1), url }, still); }
+        return answer(200, extra);
+      }
+      return answer(409, { busy: true });
+    };
     // They already have a plan that day with others: you join it (one plan per group and day).
     const theirs = await myPlan(env, date, target.profile, key);
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -2693,29 +2752,29 @@ const togetherAction = async (env, body, { key, other, today, myName, tell }) =>
         if (await env.DB.prepare('UPDATE plans SET members = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify(members), now, theirs.id, theirs.version).run().then((result) => result.meta?.changes > 0)) {
           if (draft) await env.DB.prepare('DELETE FROM plans WHERE id = ?').bind(plan.id).run();
           await changed(theirs);
-          return answer(200, { joined: true, folded: Boolean(draft) });
+          return added({ joined: true, folded: Boolean(draft) });
         }
         continue;
       }
       if (!plan) {
         await env.DB.prepare("INSERT INTO plans (id, date, kind, owner, by, members, version, updated, sent, rsvp) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 0, '{}')").bind(hexId(8), date, kind || 'Pull', key, key, JSON.stringify([key, target.profile]), now).run();
-        return answer();
+        return added();
       }
       const members = JSON.parse(plan.members);
-      if (members.includes(target.profile)) return answer();
+      if (members.includes(target.profile)) return added();
       // Their own plan that day folds into yours.
       if (theirs && theirs.id !== plan.id) {
         const merged = [...new Set([...members, ...JSON.parse(theirs.members)])];
         if (await env.DB.prepare('UPDATE plans SET members = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify(merged), now, plan.id, plan.version).run().then((result) => result.meta?.changes > 0)) {
           await env.DB.prepare('DELETE FROM plans WHERE id = ?').bind(theirs.id).run();
-          told(plan, membersOf(theirs), { title: `${myName} invited you to ${plan.kind.toLowerCase()} day`, body: invite(plan), url });
-          return answer(200, { folded: true });
+          if (!auto) told(plan, membersOf(theirs), { title: `${myName} invited you to ${plan.kind.toLowerCase()} day`, body: invite(plan), url });
+          return added({ folded: true });
         }
         continue;
       }
       if (await env.DB.prepare('UPDATE plans SET members = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify([...members, target.profile]), now, plan.id, plan.version).run().then((result) => result.meta?.changes > 0)) {
-        told(plan, [target.profile], { title: `${myName} invited you to ${plan.kind.toLowerCase()} day`, body: invite(plan), url }, async () => membersOf(await env.DB.prepare('SELECT members FROM plans WHERE id = ?').bind(plan.id).first()).includes(target.profile));
-        return answer();
+        if (!auto) told(plan, [target.profile], { title: `${myName} invited you to ${plan.kind.toLowerCase()} day`, body: invite(plan), url }, async () => membersOf(await env.DB.prepare('SELECT members FROM plans WHERE id = ?').bind(plan.id).first()).includes(target.profile));
+        return added();
       }
     }
     return answer(409, { busy: true });
@@ -2767,9 +2826,13 @@ const togetherAction = async (env, body, { key, other, today, myName, tell }) =>
         ? await env.DB.prepare('DELETE FROM plans WHERE id = ? AND version = ?').bind(plan.id, plan.version).run()
         : await env.DB.prepare('UPDATE plans SET members = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify(members), now, plan.id, plan.version).run();
       if (done.meta?.changes > 0) {
+        /* taken off a workout that has begun: Exodia never adds those two by itself again that day (trainedNow) */
+        if (date === today) for (const one of action === 'leave' ? members : [gone]) await env.DB.prepare('INSERT INTO events (at, profile, kind, detail) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM sessions WHERE profile = ?2 AND date = ?5 AND data IS NOT NULL)').bind(now, key, 'nottogether', `${today} ${key} ${one}`, today).run().catch(() => {});
         // Leaving tells the others; being taken off tells the one taken off.
         // Undo right after adding them: the invite never went out, so nothing changed and nobody is told.
         if (action === 'remove' && body.undo && now - plan.updated < UNDO_WAIT) return answer();
+        /* they came in by themselves and never heard of it: nobody hears that they are off again */
+        if (action === 'remove' && planRsvp(plan).auto?.includes(gone)) return answer();
         if (members.length >= 2) await changed(plan);
         if (action === 'remove') told(plan, [gone], { title: `${myName} took you off ${plan.kind.toLowerCase()} day`, body: planDay(date), url: '/#/together' });
         return answer();
