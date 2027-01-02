@@ -506,7 +506,7 @@ const SHORT_NAMES = { 'Bench Press': 'Bench', 'Pause Bench Press': 'P.bench', 'C
 
 const dayName = (session) => {
   const peaks = topSets(session).map(({ name, set }) => `${SHORT_NAMES[name] || name}${prKind(name, session.date, set) === 'max' ? ' PR' : ''} ${set.kg}×${set.reps}`);
-  const text = [...peaks, ...(session.cardio ? [`${cardioLabel(session)} ${session.cardio}m`] : [])].join(', ') || 'Session';
+  const text = [...peaks, ...(session.cardio ? [`${movementKind(session)} ${session.cardio}m`] : [])].join(', ') || 'Session';
   return session.label ? `${text} · ${session.label}` : text;
 };
 

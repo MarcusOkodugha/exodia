@@ -44,6 +44,13 @@
    ],
    "words": "Marcus, 2 Jan 2027: \"Fix all\", to runs losing their distance",
    "answers": 11
+  },
+  {
+   "rules": [
+    "kinds"
+   ],
+   "words": "how is this day called only cyking (2 Jan 2027)",
+   "answers": 6
   }
  ],
  "answers": {
@@ -262,6 +269,14 @@
    "1.5 kilometer bike": "{\"exercises\":[],\"cardioMinutes\":5,\"cardioName\":\"Cycling\",\"cardioMeters\":1500,\"cardioGuess\":true}",
    "bike 10 km in 30 min": "{\"exercises\":[],\"cardioMinutes\":30,\"cardioName\":\"Cycling\",\"cardioMeters\":10000}",
    "ran 5k": "{\"exercises\":[],\"cardioMinutes\":30,\"cardioName\":\"Running\",\"cardioMeters\":5000,\"cardioGuess\":true}"
+  },
+  "kinds": {
+   "Cycling 4 min, Hiking 90 min": "Hiking + Cycling",
+   "Cycling 45 min": "Cycling",
+   "Cycling 20 min, Running 30 min, Cycling 15 min": "Cycling + Running",
+   "Swimming 10 min, Running 30 min, Cycling 20 min": "Running + Cycling",
+   "Movement 60 min, Running 30 min": "Running",
+   "Movement 30 min": "Movement"
   },
   "rides": {
    "1.5 kilometer bike": "Cycling 1.5 km · ~5 minutes (Added Cycling 1.5 km · ~5 minutes)",
