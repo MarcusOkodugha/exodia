@@ -333,6 +333,24 @@ const merge = (THREE, parts, R = 0) => {
   return geo;
 };
 
+// A good computer draws the muscles rounder (Marcus, 2 Jan: "i want best posibel and never experice lag i have mac m5"): every triangle becomes
+// four, the new corners on the curve the normals ask for, so an outline is round where it was a row of flat bits. Done in the worker, last,
+// on the finished figure: its own points stay first and as they were, so what is counted in points (the dust, a pick, n0) is as before.
+const RICH = typeof document !== 'undefined' && typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches && (navigator.hardwareConcurrency || 0) >= 8 && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
+const rounder = (geo) => {
+  const from = geo.index.array, n0 = geo.getAttribute('position').count, most = n0 + from.length, names = Object.keys(geo.attributes).filter((name) => !/^aRest/.test(name)), lists = names.map((name) => { const a = geo.getAttribute(name), to = new a.array.constructor(most * a.itemSize); to.set(a.array); return [name, to, a.itemSize]; });
+  const at = Object.fromEntries(lists.map(([name, to]) => [name, to])), P = at.position, N = at.normal, pid = new Uint8Array(most), idx = new Uint32Array(from.length * 4), seen = new Map(); pid.set(geo.userData.pid); let n = n0, o = 0;
+  const mid = (a, b) => { const key = a < b ? a * 2097152 + b : b * 2097152 + a; let v = seen.get(key); if (v !== undefined) return v; v = n++; seen.set(key, v);
+    for (const [, to, size] of lists) for (let k = 0; k < size; k++) to[v * size + k] = (to[a * size + k] + to[b * size + k]) / 2;
+    pid[v] = pid[a]; at.aGroup[v] = at.aGroup[a]; for (let k = 0; k < 4; k++) at.aApex[v * 4 + k] = at.aApex[a * 4 + k]; for (let k = 0; k < 3; k++) at.aAxis[v * 3 + k] = at.aAxis[a * 3 + k];
+    const near = at.aNear[a * 2 + 1] >= at.aNear[b * 2 + 1] ? a : b; at.aNear[v * 2] = at.aNear[near * 2]; if (at.aNear[a * 2] !== at.aNear[b * 2]) at.aNear[v * 2 + 1] = at.aNear[near * 2 + 1] / 2; /* which neighbour is a name, not a number */
+    a *= 3; b *= 3; v *= 3; let wa = 0, wb = 0, same = 0; for (let k = 0; k < 3; k++) { const d = P[b + k] - P[a + k]; wa += d * N[a + k]; wb -= d * N[b + k]; same += N[a + k] * N[b + k]; }
+    if (same > 0.3) for (let k = 0; k < 3; k++) P[v + k] -= (wa * N[a + k] + wb * N[b + k]) / 8; /* a sharp edge stays sharp */
+    const l = Math.hypot(N[v], N[v + 1], N[v + 2]) || 1; N[v] /= l; N[v + 1] /= l; N[v + 2] /= l; return v / 3; };
+  for (let i = 0; i < from.length; i += 3) { const a = from[i], b = from[i + 1], c = from[i + 2], x = mid(a, b), y = mid(b, c), z = mid(c, a); for (const v of [a, x, z, x, b, y, z, y, c, x, y, z]) idx[o++] = v; }
+  for (const [name, to, size] of lists) geo.getAttribute(name).array = to.slice(0, n * size);
+  geo.index.array = idx; Object.assign(geo.userData, { pid: pid.slice(0, n), n0, coarse: from }); return geo; }; // its box and middle stay the first figure's, so nobody stands other than before
+
 // A woman's shape from the same model: narrower shoulders, ribcage and waist, wider hips, fuller glutes, arms moved
 // in with the shoulders. The pec keeps its own flat fan shape; the breast lies on it as a separate soft form (see
 // the view). Normals follow the same bend (inverse transpose of the local stretch), so light sits right.
@@ -411,7 +429,7 @@ const loadAssets = () => assets || (assets = (async () => {
       if (data.error) { asked.delete(data.key); worker = null; job.fail(); return; }
       job.done(data); };
     worker.onerror = () => { worker = null; for (const [key, job] of asked) { asked.delete(key); job.fail(); } }; }
-  const ask = (key, more) => new Promise((done, fail) => { asked.set(key, { done, fail }); worker.postMessage({ key, ...more }); });
+  const ask = (key, more) => new Promise((done, fail) => { asked.set(key, { done, fail }); worker.postMessage({ key, rich: RICH, ...more }); });
   const plain = worker ? ask('plain', { plain: true }).catch(() => null) : Promise.resolve(null);
   THREE = await import(THREE_URL);
   const made = await plain;
@@ -468,9 +486,10 @@ const V_BODY = `
   vCol = mix(mix(own, uPlain, 0.82 * anySel * (1.0 - uBook)), picked, sel);
   vP = aRest; vON = aRestN; vApex = aApex; vA = aAxis; vShade = vec3(aO, aEnd, sel); vFade = anySel * (1.0 - sel);
   vDef = vec2(1.0, step(0.5, abs(aGroup - 1.0)));
-  // The abs (group 10): the inside of their sheets is abs colour too. The chest (group 1) the same: grown strong, a fold by the armpit turns
-  // its inside out, a dark slit (Marcus, 2 Jan: "slight slit in the left chest black line fix").
-  vOwn = 1.0 - step(0.5, min(abs(aGroup - 10.0), abs(aGroup - 1.0)));
+  // The inside of a muscle has the muscle's own colour: first the abs, then the chest, where a fold by the armpit turned its inside out into a
+  // dark slit (Marcus, 2 Jan: "slight slit in the left chest black line fix"), now all: the plain inside stood as dark dots along every edge
+  // ("i want best posibel"). Not the traps and the upper back (4, 5): the pale tendon between them is seen through their gap.
+  vOwn = step(0.5, aGroup) * step(0.6, abs(aGroup - 4.5));
   // The forearms (group 9): their colour fades to the hand's over the 3 cm below the wrist crease.
   vCol = mix(vCol, mix(uPal[0], vCol, smoothstep(${(WRIST - 0.03).toFixed(3)}, ${(WRIST + 0.004).toFixed(3)}, aRest.y)), 1.0 - step(0.5, abs(aGroup - 9.0)));
   // Building a muscle up (level-up). x: this muscle is being built, y: how far up the muscle this point is (0 its
@@ -486,7 +505,7 @@ const V_BODY = `
   /* The mend (mMend), every Elite muscle (Marcus, 29 Dec: "Yes, on all of them"): the insides seen through a gap take the muscle's own colour and
      an edge looking away no longer turns plain white; the mirror stays. vOwn below 0, only Elite forearms (Marcus, 28 Dec: "it looks
      a bit broken"): thin strands, over which the dark floor of the studio broke in hard patches, so their polish is softer (mSoft). */
-  vOwn -= (1.0 - step(0.5, abs(aGroup - 9.0))) * step(1.5, vFin) * step(vFin, 2.5) * vMet;
+  vOwn -= 2.0 * (1.0 - step(0.5, abs(aGroup - 9.0))) * step(1.5, vFin) * step(vFin, 2.5) * vMet;
   vPrev = vec4(uPrev[gi], uPrevOn[gi]); /* a colour this muscle keeps above a body paint's edge (the clay of the day's muscles) */
   vec3 fr = abs(aAxis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vE1 = normalize(cross(aAxis, fr)); vE2 = cross(aAxis, vE1);
   float bulk = mix(uBulk[gi], uBulk[int(aNear.x + 0.5)], aNear.y);
@@ -598,7 +617,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { throw new Error('body3d: no WebGL'); }
   // Opened, a figure is drawn at the screen's full sharpness (up to 3); in the page it stays at 2 to save work.
-  const DPR_OPEN = weak ? DPR : Math.min(3, window.devicePixelRatio || 1); let pr = DPR;
+  const DPR_OPEN = weak ? DPR : Math.min(3, window.devicePixelRatio || 1); let pr = DPR, asked = DPR;
   renderer.setPixelRatio(DPR); renderer.setScissorTest(true); renderer.autoClear = false; renderer.info.autoReset = false; renderer.setClearColor(0x000000, 0);
 
   // Overlay for the open view: the same canvas moves in here and covers the screen.
@@ -736,6 +755,11 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       fragmentShader: 'uniform vec3 uC; uniform float uA; varying float vD; void main(){ gl_FragColor = vec4(uC, uA * (0.55 - 0.35 * vD)); }' });
     const o = new THREE.LineSegments(g, m); o.visible = false; o.frustumCulled = false; o.renderOrder = -1; scene.add(o); return o; })();
   const muscle = new THREE.Mesh(muscleGeo, muscleMat), ctx = new THREE.Mesh(ctxGeo, ctxMat); fig.add(muscle, ctx);
+  /* what a finger or the mouse is looked up on: the same points with the first, coarser triangles (rounder), four times quicker under a moving mouse */
+  const touched = new WeakMap(), touchMesh = new THREE.Mesh(muscleGeo, muscleMat); touchMesh.visible = false; fig.add(touchMesh);
+  const touch = () => { const geo = muscle.geometry; if (!geo.userData.coarse) return muscle; let own = touched.get(geo);
+    if (!own) { own = new THREE.BufferGeometry(); own.setAttribute('position', geo.getAttribute('position')); own.setIndex(new THREE.BufferAttribute(geo.userData.coarse, 1)); own.boundingSphere = geo.boundingSphere; own.boundingBox = geo.boundingBox; touched.set(geo, own); }
+    touchMesh.geometry = own; touchMesh.material = muscle.material; return touchMesh; };
   // The dust a body forms from: a point on about every fourth corner of its muscles and the rest of it, each starting
   // somewhere in a loose cloud around the body and settling onto its place, from the feet up. One cloud per body shape.
   const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uGilt: GILT, uT: { value: 0 }, uSize: { value: 2 }, uStream: { value: 0 }, uSrc: { value: new THREE.Vector3() }, uArc: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEdge: { value: 30 }, uInk: { value: new THREE.Color(theme('--text', '#1F1E1D')) }, uClay: { value: new THREE.Color(CLAY) }, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uHas: { value: new Array(16).fill(0) }, uFin: U.uFin, uMet: U.uMet },
@@ -772,7 +796,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   const dustFor = (mg, cg) => { let d = dusts.get(mg); if (d) return d;
     const pos = [], nor = [], from = [], delay = [], grp = [], lo = center.y - height / 2;
     /* a third more grains than before (Marcus, 29 Nov: a little more dust) */
-    for (const [g, stride] of [[mg, 3], [cg, 9]]) { const a = g.getAttribute('position'), na = g.getAttribute('normal'), ga = g === mg ? g.getAttribute('aGroup') : null; for (let i = 0; i < a.count; i += stride) { /* hands and feet are dense: fewer points there, or they turn to blobs */ const x = a.getX(i), y = a.getY(i), z = a.getZ(i); pos.push(x, y, z); nor.push(na.getX(i), na.getY(i), na.getZ(i)); grp.push(ga ? ga.getX(i) : -1); grp.push(ga ? ga.getX(i) : -1);
+    for (const [g, stride] of [[mg, 3], [cg, 9]]) { const a = g.getAttribute('position'), na = g.getAttribute('normal'), ga = g === mg ? g.getAttribute('aGroup') : null; for (let i = 0; i < (g.userData.n0 || a.count); i += stride) { /* hands and feet are dense: fewer points there, or they turn to blobs */ const x = a.getX(i), y = a.getY(i), z = a.getZ(i); pos.push(x, y, z); nor.push(na.getX(i), na.getY(i), na.getZ(i)); grp.push(ga ? ga.getX(i) : -1); grp.push(ga ? ga.getX(i) : -1);
       const t = Math.random() * 6.283, u = Math.random() * 2 - 1, r = height * (0.15 + Math.random() * 0.45), s = Math.sqrt(1 - u * u);
       from.push(Math.cos(t) * s * r, u * r * 0.7 - height * 0.08, Math.sin(t) * s * r); delay.push(Math.min(1, 0.65 * (y - lo) / height + 0.35 * Math.random())); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); geo.setAttribute('aDelay', new THREE.Float32BufferAttribute(delay, 1)); geo.setAttribute('aG', new THREE.Float32BufferAttribute(grp, 1));
@@ -786,7 +810,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   const morphs = new WeakMap(), morphFor = (p, up, top, steel, grip) => { const key = `${p.wx},${p.cm},${liftKg}`; let one = morphs.get(up.muscleGeo); if (one?.key === key) return one.cloud; if (one) { fig.remove(one.cloud); one.cloud.geometry.dispose(); dustAll.splice(dustAll.indexOf(one.cloud), 1); }
     const A = [], B = [], N = [], F = [], D = [], G = [], chest = [], loose = (r) => { const t = Math.random() * 6.283, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u) * r; F.push(Math.cos(t) * s, u * r, Math.sin(t) * s); };
     for (const [from, to, stride] of [[up.muscleGeo, top.muscleGeo, 3], [up.ctxGeo, top.ctxGeo, 9]]) { const a = from.getAttribute('position').array, b = to.getAttribute('position').array, n = from.getAttribute('normal').array, g = from === up.muscleGeo ? from.getAttribute('aGroup').array : null;
-      for (let i = 0; i < a.length / 3; i += stride) { const o = i * 3, y = a[o + 1]; A.push(a[o], y, a[o + 2]); B.push(b[o], b[o + 1], b[o + 2]); N.push(n[o], n[o + 1], n[o + 2]); G.push(g ? g[i] : -1); D.push(Math.random()); loose(height * (0.01 + 0.05 * Math.random())); if (Math.abs(a[o]) > 0.12 && y > -0.2 && y < 0.6) chest.push([o, !g]); } }
+      for (let i = 0; i < (from.userData.n0 || a.length / 3); i += stride) { const o = i * 3, y = a[o + 1]; A.push(a[o], y, a[o + 2]); B.push(b[o], b[o + 1], b[o + 2]); N.push(n[o], n[o + 1], n[o + 2]); G.push(g ? g[i] : -1); D.push(Math.random()); loose(height * (0.01 + 0.05 * Math.random())); if (Math.abs(a[o]) > 0.12 && y > -0.2 && y < 0.6) chest.push([o, !g]); } }
     /* the steel's lie evenly over all of it: on its corners alone you saw a cage of lines */
     const bar = steel.geometry.getAttribute('position').array, a = up.muscleGeo.getAttribute('position').array, c = up.ctxGeo.getAttribute('position').array, side = [[], []], tris = bar.length / 9, sum = new Float32Array(tris), P = [0, 0, 0]; for (const [o, skin] of chest) { const list = skin ? c : a; side[list[o] < 0 ? 0 : 1].push(list[o], list[o + 1], list[o + 2]); }
     for (let t = 0, all = 0; t < tris; t++) { const o = t * 9, x = bar[o + 3] - bar[o], y = bar[o + 4] - bar[o + 1], z = bar[o + 5] - bar[o + 2], u = bar[o + 6] - bar[o], v = bar[o + 7] - bar[o + 1], w = bar[o + 8] - bar[o + 2]; all += Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u); sum[t] = all; }
@@ -866,10 +890,12 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     if (own.length < 6) { const index = new THREE.BufferAttribute(new geo.index.array.constructor(geo.index.array.length), 1).setUsage(THREE.DynamicDrawUsage), made = () => { const g = new THREE.BufferGeometry(); for (const name in geo.attributes) g.setAttribute(name, geo.attributes[name]); g.setIndex(index); g.boundingSphere = geo.boundingSphere; return g; }; own.push(one = { rest: made(), only: made(), index }); }
     else one = own.reduce((a, x) => (x.at < a.at ? x : a));
     one.key = key; one.at = ++partsAt; one.mixed = false;
-    const from = geo.index.array, to = one.index.array, group = geo.getAttribute('aGroup').array; let n = 0, end = from.length;
-    for (let i = 0; i < from.length; i += 3) { const k = (set[Math.round(group[from[i]])] ? 1 : 0) + (set[Math.round(group[from[i + 1]])] ? 1 : 0) + (set[Math.round(group[from[i + 2]])] ? 1 : 0);
-      if (k < 3) { if (k) one.mixed = true; to[n++] = from[i]; to[n++] = from[i + 1]; to[n++] = from[i + 2]; } }
-    for (let i = 0, at = n; i < from.length; i += 3) if (set[Math.round(group[from[i]])] && set[Math.round(group[from[i + 1]])] && set[Math.round(group[from[i + 2]])]) { to[at++] = from[i]; to[at++] = from[i + 1]; to[at++] = from[i + 2]; }
+    const from = geo.index.array, whose = geo.userData.coarse || from, by = from.length / whose.length, to = one.index.array, group = geo.getAttribute('aGroup').array; let n = 0, end = from.length;
+    /* whose: one look for the four triangles that rounder made of one */
+    const put = (i) => { for (let k = i * by, last = k + 3 * by; k < last; k++) to[n++] = from[k]; }, hold = new Uint8Array(whose.length / 3);
+    for (let i = 0; i < whose.length; i += 3) { const k = (set[Math.round(group[whose[i]])] ? 1 : 0) + (set[Math.round(group[whose[i + 1]])] ? 1 : 0) + (set[Math.round(group[whose[i + 2]])] ? 1 : 0); hold[i / 3] = k;
+      if (k < 3) { if (k) one.mixed = true; put(i); } }
+    { const only = n; for (let i = 0; i < whose.length; i += 3) if (hold[i / 3] === 3) put(i); n = only; }
     one.rest.setDrawRange(0, n); one.only.setDrawRange(n, end - n); one.index.needsUpdate = true; return one; };
   let partsAt = 0;
   /* Nothing on its way (no build, no dust, no fade): the solid muscles are drawn alone, with the same look written without
@@ -1009,7 +1035,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   /* Never drawn less sharp: not while it opens or turns, not under the finger, not when the phone lags (Marcus, 28 Dec: "Dont draw less sharp").
      Before, a moving figure went into a smaller picture laid over the canvas; on the iPhone that picture was too small, and the body was cut off
      and smeared to the edges. There is one picture now, the canvas itself. Lag is won back elsewhere. tools/smear-check.cjs holds it. */
-  const brainPr = () => Math.min(DPR_OPEN, 2), setPr = (v) => { if (v === pr) return; pr = v; W = H = 0; size(); dirty = true; };
+  const brainPr = () => Math.min(DPR_OPEN, 2), setPr = (v) => { if (v === asked) return; asked = v; W = H = 0; size(); dirty = true; };
   const gl = renderer.getContext(), port = (x, y, w, h) => renderer.setViewport(x, y, w, h), cut = (x, y, w, h) => renderer.setScissor(x, y, w, h);
   const pace = { n: 0, slow: 0, worst: 0, last: null, quick: false };
   const INK = { day: new THREE.Color('#3A3633'), hull: new THREE.Color('#4F4A45'), night: new THREE.Color(theme('--bodySkin', '#F1EEE7')), room: new THREE.Color(theme('--room', '#141413')) }, NIGHT = new THREE.Color(), PAPER = new THREE.Color(theme('--bg', '#FAF9F5'));
@@ -1058,6 +1084,15 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   // Sizes are read only after something could have changed them (attach, open, close, a resize), never every frame:
   // reading them each frame made the browser lay out the whole page 120 times a second while you turned a body.
   let measured = false, overW = 0, overH = 0;
+  /* Sharper than the screen on a good computer (RICH), for smooth edges and lines: drawn up to twice as large each way and shown smaller. Only
+     where this computer has just shown that it has the time: a few ordinary pictures of the calm figure are timed to their last point (tried),
+     and a size is taken when even then a picture is ready well before the next one is due. What was found is kept for that size, so it opens
+     sharp the next time; if it ever falls behind, it goes back to the screen's own sharpness and stays there (watch). */
+  const MOST = 14e6, IN_TIME = 8, found = new Map(), times = []; let tired = false;
+  const sizeKey = () => `${W},${H},${asked},${brain.onTo ? 1 : 0}`, finerBy = () => (RICH && !tired && found.get(sizeKey())) || 1;
+  const trying = () => RICH && !tired && shotAt === null && !filming && !brain.thin && people.length > 0 && stillOn && !found.has(sizeKey());
+  const tried = (ms) => { times.push(ms); if (times.length < 6) return; const own = Math.min(...times); times.length = 0; /* the first ones also wait for what was under way */
+    const by = [2, 1.5].find((k) => W * H * (asked * k) ** 2 <= MOST && own * k * k <= IN_TIME) || 1; found.set(sizeKey(), by); if (by > 1) { W = H = 0; size(); dirty = true; } };
   const size = () => {
     if (!measured) {
       measured = true;
@@ -1065,7 +1100,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       if (inOver) { overW = over.clientWidth; overH = over.clientHeight; }
     }
     const w = inOver ? overW : hostW, h = inOver ? overH : hostH + bleedPx;
-    if (w > 0 && h > 0 && (w !== W || h !== H)) { W = w; H = h; renderer.setDrawingBufferSize(W, H, pr); dirty = true; }
+    if (w > 0 && h > 0 && (w !== W || h !== H)) { W = w; H = h; pr = asked * finerBy(); renderer.setDrawingBufferSize(W, H, pr); dirty = true; }
   };
   // The rectangle, zoom and camera height of person i right now, between their place in the row and the whole screen.
   /* duo(): the two of them come out of one body: from the whole room to each their own half, so many of the way (0 to 1) */
@@ -1297,10 +1332,11 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   const fling = (d) => { const at = Math.min(d.path.findIndex(([t]) => d.lt - t <= 60), d.path.length - 2), from = d.path[Math.max(0, at)]; return Math.abs(d.last - from[1]) / Math.max(16, d.lt - from[0]); }; /* steps from before the 60 ms never count: on a phone that dropped a frame they made a flick look slow */
   const idleSpeed = () => (reduced.matches || calm.on || hold || rest || eye.to > 0 || (brain.onTo && (selGroup || brain.glowTo) && !spunSincePick) || (brain.sel !== null && brain.on > 0.01 && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
   const settle = () => { // back in the row after closing
-    inOver = false; fit(); pr = DPR; W = H = 0; over.classList.remove('on', 'in'); document.removeEventListener('keydown', onKey);
+    inOver = false; fit(); asked = DPR; W = H = 0; over.classList.remove('on', 'in'); document.removeEventListener('keydown', onKey);
     if (hostEl) hostEl.appendChild(canvas);
     size(); render();
   };
+  const onePoint = new Uint8Array(4);
   const tick = (now) => {
     raf = 0; if (!live()) { seen = null; return; }
     const ms = Math.min(50, now - (lastT || now)), dt = ms / 16.7; lastT = now;
@@ -1391,7 +1427,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       // The slow turn by itself is drawn 60 times a second (Marcus, 25 Dec: at 30 it looked like lag), 30 on a phone that can't keep that up, with many people, on Home's card and for a brain that stands still; anything the finger does gets every frame.
       const calm = (!drag || drag.held) && !anim && !dirty && !gliding && Math.abs(speed) < 0.008; /* gliding to the hands' aim gets every frame */
       /* Scrolling the page never stops a figure, on any page (Marcus, 23 and 26 Dec): v757 to v817 held it still meanwhile. */
-      if (!calm || now - lastDraw >= (filming ? 40 : brain.thin || (brain.onTo && (!speed || brainSlow)) || people.length > 3 || idleSlow ? 30 : 12)) { size(); render(); lastDraw = now; if (filming) filming(canvas, angle, now, calm && !inOver ? speed : 0); if (drag?.at) { const wait = performance.now() - drag.at, one = paces.touch ||= { n: 0, worst: 0, sum: 0 }; drag.at = 0; if (wait < 2000) { one.n++; one.sum += wait; one.worst = Math.max(one.worst, wait); } } }
+      if (!calm || now - lastDraw >= (filming ? 40 : brain.thin || (brain.onTo && (!speed || brainSlow)) || people.length > 3 || idleSlow ? 30 : 12)) { size(); const since = calm && trying() ? performance.now() : 0; if (!since) times.length = 0; render(); if (since) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, onePoint); tried(performance.now() - since); } lastDraw = now; if (filming) filming(canvas, angle, now, calm && !inOver ? speed : 0); if (drag?.at) { const wait = performance.now() - drag.at, one = paces.touch ||= { n: 0, worst: 0, sum: 0 }; drag.at = 0; if (wait < 2000) { one.n++; one.sum += wait; one.worst = Math.max(one.worst, wait); } } }
     }
     // One loop only. An animation that ends inside this frame and starts the next (each step of a build, each person's
     // turn) calls kick(), which already asked for the next frame; asking again here started a second loop, and they
@@ -1403,6 +1439,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   const paces = {}; let seen = null, quickPhone = false, idleSlow = false, brainSlow = false, filming = null; /* filming: gets every picture drawn on the page, with where the figure stood */
   const watch = (now, what) => { const gap = seen && seen.what === what ? now - seen.now : 0; seen = { now, what }; if (gap <= 0 || gap > 1000) return;
     const one = paces[what] ||= { n: 0, slow: 0, worst: 0, sum: 0, run: 0 }; one.n++; one.sum += gap; if (gap > 4 && gap < 21) quickPhone = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > one.worst) one.worst = gap; if (gap > 25) { one.slow++; one.run++; } else one.run = Math.max(0, one.run - 0.2);
+    if (pr > asked && quickPhone && one.run >= 3) { tired = true; W = H = 0; dirty = true; } /* never lag for looks */
     if ((what === 'page' || what === 'rest') && quickPhone && one.run >= 12) idleSlow = true;
     if (inOver && quickPhone && brain.onTo && what === 'brainrest' && one.run >= 8) brainSlow = true; /* fewer pictures of the slow turn, never less sharp */ };
   const kick = () => { if (!raf && live()) raf = requestAnimationFrame(tick); };
@@ -1420,7 +1457,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   const pickBrain = (r, x, y) => { brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); brain.pivot.updateMatrixWorld(true);
     const at = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bleedAt(r)) * 2 - 1)); ray.setFromCamera(ndc, cam);
       const hits = ray.intersectObject(brain.made.mesh, false), sec = brain.made.mesh.geometry.userData.sec, deep = brain.on > 0.5 && brain.any < 0.5 && px === x && py === y && hits.find((h) => sec[h.face.a] === 7), hit = deep || hits.find((h) => brain.any < 0.5 || sec[h.face.a] !== 7) || hits[0]; if (!hit) return null; /* Memories glows through what is before it: a finger right on it means it */
-      const m = people[0] && brain.on < 0.5 ? ray.intersectObject(muscle, false).find((h) => people[0].pick[muscle.geometry.userData.grp[h.face.a]]) : null; if (m && m.distance < hit.distance) return null; const s = sec[hit.face.a]; return 'b' + (s === 8 ? 6 : s); };
+      const m = people[0] && brain.on < 0.5 ? ray.intersectObject(touch(), false).find((h) => people[0].pick[muscle.geometry.userData.grp[h.face.a]]) : null; if (m && m.distance < hit.distance) return null; const s = sec[hit.face.a]; return 'b' + (s === 8 ? 6 : s); };
     const beadAt = (reach) => { if (!(brain.on > 0.5 && brain.made.beads.visible)) return null; const at = brain.made.beads.geometry.getAttribute('position'), nn = brain.made.beads.geometry.getAttribute('normal'), v = new THREE.Vector3(), q = new THREE.Vector3(); let best = null, near = reach; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); brain.pivot.updateMatrixWorld(true);
       for (let k = 0; k < at.count; k++) { v.fromBufferAttribute(at, k); brain.fig.localToWorld(v).project(cam); const back = q.fromBufferAttribute(nn, k).transformDirection(brain.fig.matrixWorld).z < -0.1, far = Math.hypot((v.x + 1) / 2 * r.w + r.x - x, (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y - y) + (back ? 8 : 0); if (far < near) { near = far; best = k; } }
       return best !== null ? 'n' + best : null; };
@@ -1437,10 +1474,10 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     const whole = brain.onTo && brain.view === 'body' && brain.whole; /* the whole body in the dark: muscles first, as anywhere */
     if (!whole && !lifted && brain.made && (r.ppu * handZoom * 0.19 > 26)) { const b = pickBrain(r, x, y); if (b !== null) return b; }
     const cast = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bl) * 2 - 1)); ray.setFromCamera(ndc, cam);
-      const hit = ray.intersectObjects([muscle, ctx], false)[0];
-      return hit ? (hit.object === muscle ? muscle.geometry.userData.grp[hit.face.a] : 0) : null; };
+      const hit = ray.intersectObjects([touch(), ctx], false)[0];
+      return hit ? (hit.object !== ctx ? muscle.geometry.userData.grp[hit.face.a] : 0) : null; };
     const g = cast(x, y); if (g || exact) return g; /* exact: a mouse at rest. One look; the ring below takes several frames while the figure turns */
-    if (g === 0 && brain.made && ctx.geometry.getAttribute('aHead')) { const hit = ray.intersectObjects([muscle, ctx], false)[0]; if (hit?.object === ctx && ctx.geometry.getAttribute('aHead').getX(hit.face.a) > 0.5) return 'bh'; } // the head: the way into the brain
+    if (g === 0 && brain.made && ctx.geometry.getAttribute('aHead')) { const hit = ray.intersectObjects([touch(), ctx], false)[0]; if (hit?.object === ctx && ctx.geometry.getAttribute('aHead').getX(hit.face.a) > 0.5) return 'bh'; } // the head: the way into the brain
     // A fingertip is wider than a muscle's edge. A tap that just misses (beside the outline at the shoulder, on the
     // skin between two muscles) goes to the muscle most of the ring around it lands on: first 7 px out, then 14.
     // The shoulders are a thin strip from most sides, so their hits count double.
@@ -1479,7 +1516,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
          in full screen, and I have to start spinning it"). What you do once it is open stops it as ever. Not on the way into the mind, which has its own turn. */
       if (!brain.soon && !brain.onTo && !steered && face === null && !(pickTo > 0 && !pickSpin)) { rest = hold = false; spunSincePick = true; }
       const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if (/^#[0-9a-f]{6}$/i.test(bg)) PAPER.set(bg);
-      inOver = true; fit(); pr = brain.soon ? brainPr() : DPR_OPEN; brain.soon = false; W = H = 0; if (!over.parentNode) document.body.appendChild(over);
+      inOver = true; fit(); asked = brain.soon ? brainPr() : DPR_OPEN; brain.soon = false; W = H = 0; if (!over.parentNode) document.body.appendChild(over);
       over.insertBefore(canvas, over.firstChild); over.classList.add('on'); document.addEventListener('keydown', onKey);
       size(); render(); requestAnimationFrame(() => { if (open >= 0) over.classList.add('in'); });
     } else over.classList.add('in'); /* opened again while the last one still flew back: its cross stayed away for good (Marcus, 27 Dec: "You can't exit it") */
@@ -1626,7 +1663,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     // much of the screen it takes. brainNotes([{ id, section }]): a bead each. brainFile(section, done): a note travels up the
     // cord and lands in its part.
     async addBrain() { if (brain.made || dead) return Boolean(brain.made); const { makeBrain, rimOf } = await import('/brain3d.js'); brain.rimOf = rimOf;
-      const pa = muscleGeo.getAttribute('position'), ga = muscleGeo.getAttribute('aGroup'), by = Array.from({ length: 16 }, () => []); for (let i = 0; i < pa.count; i += 7) by[Math.round(ga.getX(i))].push([pa.getX(i), pa.getY(i), pa.getZ(i)]);
+      const pa = muscleGeo.getAttribute('position'), ga = muscleGeo.getAttribute('aGroup'), by = Array.from({ length: 16 }, () => []); for (let i = 0; i < (muscleGeo.userData.n0 || pa.count); i += 7) by[Math.round(ga.getX(i))].push([pa.getX(i), pa.getY(i), pa.getZ(i)]);
       const made = await makeBrain(THREE, { groups: GROUPS, theme, groupVerts: (g) => by[g] }); if (dead) { made.dispose(); return false; }
       brain.scene = new THREE.Scene(); brain.pivot = new THREE.Group(); brain.fig = new THREE.Group(); brain.fig.position.copy(center).negate(); brain.pivot.add(brain.fig); brain.scene.add(brain.pivot); brain.fig.add(...made.parts);
       brain.solid = new THREE.Mesh(muscle.geometry, new THREE.ShaderMaterial({ colorWrite: false, side: THREE.DoubleSide, uniforms: { uPick: U.uPick, uSel: U.uSel }, vertexShader: 'uniform float uPick[16]; uniform vec4 uSel; attribute float aGroup; varying float vS; void main(){ vS = uSel.y > 0.5 ? 1.0 - step(0.5, abs(aGroup - uSel.x)) : uPick[int(aGroup + 0.5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float vS; void main(){ if (vS < 0.6) discard; gl_FragColor = vec4(0.0); }' })); brain.solid.renderOrder = -1; brain.solid.frustumCulled = false; brain.fig.add(brain.solid);
@@ -2007,7 +2044,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     // For tests and tuning only.
     debug: {
       setAngle(a) { aimA = null; vA = 0; angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
-      state: () => ({ angle, open, inOver, W, H, hostW, hostH, running: Boolean(raf), dpr: DPR, pr, most: DPR_OPEN, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, lost: renderer.getContext().isContextLost(), canvas }),
+      state: () => ({ angle, open, inOver, W, H, hostW, hostH, running: Boolean(raf), dpr: DPR, pr, asked, tired, found: [...found], most: DPR_OPEN, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, lost: renderer.getContext().isContextLost(), canvas }),
       still: (on) => { if (on !== undefined) stillOn = on; return stillOn; }, // the quicker way to draw solid muscles, on or off
       colours: () => people.map((p) => Object.fromEntries(GROUPS.map((key, i) => [key, { colour: p.pal[i + 1].getHexString(), fin: p.fin[i + 1] }]))), // what each muscle is drawn with (tools/colours-check.cjs)
       slides: () => people.map((p) => Math.round((p.slideX || 0) * (p.slideK ?? 1))),
@@ -2027,9 +2064,9 @@ if (typeof document === 'undefined' && typeof self !== 'undefined' && typeof sel
       base ||= Promise.all([import(THREE_URL), readModel()]).then(([THREE, buf]) => ({ THREE, parts: parseGlb(THREE, buf) }));
       const { THREE, parts } = await base, s = data.shape, sl = s ? slimAt(s.a, s.t) : null;
       const fn = sl ? (data.fem ? (x, y, z) => FEMALE(...sl(x, y, z)) : sl) : FEMALE, sp = data.plain ? parts : parts.map((o) => femalePart(THREE, o, fn));
-      const pack = (geo) => ({ attrs: Object.entries(geo.attributes).filter(([name]) => !/^aRest/.test(name)).map(([name, a]) => [name, a.array, a.itemSize]), index: geo.index.array, around: [...geo.boundingBox.min.toArray(), ...geo.boundingBox.max.toArray(), ...geo.boundingSphere.center.toArray(), geo.boundingSphere.radius], user: { lo: geo.userData.lo, hi: geo.userData.hi, pid: geo.userData.pid, names: geo.userData.names, ...(geo.userData.head ? { head: geo.userData.head } : {}) } });
+      const pack = (geo) => ({ attrs: Object.entries(geo.attributes).filter(([name]) => !/^aRest/.test(name)).map(([name, a]) => [name, a.array, a.itemSize]), index: geo.index.array, around: [...geo.boundingBox.min.toArray(), ...geo.boundingBox.max.toArray(), ...geo.boundingSphere.center.toArray(), geo.boundingSphere.radius], user: { lo: geo.userData.lo, hi: geo.userData.hi, pid: geo.userData.pid, names: geo.userData.names, n0: geo.userData.n0, coarse: geo.userData.coarse, ...(geo.userData.head ? { head: geo.userData.head } : {}) } });
       const skin = merge(THREE, sp.filter((o) => /context/.test(o.name))), tall = data.tall || skin.boundingBox.max.y - skin.boundingBox.min.y;
-      const muscle = pack(merge(THREE, sp.filter((o) => !/context/.test(o.name)), tall * 0.022)), ctx = pack(skin);
+      const own = merge(THREE, sp.filter((o) => !/context/.test(o.name)), tall * 0.022), muscle = pack(data.rich ? rounder(own) : own), ctx = pack(skin);
       const moved = [...muscle.attrs, ...ctx.attrs].map(([, array]) => array.buffer).concat(muscle.index.buffer, ctx.index.buffer);
       self.postMessage({ key: data.key, muscle, ctx }, [...new Set(moved)]);
     } catch (error) { self.postMessage({ key: data.key, error: String(error?.message || error) }); }
