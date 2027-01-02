@@ -1103,7 +1103,7 @@ const noteRow = (note, words = [], dated = false) => {
         <button class="noteMeta" data-action="note-open" data-id="${note.id}" aria-expanded="${open}" aria-label="More about this note">${meta}</button>
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteStamp(note) : isoOf(note.at) === noteOn(note).iso ? clock(note.at) : noteOn(note).timed ? clock(noteOn(note).at) : ''}</span>
-      <span class="noteEnds">${placeCame(note)}</span></div></div>
+      <span class="noteEnds">${placeSpot(note)}</span></div></div>
     ${lines.length ? `<div class="noteLines">${linesHtml(note, words, open || note.meeting || treeOf(note) ? lines : lines.slice(-2))}</div>` : ''}
     ${noteFiles(note)}${madePanel(note)}${open ? noteOpened(note) : ''}
   </article>`;
