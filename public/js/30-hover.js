@@ -74,7 +74,7 @@ const peekWriting = () => { const { activeElement: at } = document; return Boole
 const peekOpen = (index) => {
   const row = peekRow(index);
   if (!row || peeked.has(index) || peekPicked(index)) return;
-  peeked.add(index); peekAt.delete(index); row.classList.add('peek');
+  peeked.add(index); if (everyHas(index)) peekAt.set(index, EVERY_AT()); else peekAt.delete(index); row.classList.add('peek');
   let block = row.nextElementSibling?.matches('.peekWhy') ? row.nextElementSibling : null; /* still folding: it turns around */
   if (block) { clearTimeout(block.folded); block.classList.add('on'); peekEdge(block.firstElementChild); return; }
   row.insertAdjacentHTML('afterend', peekBlock(index, false)); block = row.nextElementSibling;
@@ -83,7 +83,7 @@ const peekOpen = (index) => {
 };
 const peekShut = (keep = null) => {
   for (const index of [...peeked]) {
-    if (index === keep) continue;
+    if (index === keep || everyHas(index)) continue;
     peeked.delete(index);
     const row = peekRow(index), block = row?.nextElementSibling;
     row?.classList.remove('peek');
@@ -103,7 +103,7 @@ const peekable = (event) => event.pointerType === 'mouse' && !event.buttons && v
 const peekLeft = () => { if (!peekIn) return; peekIn = false; peekStop(); peekGone = setTimeout(() => { if (!view.brain || peekWriting()) return; peekShut(); peekShow(null); }, PEEK_AWAY); };
 const peekCan = () => Boolean(view.brain) && !view.brain.body && !veilBusy && !peekWriting();
 const peekSoon = (run) => { if (mouseMoved) { if (peekCan()) run(); } else peekTimer = setTimeout(() => { if (peekCan()) run(); }, PEEK_REST); };
-const peekUnfoldAfter = (part) => { if (!peeked.has(part) && !peekPicked(part)) peekOpens = setTimeout(() => { if (peekCan()) peekOpen(part); }, PEEK_REST); }; /* it pushes the rows under it down: only once you rest */
+const peekUnfoldAfter = (part) => { if (!everyOn() /* there a click folds one away, the mouse moves nothing */ && !peeked.has(part) && !peekPicked(part)) peekOpens = setTimeout(() => { if (peekCan()) peekOpen(part); }, PEEK_REST); }; /* it pushes the rows under it down: only once you rest */
 document.addEventListener('pointerover', (event) => {
   if (!peekIn && !event.target.closest?.('.brainList')) return;
   if (!event.target.closest?.('.brainList')) { peekLeft(); return; }
@@ -204,18 +204,22 @@ const muscleLit = (picked) => (!muscleHeld() ? picked : musclePeek === 'flesh' ?
 const muscleStays = () => { if (muscleHeld()) muscleRows(musclePeek === 'flesh' ? view.musclePick === 'brain' : true, musclePeek); };
 // The pill in the box that says where your words go (Marcus, 28 Dec: "it should be easier to select, maybe hover or something, on what
 // category"): rest on it and every place stands there, rest on a place and its part of the brain lights up, one click and it goes there.
+let placeCame = [-1, -1]; /* where the mouse was when they came up: a click right there is still a click on the pill */
 let placeRest = false, placeTimer = 0; /* the places are out only because the mouse rests there */
 const placeRests = () => { clearTimeout(placeTimer); const was = placeRest && view.placeOpen; placeRest = false; return was; }; /* a click on the pill: they stay */
 const placeOver = (event) => {
   if (event.pointerType !== 'mouse' || event.buttons || !desktopQuery.matches) return;
   const pill = event.target.closest?.('.destTag[data-action="note-pick-open"]'), row = event.target.closest?.('.placePicks'), chip = event.target.closest?.('.placePicks .chip');
+  if (view.placeOpen && !(chip && !mouseMoved)) placeFlow(chip); /* the drop runs along under the mouse */
   if (!pill && !row && !placeRest) return;
   clearTimeout(placeTimer);
+  if (chip && !mouseMoved) return; /* the places came up under a mouse that lies still */
   if (chip && view.brain && !view.brain.body && !veilBusy) { const part = partOf(chip.dataset.place === 'day' ? 'training' : chip.dataset.place); const show = () => { if (view.brain) peekShow(part < 0 ? null : { part, note: null }); }; if (mouseMoved) show(); else placeTimer = setTimeout(show, PEEK_REST); return; }
-  if (pill && !view.placeOpen) placeTimer = setTimeout(() => { if (veilBusy) return; placeRest = view.placeOpen = true; redraw(); }, PEEK_REST);
-  else if (placeRest && !pill && !row) placeTimer = setTimeout(() => { if (!placeRest) return; placeRest = view.placeOpen = false; if (peek && !peekIn) peekShow(null); redraw(); }, PEEK_AWAY * 2); /* time to cross from the pill to the row */
+  if (pill && !view.placeOpen) placeTimer = setTimeout(() => { if (veilBusy) return; placeRest = view.placeOpen = true; placeCame = [...mouseSpot]; syncDock(); }, PEEK_REST);
+  else if (placeRest && !pill && !row) placeTimer = setTimeout(() => { if (!placeRest) return; placeRest = view.placeOpen = false; if (peek && !peekIn) peekShow(null); syncDock(); }, PEEK_AWAY * 2); /* time to cross from the pill to the row */
 };
 document.addEventListener('pointerover', placeOver, { passive: true });
+document.addEventListener('pointermove', (event) => { if (view.placeOpen && !placeOn && mouseMoved && event.target.closest?.('.placePicks .chip')) placeOver(event); }, { passive: true }); /* it moved on within the place that came up under it */
 document.addEventListener('pointerdown', () => clearTimeout(placeTimer), { capture: true, passive: true });
 
 // On Home's Mind card the same (Marcus, 26 Dec: "when I hover on the Mind card … reuse that functionality even there"): rest on a note

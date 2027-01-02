@@ -33,7 +33,13 @@ const one = async (browser, wide, part) => {
   await page.evaluate('brainOpen()'); await page.waitForFunction('view.brain && !veilBusy', null, { timeout: 30000 });
   const tool = (what) => (phone ? `.openTools ${what === 'flesh' ? '.fleshTool' : '.nervesTool'}` : `.b3dList ${what === 'flesh' ? '.fleshEntry' : '.brainEntry'}`);
   const seen = (what) => page.evaluate((sel) => Boolean(document.querySelector(sel)?.checkVisibility({ visibilityProperty: true })), tool(what)), press = (what) => page.evaluate((sel) => document.querySelector(sel).click(), tool(what));
-  say(!await seen('flesh') && !await seen('cns'), `${wide}: with only the brain in view there is nothing to turn on`);
+  /* their icons stand in the brain's own view too, off, and each goes out to the whole body with itself on (Marcus, 2 Jan) */
+  for (const [icon, flesh, cns] of [['.fleshTool', 1, false], ['.nervesTool', 0, true]]) {
+    say(await page.evaluate((sel) => { const one = document.querySelector(`.openTools ${sel}`); return Boolean(one?.checkVisibility({ visibilityProperty: true })) && !one.matches('.picked, [aria-pressed="true"]'); }, icon), `${wide}: ${icon} is there beside the brain, off`);
+    await page.evaluate((sel) => document.querySelector(`.openTools ${sel}`).click(), icon); await page.waitForFunction((to) => view.brain?.body && body3d.brainState().flesh === to, flesh, { timeout: 20000 }).catch(() => {});
+    const at = await page.evaluate(() => [body3d.brainState().flesh, body3d.brainState().picked, Boolean(view.brain?.body)]); say(String(at) === String([flesh, cns, true]), `${wide}: ${icon} from the brain shows it on the whole body`, at);
+    await page.evaluate(() => { view.flesh = false; brainBack(); }); await page.waitForTimeout(500);
+  }
   await page.evaluate('brainBody()'); await page.waitForTimeout(700);
   const now = () => page.evaluate(() => [body3d.brainState().flesh, body3d.brainState().picked, Boolean(view.brain?.body)]);
   const is = async (flesh, cns, name) => { await page.waitForFunction((to) => body3d.brainState().flesh === to, flesh, { timeout: 20000 }).catch(() => {}); const at = await now(); say(at[0] === flesh && at[1] === cns && at[2], `${wide}: ${name}`, at); if (SHOTS) { await page.waitForTimeout(3500); await page.screenshot({ path: `${SHOTS}/${name.replace(/\W+/g, '-')}-${wide}.png` }); } };

@@ -25,11 +25,17 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteMini mark, .findRow mark, .noteText mark, .noteLineRow mark { background: none; color: var(--clayText); font-weight: 600; }
 .noteDue { color: var(--clayText); font-weight: 600; }
 .noteKeep { min-height: 44px; padding: 0 12px; color: var(--clayText); font-size: 15px; font-weight: 600; text-align: left; }
-.placePicks { display: flex; gap: 2px; padding: 2px 6px; overflow-x: auto; scrollbar-width: none; }
-/* on a day you trained its workout stands still in front, the places scroll beside it */
-.placePicks.withDay { overflow: visible; }
-.placeMore { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-:is(.placePicks, .placeMore)::-webkit-scrollbar { display: none; }
+/* The places stand in the pill itself: it flows out over what stands beside it, as far as the send button (placeDrawn in 33-mind.js) */
+.placePicks { position: absolute; z-index: 1; top: 0; bottom: 0; left: 44px; right: 44px; clip-path: inset(0 round 18px); background: var(--tint); }
+.promptBar:has(.stopBtn) .placePicks { right: 88px; }
+.promptBar:has(.placePicks) { position: relative; } .promptBar:has(.placePicks:not(.going)) :is(.destTag, .lockBtn, .wave, .promptButtons > :not(.send, .stopBtn)) { opacity: 0; pointer-events: none; }
+.promptBar :is(.lockBtn, .promptButtons > *) { transition: opacity 0.18s ease; }
+.placeRow { height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.placeRow::-webkit-scrollbar { display: none; }
+.placeTrack { position: relative; display: inline-flex; height: 100%; }
+.placeDrop { position: absolute; top: 3px; bottom: 3px; border-radius: 15px; background: color-mix(in srgb, var(--text) 11%, transparent); pointer-events: none; }
+.dock .placePicks .chip { height: 100%; padding: 0; border: 0; background: none !important; cursor: pointer; }
+html body .placePicks .chip[aria-pressed] .chipFace { height: 36px; padding: 0 12px; font-size: 15px; font-weight: 500; } html body .placePicks .chip[aria-pressed] .chipFace::after { display: none; }
 .placePicks .chip, .notePlaces .chip { flex: none; }
 .placePicks .chipFace, .notePlaces .chipFace { white-space: nowrap; }
 .noteDay { margin: 26px 0 2px; font-size: 20px; line-height: 26px; font-weight: 600; }
@@ -290,7 +296,6 @@ html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0
 @media (max-width: 392px) { .destTag.dayTag { padding: 0 8px; } .dayTag :is(.noteDot, .chev) { display: none; } .dayTag + .lockBtn { margin-left: 0; } }
 .toMind svg { width: 16px; height: 16px; color: var(--text2); }
 .destTag[aria-expanded="true"] .chev { transform: rotate(180deg); }
-@media (min-width: 900px) { .placePicks { justify-content: safe center; } }
 
 /* A long text as whole notes, before they are saved (js/17i-ideas.js): the rows of the lists of notes, with what you can do under them. */
 .cutRow .noteText { cursor: pointer; }

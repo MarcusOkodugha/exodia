@@ -139,7 +139,7 @@ const brainShow = () => {
   const at = peek || brain, note = view.brainNotes.find((one) => one.id === at.note); /* peek: what the mouse rests on (30-hover.js) */
   const lit = (!peek && note?.muscles) || [];
   const whole = Boolean(brain.body);
-  root.classList.toggle('brainBody', whole);
+  root.classList.toggle('brainBody', whole); fleshSays();
   if (!whole && growOn()) view.growOpen = null; /* the clock belongs to the whole body */
   const look = whole ? 'body' : lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : at.sel === 6 || at.part === 6 ? 'cord' : 'brain';
   body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay, flesh: Boolean(view.flesh), now: Boolean(peek) });
@@ -462,8 +462,8 @@ const brainPage = () => {
   const { find } = view.brain, memory = at === null && !brainLive && !find ? memoryCard() : '', twice = memory ? list.findIndex((note) => note.id === view.memory.note.id) : -1; if (twice >= 0) list.splice(twice, 1); /* back as a memory: not a second time under it */
   const quiet = find && !brainLive ? 'Nothing about that yet' : brainLive ? 'Nothing it goes with yet' : sel === null ? 'Write or say what is on your mind. It finds its own place' : part.why;
   return `${grabLine('mind')}<header>
-    <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i><span class="mindDot"><span>${index === null ? `<b>${find ? esc(find.query) : brainNotes().length ? 'Newest' : 'Mind'}</b>${brainNotes().length ? `<em class="num">${mindSaid()}</em>` : ''}` : `<b>${BRAIN_PARTS[index].name}</b>${live?.length ? '<em>Goes with</em>' : ''}`}</span></span></button>`).join('')}</nav>${at === null && !brainLive ? mindTool() : ''}</header>
-    <div class="bnPage${at === null ? ' all' : ''}${list.some(hasTick) ? ' ticks' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${at === null && !brainLive && !find ? cutLine() : ''}${memory}${list.length || (part?.id === 'work' && !brainLive && notesOn() && projRows().length) ? (at === null || brainLive ? list.map((note) => noteLine(note)).join('') : inGroups(list, (note) => noteLine(note), null, part.id)) : `<p class="bnQuiet">${quiet}</p>`}</div>`;
+    <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i><span class="mindDot"><span>${index === null ? `<b>${find ? esc(find.query) : brainNotes().length ? 'Newest' : 'Mind'}</b>${brainNotes().length ? `<em class="num">${mindSaid()}</em>` : ''}` : `<b>${BRAIN_PARTS[index].name}</b>${live?.length ? '<em>Goes with</em>' : ''}`}</span></span></button>`).join('')}</nav>${brainLive ? '' : (at === null && mindTool()) || everyTool(at === null)}</header>
+    <div class="bnPage${at === null ? ' all' : ''}${at === null && !brainLive && everyOn() ? ' every' : ''}${list.some(hasTick) ? ' ticks' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${at === null && !brainLive && !find ? cutLine() : ''}${memory}${list.length || (part?.id === 'work' && !brainLive && notesOn() && projRows().length) ? (at === null && !brainLive && everyOn() ? everyRows(list) : at === null || brainLive ? list.map((note) => noteLine(note)).join('') : inGroups(list, (note) => noteLine(note), null, part.id)) : `<p class="bnQuiet">${quiet}</p>`}</div>`;
 };
 // The brain is one more row in the anatomy, picked, explained and let go by the same code as the muscles (Marcus, 22 Dec: one
 // anatomy, one set of mechanics). Only the way in to your notes is its own.
@@ -472,7 +472,7 @@ const brainPage = () => {
 const brainWhy = () => `<p class="b3iHead">Your brain and spinal cord, and the nerves out to your body</p><p class="b3iNext">Tap the brain or CNS again to go into your Mind. Tap beside it to go back.</p>`;
 const bodyBrainRow = () => `<div class="muscleRow brainEntry${view.musclePick === 'brain' ? ' picked' : ''}" style="--rowc:var(--clay)" data-action="pick-muscle" data-muscle="brain" role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>CNS</span><span class="num"><span class="nsOff">Off</span><span class="nsOn">Open</span></span></div>`;
 const nervesRow = () => (brainOn() && view.route === 'trends' && !asFriend ? cnsRows() : '');
-const nervesTap = () => { if (view.musclePick === 'brain' || (view.route === 'home' && !view.body3dOpen) || (view.route === 'together' && view.together?.picking)) brainOpen(); else pickMuscle('brain'); };
+const nervesTap = () => { if (view.brain?.body && view.musclePick === 'brain') brainBack(); else if (view.musclePick === 'brain' || (view.route === 'home' && !view.body3dOpen) || (view.route === 'together' && view.together?.picking)) brainOpen(); else pickMuscle('brain'); };
 const NERVES_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4C10.6 1.9 7.9 2.2 7.2 4 5 4.1 3.9 6.3 4.9 8.1 4.5 10.2 6.5 11.7 8.4 11.1c1 1.1 2.7 1.2 3.6.2.9 1 2.6.9 3.6-.2 1.9.6 3.9-.9 3.5-3 1-1.8-.1-4-2.3-4.1-.7-1.8-3.4-2.1-4.8-.6z"/><path d="M12 3.4v18.2M12 14.3c-1.3 0-2.9.6-3.6 2M12 14.3c1.3 0 2.9.6 3.6 2M12 18c-1.1 0-2.1.5-2.7 1.6M12 18c1.1 0 2.1.5 2.7 1.6"/></svg>'; /* the brain from the front with the cord and its nerves under it (Marcus, 28 Dec: the ones before were "not good enough") */
 const nervesTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTool nervesTool${view.musclePick === 'brain' ? ' picked' : ''}" data-action="pick-muscle" data-muscle="brain" aria-label="CNS: brain and spinal cord, tap again for your Mind">${NERVES_ICON}</button>` : '');
 // Anatomy (Marcus, 26 Dec: "I want to be able to toggle on the whole anatomy to show ... and have the CNS on at the same time"): in the
@@ -482,14 +482,16 @@ const nervesTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTo
 // Consistency"): cnsRows() and cnsTools() are the only way to show either, so one is never there without the other (tools/flesh-check.cjs).
 // On a page the anatomy is on until you turn it off (view.bare, that page only), and it steps back for CNS or a picked muscle until you turn it on.
 const bareNow = () => !view.brain && !view.moment /* a level-up is shown on the muscles */ && view.bare === view.route && !growOn() && !view.time;
-const fleshOn = () => (view.brain || view.musclePick === 'brain' ? Boolean(view.flesh) : !view.musclePick && !bareNow());
-const fleshShown = (now = false) => { body3d?.anatomy?.(Boolean(view.flesh), bareNow(), now); const on = String(fleshOn()); for (const one of document.querySelectorAll('[data-flesh]')) if (one.getAttribute('aria-pressed') !== on) one.setAttribute('aria-pressed', on); };
+const fleshOn = () => (inBrainNow() ? false /* only the brain stands there */ : view.brain || view.musclePick === 'brain' ? Boolean(view.flesh) : !view.musclePick && !bareNow());
+const fleshShown = (now = false) => { body3d?.anatomy?.(Boolean(view.flesh), bareNow(), now); fleshSays(); };
+const fleshSays = () => { const on = String(fleshOn()); for (const one of document.querySelectorAll('[data-flesh]')) if (one.getAttribute('aria-pressed') !== on) one.setAttribute('aria-pressed', on); };
 const FLESH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5v2.2L5.3 6.3C3.6 7 2.8 8.5 2.8 10.3v3.2M14.5 2.5v2.2l4.2 1.6c1.7.7 2.5 2.2 2.5 4v3.2M6.8 11l1.4 6-.7 4.5M17.2 11l-1.4 6 .7 4.5"/><path d="M12 8.2v9.6M7 11.2c1.2 1.7 3.7 1.9 5 .5 1.3 1.4 3.8 1.2 5-.5"/></svg>'; /* a chest with its muscles (Marcus, 28 Dec: the ones before were "not good enough") */
 const fleshRow = () => `<div class="muscleRow fleshEntry" data-flesh role="button" tabindex="0" aria-pressed="${fleshOn()}"><i class="muscleSwatch fleshSwatch"></i><span>Anatomy</span><span class="num"><span class="nsOff">Off</span><span class="nsOn">On</span></span></div>`;
 const fleshTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTool fleshTool" data-flesh aria-pressed="${fleshOn()}" aria-label="Anatomy: every muscle, on or off">${FLESH_ICON}</button>` : '');
 const cnsRows = () => bodyBrainRow() + fleshRow();
 const cnsTools = () => nervesTool() + fleshTool();
 const fleshSet = (on = !fleshOn()) => {
+  if (inBrainNow()) { view.flesh = true; view.bare = null; brainBody(); fleshShown(); return; } /* from the brain: out to the whole body with every muscle on (Marcus, 2 Jan: "click spine and anatomy icon also in this view") */
   if (view.brain || view.musclePick === 'brain') { view.flesh = on; if (on) view.bare = null; }
   else { view.bare = on ? null : view.route; if (!on) view.flesh = false; if (view.musclePick) pickMuscle(null); }
   fleshShown(); if (view.brain) brainShow();
@@ -506,7 +508,7 @@ const fleshRests = () => {
 let brainListWas = null;
 const syncBrainList = () => {
   const old = document.querySelector('.b3dList');
-  document.querySelector('.brainAll')?.remove();
+  document.querySelector('.brainAll')?.remove(); everyDraw();
   if (!view.body3dOpen || !view.brain || view.brain.body) {
     peekEnd();
     if (old?.classList.contains('brainList')) {
@@ -520,6 +522,7 @@ const syncBrainList = () => {
   if (lock) lock.outerHTML = lockTool();
   if (old?.classList.contains('brainList') && document.activeElement.closest?.('.brainList') && (document.activeElement.isContentEditable || document.activeElement.matches('.madePanel input, .tiePanel input, .projField'))) return true; // someone is writing: nothing moves under the cursor
   const top = old?.classList.contains('brainList') ? old.scrollTop : 0;
+  everyKeep(); /* 33-mind.js */
   if (!desktopQuery.matches) {
     const made = old?.classList.contains('brainOne') ? old : document.createElement('div'), html = brainPage(), was = brainListWas, now = brainLive ? partOf(brainLive.place) : mindKey();
     made.className = `b3dList brainList brainOne still${made.classList.contains('going') && frontId ? ' going' : ''}`; made.style.height = '';
@@ -545,7 +548,7 @@ const syncBrainList = () => {
   side.className = `b3dList brainList${old?.classList.contains('brainList') ? ' still' : ''}`;
   side.innerHTML = `<div class="muscleList">${notesOn() && brainNotes().length ? mindRow() : ''}${BRAIN_PARTS.map((part, index) => brainRow(part, index, sel === index)).join('')}</div>${memoryCard()}`;
   if (side !== old) { old?.remove(); document.body.appendChild(side); }
-  side.scrollTop = top; peekKept(side); frontAt = null; noteFront(); mindMoreSoon();
+  side.scrollTop = top; everyEdge(side); peekKept(side); frontAt = null; noteFront(); mindMoreSoon();
   if (dotRead) dotShow(dotRead, true); /* the mouse is on its dot: it stays open */
   if (were) peekGrow(side, were);
   const fresh = side.querySelector('.b3dWhy:not(.on)');
@@ -905,7 +908,9 @@ document.addEventListener('click', (event) => {
   event.preventDefault();
   event.stopImmediatePropagation();
   if (hit.dataset.brainPage !== undefined) { brainGo({ sel: hit.dataset.brainPage === '' ? null : Number(hit.dataset.brainPage), note: null }); if (inside && hit.dataset.brainPage !== '') insideFly(Number(hit.dataset.brainPage)); return; }
-  if (hit.dataset.brainPart !== undefined) { const part = Number(hit.dataset.brainPart); brainGo({ sel: view.brain?.sel === part ? null : part, note: null }); if (inside && view.brain.sel === part) insideFly(part); return; }
+  if (hit.dataset.brainPart !== undefined) { const part = Number(hit.dataset.brainPart);
+    if (everyOn()) { const shut = everyHas(part), { sel } = view.brain; if (shut) { everyShut.add(part); peeked.delete(part); } else everyShut.delete(part); brainGo({ sel: shut ? (sel === part ? null : sel) : part, note: null }); if (inside && view.brain.sel === part) insideFly(part); return; } /* all are open: a click folds one away, or back */
+    brainGo({ sel: view.brain?.sel === part ? null : part, note: null }); if (inside && view.brain.sel === part) insideFly(part); return; }
   if (hit.dataset.brainNote) {
     const note = view.brainNotes.find((one) => one.id === hit.dataset.brainNote);
     if (!note) return;
