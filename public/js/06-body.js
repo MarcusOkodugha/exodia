@@ -529,7 +529,7 @@ const placeBeside = (want, glide) => {
   if (signs[1] !== was[1]) bodyBeside.setPeople(want.people, glide ? { fade: 420 } : undefined);
   if (signs[2] !== was[2]) bodyBeside.brainNight(false, signs[2] === 'true', false);
   bodyBeside.setMode({ pick: true, spin: true });
-  bodyBeside.setSelected(want.selected);
+  bodyBeside.setSelected(muscleLit(want.selected));
 };
 const besideOpen = () => {
   const slot = document.querySelector('[data-beside]');
@@ -590,7 +590,7 @@ const placeBody3d = () => {
     body3d.setMode(mode);
   }
   if (beside) view.body3dGlide = false;
-  body3d.setSelected(want.selected); fleshShown();
+  fleshShown(); body3d.setSelected(muscleLit(want.selected));
   syncB3dList();
   // Picking muscles: the opened figure ends right above the muscle list, so the list never covers it.
   const pickPanel = document.querySelector('.pickPanel');

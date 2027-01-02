@@ -38,7 +38,27 @@ const ok=(n,c,x='')=>{console.log((c?'ok  ':'FAIL')+' '+n+' '+x); if(!c) process
   ok('Undo is there',await p.locator('[data-action="undo-change"],[data-action="undo-toast"]').count()>0,await p.evaluate(()=>[...document.querySelectorAll('[data-action*=undo]')].map(e=>e.dataset.action+':'+e.textContent).join()));await p.locator('[data-action*=undo]').first().click(); await p.waitForTimeout(400); s=await sets(); ok('Undo gives 2',s[0][1].length===2,JSON.stringify(s));
  });
  await run([M('Bench Press',[[80,5],[85,5],[90,5]])],[T('Bench Press',[[60,5,1],[100,5],[100,5],[100,5]])],async({plus})=>ok('their warm-up is not offered',await plus('Bench Press').count()===0));
- await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]]),{name:'Plank',sets:[{kg:0,reps:1,sec:60}]}],async({p,sets,all})=>{await all.click({clickCount:2,delay:20});await p.waitForTimeout(900);const s=await sets();ok('Copy all, double tap: once',s[0][1].length===2&&s[1][1].length===1&&s[1][1][0][2]===60,JSON.stringify(s));});
+ await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]]),{name:'Plank',sets:[{kg:0,reps:1,sec:60}]}],async({p,sets,all})=>{await all.click({clickCount:2,delay:20});await p.waitForTimeout(900);const s=await sets();const grey=()=>p.evaluate(()=>[...document.querySelectorAll('.session.open .exercise')].map(e=>[...e.querySelectorAll('.lastTap .lastNum')].map(n=>n.textContent).join('x')));
+  const plans=()=>p.evaluate(()=>{const s=view.social.friends[0];return laterSets(friendDay(s,todayIso()),todayIso()).length+copyable(friendDay(s,todayIso()),todayIso()).length;});
+  ok('Copy all logs nothing (Marcus, 2 Jan)',s[0][1].length===1&&s[1][1].length===1&&!s[1][1][0][2]&&await p.evaluate(()=>sessionSets(sessionFor(todayIso())))===1,JSON.stringify(s));
+  ok('the next of theirs in grey, double tap: once',JSON.stringify(await grey())==='["100x5","BWx60"]'&&await p.evaluate(()=>sessionFor(todayIso()).exercises.map(e=>e.theirs.length).join())==='1,1',JSON.stringify(await grey()));
+  ok('nothing left to copy',await plans()===0);
+  await p.locator('.session.open .lastTap').first().click();await p.waitForTimeout(900);let t=await sets();
+  ok('a tap logs that one as yours',JSON.stringify(t[0][1])==='[[80,5,0,false,false],[100,5,0,false,false]]'&&JSON.stringify(await grey())==='["","BWx60"]',JSON.stringify([t,await grey()]));
+  ok('the row with their name stays',await p.locator('.session.open .fromRow').count()===2);
+  await p.locator('.fromDel').last().click();await p.waitForTimeout(900);t=await sets();ok('Remove takes a lift nobody tapped',t.length===1&&t[0][1].length===2,JSON.stringify(t));});
+ /* more than one set of a lift, its warm-up, what they log later, typed over, and the day after */
+ await run([],[T('Squat',[[60,5,1],[140,5],[150,3]])],async({p,go,sets,social,plus,all})=>{
+  await all.click();await p.waitForTimeout(900);const tap=async()=>{await p.locator('.session.open .lastTap').first().click();await p.waitForTimeout(800);};
+  await tap();await tap();let s=await sets();ok('one after the other',JSON.stringify(s[0][1].map(x=>x[0]))==='[60,140]',JSON.stringify(s));
+  await p.locator('.session.open input[data-field="kg"]').nth(1).fill('120');await p.waitForTimeout(200);await p.evaluate(()=>{document.activeElement.blur();render();});await p.waitForTimeout(400);
+  ok('typed over: theirs still wait',await p.locator('.session.open .lastTap[aria-label*="150"]').count()===1);
+  social.friends[0].sessions[0].exercises[0].sets.push(S(160,1));await go();ok('they log one more: +',await plus('Squat').count()===1);await plus('Squat').click();await p.waitForTimeout(900);
+  s=await sets();ok('it waits in grey too',s[0][1].length===2&&await p.evaluate(()=>sessionFor(todayIso()).exercises[0].theirs.length)===4,JSON.stringify(s));
+  await p.locator('.session.open .rowPlus, .session.open [data-action="add-set"]').first().click();await p.waitForTimeout(900);await tap();s=await sets();ok('the + takes the grey one',JSON.stringify(s[0][1].map(x=>x[0]))==='[60,120,150,160]',JSON.stringify(s));
+  await p.evaluate(()=>{theirsWait(todayIso(),'Deadlift',[{kg:200,reps:1}],'Friend',1);const s=sessionFor(todayIso());s.date=addDays(todayIso(),-1);tidyTheirs();});
+  ok('the day after: what nobody tapped is gone, the rest stays',await p.evaluate(()=>{const s=sessionFor(addDays(todayIso(),-1));return s.exercises.length===1&&s.exercises[0].sets.length===4&&!s.exercises[0].theirs&&!s.exercises[0].from;}));
+ });
  await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]])],async({p,sets,plus})=>{await plus('Bench Press').click();await p.waitForTimeout(900);await p.locator('.fromDel').click();await p.waitForTimeout(700);const s=await sets();ok('Remove takes only theirs',JSON.stringify(s)==='[["Bench Press",[[80,5,0,false,false]]]]',JSON.stringify(s));});
  await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]])],async({plus})=>ok('everyone has it',await plus('Bench Press').count()===1),0,false);
  // A friend's page, no plan together: today and an older day, a new lift and one you already have.

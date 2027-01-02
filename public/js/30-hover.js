@@ -183,16 +183,25 @@ const muscleOf = (row) => row.dataset.muscle || (row.matches('.fleshEntry') ? 'f
 // The list of muscles the same (Marcus, 28 Dec: "when I hover in this list, it also shows that muscle", "Hover and click should be the same"):
 // the body shows the muscle, or CNS, exactly as after a click. Its text comes with the click only, so no row moves under the mouse.
 let musclePeek = null; /* a muscle, 'brain' for CNS, 'flesh' for Anatomy */
+let musclePeekOn = ''; /* the page it was lit on; empty once a click or a raised finger took over */
 const muscleShow = (key) => {
   if (key === musclePeek) return;
-  const was = musclePeek; musclePeek = key;
+  const was = musclePeek; musclePeek = key; musclePeekOn = key ? view.route : '';
   if (was === 'flesh') fleshShown(Boolean(key));
   const at = key === 'flesh' ? fleshRests() : key || view.musclePick || null, now = Boolean(key); /* at once; away from the list it goes back softly */
   if (document.querySelector('[data-body3d]')) body3d?.setSelected(at, now);
   if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(at, now);
+  muscleRows(at, key);
+};
+const muscleRows = (at, key) => {
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(at));
   for (const row of document.querySelectorAll('.muscleRow:is([data-action="pick-muscle"], .fleshEntry)')) row.classList.toggle('rests', muscleOf(row) === key);
 };
+// A redraw (a sync, a friend) while the mouse lies still: what it rests on stays lit. Every redraw put the light back to what was clicked, so it went
+// out under the mouse until you moved it (2 Jan). picked: what stands lit without the mouse.
+const muscleHeld = () => Boolean(musclePeek && musclePeekOn === view.route && !view.brain && !brief && muscleRest.can());
+const muscleLit = (picked) => (!muscleHeld() ? picked : musclePeek === 'flesh' ? fleshRests() : musclePeek);
+const muscleStays = () => { if (muscleHeld()) muscleRows(musclePeek === 'flesh' ? view.musclePick === 'brain' : true, musclePeek); };
 // The pill in the box that says where your words go (Marcus, 28 Dec: "it should be easier to select, maybe hover or something, on what
 // category"): rest on it and every place stands there, rest on a place and its part of the brain lights up, one click and it goes there.
 let placeRest = false, placeTimer = 0; /* the places are out only because the mouse rests there */

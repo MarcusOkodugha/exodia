@@ -559,7 +559,7 @@ const syncNow = () => {
       if (meta) syncState.metaSynced = sentMeta;
       const changed = applyIncoming(result);
       // Old exercise names the library has since renamed: saved like an edit by hand, so every device gets them.
-      if (renameOld() | tidyWarmups()) { /* both run */
+      if (renameOld() | tidyWarmups() | tidyTheirs()) { /* all run */
         replaying = true;
         save();
         replaying = false;

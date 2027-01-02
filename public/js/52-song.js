@@ -149,7 +149,7 @@ const strongOn = async (mine, lead) => {
   const { audio, other, loud, bed, synth, ac } = sound, now = ac.currentTime;
   clearTimeout(sound.resting); other.currentTime = STRONG_SPOT - lead / 1000; other.play();
   loud.gain.cancelScheduledValues(now); loud.gain.setValueAtTime(0.0001, now); loud.gain.setTargetAtTime(1, now, 0.9);
-  bed.gain.setTargetAtTime(0.0001, now + 0.3, 0.7); setTimeout(() => { if (!sound.tune) return; audio?.pause(); synth?.stop(); }, 4500);
+  bed.gain.setTargetAtTime(0.0001, now + 0.3, 0.7); setTimeout(() => { if (!sound.tune) return; soundStop(audio); synth?.stop(); }, 4500);
   Object.assign(sound, { audio: other, first: audio, tune: STRONG, beat: synth, synth: null }); soundMain(sound, 1, 0.3); return true;
 };
 /* what happened at the switch, without a word of his: how 1 heard, 0 not; why 1 it wasn't read, 5 it isn't on this device, 2 the sound stood still, 3 it wouldn't play, 4 it played
@@ -173,7 +173,7 @@ const strongSwap = async (mine, lead) => {
   const late = lead / 1000 - 0.6, spot = Math.max(0, STRONG_SPOT + own.shift - late), began = performance.now(); let why = 3;
   bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); await briefWait(mine, 500); clearTimeout(sound.resting);
   sound.swap = own; audio.pause(); audio.src = `${own.src}#t=${spot}`; if (ac.state !== 'running') ac.resume?.().catch(() => {});
-  let plays = false; audio.play().then(() => { plays = true; }, () => {});
+  let plays = false; const yes = () => { plays = true; }; audio.play().then(yes, () => {}); audio.addEventListener('playing', yes, { once: true }); /* also when you paused just then */
   const till = performance.now() + 2000; let heard = false, put = false;
   try {
     while (!heard && performance.now() < till) { await briefWait(mine, 40); if (!plays) continue; if (!put) { put = true; if (Math.abs(audio.currentTime - spot) > 0.5) audio.currentTime = spot; } why = ac.state !== 'running' ? 2 : 4; heard = audio.currentTime > spot + 0.02 && strongSounds(sound.probe); }
@@ -191,7 +191,7 @@ const strongBack = (sound, spot) => {
 /* back to the Wrap's song in the same way, in the quiet before the drop that is next in it: that one falls SONG_OVER from now, on the totals */
 const strongOff = (mine) => {
   const { sound } = mine; if (!sound?.tune) return;
-  if (sound.swap) { const { bed, ac } = sound; sound.tune = null; bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); setTimeout(() => { if (brief === mine && sound.swap) strongBack(sound, songBack(mine) + 0.5); }, 450); return; }
+  if (sound.swap) { const { bed, ac } = sound; sound.tune = null; bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); const back = () => { if (mine.hushed) setTimeout(back, 100); else if (brief === mine && sound.swap) strongBack(sound, songBack(mine) + 0.5); }; setTimeout(back, 450); return; /* never in the middle of a pause */ }
   const { first, other, loud, bed, ac, beat } = sound; Object.assign(sound, { audio: first, tune: null });
   if (beat) sound.synth = auraSynth(ac, bed); else if (!first.error && first.duration > SONG.end) first.currentTime = songBack(mine);
   let over = false; const cross = () => { if (over || sound.tune || ac.state === 'closed') return; over = true; const now = ac.currentTime; bed.gain.cancelScheduledValues(now); bed.gain.setTargetAtTime(1, now, 0.8); loud.gain.setTargetAtTime(0.0001, now + 0.2, 0.7); setTimeout(() => { if (!sound.tune) other.pause(); }, 4500); };

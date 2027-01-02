@@ -944,7 +944,7 @@ const handsScrollShow = (index) => {
   const list = handsList(), one = list[((index % list.length) + list.length) % list.length];
   if (inBrainNow()) { brainStep(one); return; }
   const [key] = one;
-  view.musclePick = key;
+  view.musclePick = key; musclePeekOn = '';
   body3d?.setSelected(key); if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.add('picking');
   for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
@@ -1804,9 +1804,9 @@ const laterSets = (day, date) => (day?.exercises || []).map((exercise) => {
   const name = strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name));
   const mine = (sessionFor(date)?.exercises || []).filter((one) => (findExerciseName(one.name) || one.name) === (findExerciseName(name) || name));
   if (!mine.length) return null;
-  const own = mine.flatMap((one) => one.sets), theirs = exercise.sets || [];
+  const own = mine.flatMap((one) => one.sets).filter((set) => !set.waits || !isBlank(set)), theirs = exercise.sets || [];
   const working = (sets) => sets.filter((set) => !set.warmup);
-  const more = theirs.length - own.length;
+  const more = theirs.length - Math.max(own.length, ...mine.map((one) => one.covers || 0)); /* covers: theirs that wait in grey */
   const missing = mine.some((one) => one.shared || one.from) ? more : Math.min(more, working(theirs).length - working(own).length);
   return missing > 0 ? { name: exercise.name, sets: theirs.slice(-missing), later: true } : null;
 }).filter(Boolean);
