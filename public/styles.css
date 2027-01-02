@@ -3414,6 +3414,7 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeHead, .timeFoot { display: grid; grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 14px; align-items: center; font-size: 13px; }
 .timeHead { height: 30px; }
 .timeline .timeDay { display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; padding-left: 18px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.timeline .timeDay:disabled svg { display: none; }
 .timeKind, .timeLevel, .timeFoot { color: color-mix(in srgb, currentColor 62%, transparent); }
 .timeKind { max-height: 30px; overflow: hidden; line-height: 15px; } /* two long names take two lines, never the strip */
 /* The day under the strip: its lifts beside its notes on a wide screen, under each other on the phone. Its height is the same whatever the day holds. */
