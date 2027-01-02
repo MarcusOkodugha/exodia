@@ -116,6 +116,8 @@ const run = async (desk, admin = true) => {
   say(spots.join() === 'Uppsala,Uppsala,,,,Lund,', 'where your twin is: what you wrote about them, never from a locked note; what they show themselves wins, and so does taking it back (Marcus, 29 Dec)', spots);
   say(!asked.length && !/Your most played|You wrote it down/.test(said), 'no scene for a song (Marcus, 29 Dec: "cut the music thing out")', { asked, said });
   say(/1 trip, /.test(said) && /Stockholm to Rome/.test(said) && !/Paris|Oslo/.test(said), 'this year\'s trip only', said); say(/You wrote 4 notes, most in Projects/.test(said), 'the notes of this year', said); say(!/SECRET|OLD/.test(said), 'never a locked note', said);
+  /* the picture to share stands over the end since v1182 (Marcus, 2 Jan): its cross leads on */
+  say(await until("document.querySelector('.shareOver.on [data-share=\"close\"]')", 20000), 'it ends with the picture you can share'); await ev(() => document.querySelector('[data-share="close"]').click()); await until("!document.querySelector('.shareOver')");
   await ev(() => brainClose()); await until('!view.brain && !veilBusy'); await page.waitForTimeout(900);
   const had = await line(); say(had.both[0]?.words === 'Your Wrapped 2026' && had.both[0].orange && had.glow === 2 && had.both.length === 1 && had.card[2] === home.card[2] && had.both[0].top === wrap.top, 'had, it says Your Wrapped 2026 (Marcus, 29 Dec), as warm as before (Marcus, 28 Dec), and nothing moved', { had, home });
   say(await start(), 'and again'); await until("time && placeNow() === 'log'", 30000); await page.waitForTimeout(1500);

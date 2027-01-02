@@ -694,6 +694,7 @@ const wrapHigh = async (mine) => {
     const each = (held ? 1.25 : 1.5) * bar * 1000, before = bars * bar * 1000, last = before - (best.length - 1) * each, tells = () => briefSay(mine, `Stronger in ${wrapTimes(list.length, 'place')}`, TIME_ICON, `${mine.first || 'You'} on ${wrapSince(mine)[0]}`); mine.spared = 0; let under = 0;
     const ready = held ? figure().liftReady(Number(best[0].set.kg)).catch(() => false) : null;
     if (!own) await songAgain(mine, Math.max(1500, before + lead)); const drop = on ? songSpot(mine, before + lead, 0, 0).at : own ? STRONG_SPOT : songNext(mine); /* already playing: on one of its bars */
+    const overall = wrapAs(mine, () => wrapOverall(year, list)), since = wrapSince(mine)[1].replace(' ', '\u00a0'); /* counted here: in the moment before the drop it took a quarter of a second of it */
     /* every lift goes up: the kilos on it count from the most you had lifted when the year began (Marcus, 30 Dec: "show cool lifts, show 290 deadlift") */
     for (const [at, { name, date, set, before: known, hadKg, only }] of [...best].reverse().entries()) {
       const top = wrapCount(mine, 'lift'), max = Number(set.kg), from = hadKg && hadKg < max ? hadKg : 0, began = performance.now(), top1 = at === best.length - 1; buzz(6);
@@ -708,7 +709,7 @@ const wrapHigh = async (mine) => {
     }
     if (view.musclePick) pickMuscle(null);
     /* the words: "Stronger in 13 places", never "muscles" (Marcus, 1 Jan: it "sounds so damn dumb"); "Leveled up 13 times" under The Level-Up and in the video, "13 areas stronger" in the picture */
-    const overall = wrapAs(mine, () => wrapOverall(year, list)), since = wrapSince(mine)[1].replace(' ', '\u00a0'); let whole = null;
+    let whole = null;
     /* every muscle that went up, once: the first on the drop, then one on a bar, many a little quicker, the highest last and in full (Marcus, 29 Dec: "show each muscle leveling up") */
     try {
       document.documentElement.classList.add('wrapLevels');
@@ -716,8 +717,8 @@ const wrapHigh = async (mine) => {
       let plan = levelPlan(list, drop || 0, songTune(mine)), late = 0;
       if (overall) { whole = wrapCount(mine, 'level'); overallSay(whole, overall, since, overall.from || overall.steps[0]); }
       for (const [at, { key, title, was, via, tier, level }] of list.entries()) {
-        const { pace, light, rest } = plan[at], onTheWay = plan[at].via, step = bar / 4;
-        if (!at) { await songLand(mine, light, 5000, [drop]); const now = songNow(mine); if (now !== null) plan = levelPlan(list, now + light / 1000, songTune(mine)); }
+        let { pace, light } = plan[at]; const { rest } = plan[at], onTheWay = plan[at].via, step = bar / 4;
+        if (!at) { const soon = songNow(mine), left = soon === null || !drop ? 0 : (drop - soon) * 1000 - 40; if (left < light && left > light * 0.6) { pace *= left / light; light = left; } /* a slow moment on the way: a little quicker, never a bar after the drop */ await songLand(mine, light, 5000, [drop]); const now = songNow(mine); if (now !== null) plan = levelPlan(list, now + light / 1000, songTune(mine)); }
         else if (plan[at].spot === null) { const now = songNow(mine), { one } = songTune(mine); if (now !== null) await songReach(mine, one + Math.ceil((now + light / 1000 - one) / step) * step, light); }
         else { const now = songNow(mine); if (now !== null) { const behind = now + light / 1000 - plan[at].spot - late; if (behind > 0.12) late += Math.ceil(behind / step * 2) * step / 2; /* a slow moment: on to the next half beat */ await songReach(mine, plan[at].spot + late, light); } }
         /* one line, one place: the muscle, and from which level to which, each in its own colour; the second lights up as the muscle does (Marcus, 30 Dec: "the text is so split up …
