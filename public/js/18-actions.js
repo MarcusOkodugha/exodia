@@ -1258,7 +1258,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'pick-muscle') {
     const key = target.dataset.muscle;
-    if (key === 'brain') { nervesTap(); return; } /* the row and the icon as the brain itself: once is on, again goes in (Marcus, 28 Dec: "When I click CNS and I click it again, the brain thing should really open") */
+    if (key === 'brain') { if (inBrainNow()) { brainBody(); pickMuscle('brain'); } /* Mind's own icon: out to the whole body with the cord and nerves lit */ else nervesTap(); return; } /* the row and the icon as the brain itself: once is on, again goes in (Marcus, 28 Dec: "When I click CNS and I click it again, the brain thing should really open") */
     pickMuscle(view.musclePick === key ? null : key);
     return;
   }

@@ -33,7 +33,7 @@ const songIn = (note) => {
 };
 const GROUPS_KEY = 'exodia.projects.open';
 const groupsShut = () => { try { return JSON.parse(kept(GROUPS_KEY) || '{}'); } catch { return {}; } };
-const groupOpen = (key) => groupsShut()[key] ?? !key.endsWith(KIND_ELSE);
+const groupOpen = (key) => (everyOn() && key !== STOIC_KEY /* not his own notes: as he left them */ ? !everyShut.has(key) : groupsShut()[key] ?? !key.endsWith(KIND_ELSE));
 const kindName = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 let treeWere = { key: '', groups: new Map(), of: new Map(), songs: new Map(), away: [] };
 // Every group there is and where each note of Projects stands: of: note id > group key.
@@ -155,7 +155,7 @@ const projTap = ({ target }) => {
   const { element } = writing || {}; if (element) { leaveNote(); element.blur(); }
   if (hang) { const note = notes.find((one) => one.id === hang.dataset.noteHang); if (note) projMove(() => { projHang(note, hang.dataset.to); beadsNow(); }); }
   else if (name) { naming = name.dataset.projName; const peeking = target.closest('.peekList'); if (peeking) peekDraw(); else syncBrainList(); const box = document.querySelector('.projField'); box?.focus({ preventScroll: true }); box?.select(); }
-  else { const { proj } = open.dataset; projMove(() => { const now = groupOpen(proj), here = view.brain?.note, at = here && projTree().of.get(here); keep(GROUPS_KEY, JSON.stringify({ ...groupsShut(), [proj]: !now })); if (now && at && (at === proj || at.startsWith(`${proj}/`))) view.brain = { ...view.brain, note: null }; }); }
+  else { const { proj } = open.dataset; projMove(() => { const now = groupOpen(proj), here = view.brain?.note, at = here && projTree().of.get(here); if (everyOn() && proj !== STOIC_KEY) { if (now) everyShut.add(proj); else everyShut.delete(proj); } else keep(GROUPS_KEY, JSON.stringify({ ...groupsShut(), [proj]: !now })); if (now && at && (at === proj || at.startsWith(`${proj}/`))) view.brain = { ...view.brain, note: null }; }); }
   return true;
 };
 const nameEnd = (box, keepIt) => { if (!naming) return; const key = naming; naming = null; if (keepIt) projNamed(key, box.value); box.blur(); setTimeout(() => { syncBrainList(); peekDraw(); }, 0); };

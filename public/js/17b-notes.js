@@ -968,7 +968,7 @@ const destTag = () => {
   if (where === 'find') return `<button class="modelTag destTag" data-action="note-flip" aria-label="Finds it in your notes. Tap to save it as a note">${ICONS.search}<span>Find</span></button>`;
   return placePill('log', 'Training', 'This is training');
 };
-const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() : view.listening ? '' : modelButton());
+const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() + placePicks() : view.listening ? '' : modelButton());
 const destShows = () => (notesOn() && findAsked() !== null) || notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || view.noteHeld && view.noteHeld === view.draft || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
 const noteChip = () => {
   if (deciding()) return decideChip(); /* 40-decide.js */
@@ -989,7 +989,6 @@ const noteMirror = () => {
 };
 // A pasted link offers the note it probably belongs to; "… lock" at the end offers to lock.
 const noteOffers = () => {
-  if (view.placeOpen && destShows()) return placePicks();
   if (visitsOffer()) return visitsOffer();
   if (view.noteAdd || destination() !== 'note') return '';
   if (/^\s*https?:\/\/\S+\s*$/.test(view.draft)) {
@@ -1103,7 +1102,7 @@ const noteRow = (note, words = [], dated = false) => {
         <button class="noteMeta" data-action="note-open" data-id="${note.id}" aria-expanded="${open}" aria-label="More about this note">${meta}</button>
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteStamp(note) : isoOf(note.at) === noteOn(note).iso ? clock(note.at) : noteOn(note).timed ? clock(noteOn(note).at) : ''}</span>
-      <span class="noteEnds">${placeSpot(note)}</span></div></div>
+      <span class="noteEnds">${placeCame(note)}</span></div></div>
     ${lines.length ? `<div class="noteLines">${linesHtml(note, words, open || note.meeting || treeOf(note) ? lines : lines.slice(-2))}</div>` : ''}
     ${noteFiles(note)}${madePanel(note)}${open ? noteOpened(note) : ''}
   </article>`;
@@ -1203,12 +1202,14 @@ const noteAction = (action, target) => {
     openChat(); view.focusDraft = true; render(); view.focusDraft = false;
     return;
   }
-  if (action === 'note-pick-open') { if (placeRests()) return; view.placeOpen = !view.placeOpen; redraw(); const row = document.querySelector('.placeMore') || document.querySelector('.placePicks'), on = row?.querySelector('[aria-pressed="true"]'); if (on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.clientWidth) / 2; return; } /* the place it is in now stands in sight, also one at the end of the row */
+  if (action === 'note-pick-open') { if (placeRests()) return; view.placeOpen = !view.placeOpen; syncDock(); return; }
   if (action === 'note-pick') {
+    if (placeRest && Math.hypot(mouseSpot[0] - placeCame[0], mouseSpot[1] - placeCame[1]) < 8) { placeRests(); return; } /* meant for the pill they just came out of: they stay */
+    placeRests(); placeTaken(target);
     const log = target.dataset.place === 'log', was = view.noteForce;
     Object.assign(view, { placeOpen: false, notePick: log ? null : target.dataset.place, noteForce: log ? 'training' : 'note' });
     if (log) view.noteLock = false; else if (was === 'training') view.noteAdd = null;
-    redraw(); if (view.brain && !log) brainDraft();
+    syncDock(); paintSlash(); if (view.brain && !log) brainDraft();
     return;
   }
   if (action === 'note-mind') { view.noteYes = true; redraw(); return; }
