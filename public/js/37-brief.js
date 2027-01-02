@@ -226,7 +226,7 @@ const briefWait = (mine, ms) => new Promise((done, not) => {
 // The line to drag works while the brief plays, as everywhere (Marcus, 28 Dec: "if I should be able to, then I should be able to"): which
 // line, or row of dots, lies under the finger. The dragging itself is the one in 20-gestures.
 const briefUnder = (event) => (!brief || brief.sand || veilBusy || event.target.closest('.briefOver button') ? null
-  : [...document.querySelectorAll('.timeline:not(.wrapTime) > .timeIn > .grabber, html.briefList .brainOne > .grabber, html.briefList .brainOne header')].find((one) => { const box = one.getBoundingClientRect(); return box.width && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom; }) || null);
+  : [...document.querySelectorAll('.timeline:not(.wrapTime) > .timeIn > .grabber, html.briefList .brainOne > .grabber, html.briefList .brainOne header')].find((one) => { const box = one.getBoundingClientRect(); return box.width && one.checkVisibility({ visibilityProperty: true }) /* in the Wrapped on the phone the days are there unseen: a tap in the middle pulled at their line */ && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom; }) || null);
 // To another place, in one dark. What is open now goes as it does by hand; `change` opens the next.
 const briefThere = async (mine, way, change, until = null) => {
   if (!mine.year) briefSay(mine, null); /* in the Wrap the words go on through the dark, so the screen is never empty (Marcus, 29 Dec: "it's because we're waiting, there's nothing") */

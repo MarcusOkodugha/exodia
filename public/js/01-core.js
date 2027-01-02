@@ -202,7 +202,8 @@ const dayLabelFresh = (iso) => {
   const today = todayIso();
   if (iso === today) return 'Today';
   if (iso === addDays(today, -1)) return 'Yesterday';
-  return (iso.slice(0, 4) === today.slice(0, 4) ? DAY_FORMAT : DAY_FORMAT_YEAR).format(parseIso(iso)).replace(',', '');
+  /* the last half year needs no year either: in January every day of December said 2026 and took the room of what you trained (Marcus, 2 Jan) */
+  return (iso.slice(0, 4) === today.slice(0, 4) || (iso < today && daysBetween(iso, today) < 180) ? DAY_FORMAT : DAY_FORMAT_YEAR).format(parseIso(iso)).replace(',', '');
 };
 // A length of time the way a person says it: "45 minutes", "1 hour", "1 hour and 26 minutes".
 const humanMinutes = (total) => {

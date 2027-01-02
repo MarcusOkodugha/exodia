@@ -36,6 +36,14 @@
    ],
    "words": "If I say a time, then show the distance. If I say the distance, then show both. If I say both, then take it as I said it (Marcus, 1 Jan 2027)",
    "answers": 2
+  },
+  {
+   "rules": [
+    "typed",
+    "rides"
+   ],
+   "words": "Marcus, 2 Jan 2027: \"Fix all\", to runs losing their distance",
+   "answers": 11
   }
  ],
  "answers": {
@@ -246,14 +254,14 @@
    "bänk 100 5": "{\"exercises\":[{\"name\":\"Bench Press\",\"sets\":[{\"kg\":\"100\",\"reps\":\"5\"}]}],\"cardioMinutes\":0}",
    "incline smith press 60 6 80 6": "{\"exercises\":[{\"name\":\"Incline Smith Bench\",\"sets\":[{\"kg\":\"60\",\"reps\":\"6\"},{\"kg\":\"80\",\"reps\":\"6\"}]}],\"cardioMinutes\":0}",
    "bench 100 3x5": "{\"exercises\":[{\"name\":\"Bench Press\",\"sets\":[{\"kg\":\"100\",\"reps\":\"5\"},{\"kg\":\"100\",\"reps\":\"5\"},{\"kg\":\"100\",\"reps\":\"5\"}]}],\"cardioMinutes\":0}",
-   "ran 5k in 27 minutes": "{\"exercises\":[],\"cardioMinutes\":27,\"cardioName\":\"Running\"}",
+   "ran 5k in 27 minutes": "{\"exercises\":[],\"cardioMinutes\":27,\"cardioName\":\"Running\",\"cardioMeters\":5000}",
    "bike 10 min intense": "{\"exercises\":[],\"cardioMinutes\":10,\"cardioName\":\"Cycling\",\"cardioEffort\":85}",
    "hammer curl 15x12 20x12": "{\"exercises\":[{\"name\":\"Hammer Curl\",\"sets\":[{\"kg\":\"15\",\"reps\":\"12\"},{\"kg\":\"20\",\"reps\":\"12\"}]}],\"cardioMinutes\":0}",
    "leg curl 40 10": "{\"exercises\":[{\"name\":\"Seated Leg Curl\",\"sets\":[{\"kg\":\"40\",\"reps\":\"10\"}]}],\"cardioMinutes\":0}",
    "sit ups 30": "{\"exercises\":[{\"name\":\"Sit-Up\",\"sets\":[{\"kg\":\"0\",\"reps\":\"30\"}]}],\"cardioMinutes\":0}",
    "1.5 kilometer bike": "{\"exercises\":[],\"cardioMinutes\":5,\"cardioName\":\"Cycling\",\"cardioMeters\":1500,\"cardioGuess\":true}",
    "bike 10 km in 30 min": "{\"exercises\":[],\"cardioMinutes\":30,\"cardioName\":\"Cycling\",\"cardioMeters\":10000}",
-   "ran 5k": "{\"exercises\":[],\"cardioMinutes\":30,\"cardioName\":\"Running\"}"
+   "ran 5k": "{\"exercises\":[],\"cardioMinutes\":30,\"cardioName\":\"Running\",\"cardioMeters\":5000,\"cardioGuess\":true}"
   },
   "rides": {
    "1.5 kilometer bike": "Cycling 1.5 km · ~5 minutes (Added Cycling 1.5 km · ~5 minutes)",
@@ -265,7 +273,7 @@
    "bike 100 m": "Cycling 100 m · ~1 minute (Added Cycling 100 m · ~1 minute)",
    "bike 40 km intense": "Cycling 40 km · ~1 h 36 min at 85% (Added Cycling 40 km · ~1 h 36 min)",
    "bike 2 hours": "Cycling ~36 km · 2 h (Added Cycling ~36 km · 2 h)",
-   "ran 5k": "Running 30 minutes (Added Running 30 minutes)",
+   "ran 5k": "Running 5 km (Added Running 5 km)",
    "walk 20 min": "Walk 20 minutes (Added Walk 20 minutes)",
    "twice, distance": "Cycling 4.5 km · ~15 minutes (Added Cycling 3 km · ~10 minutes)",
    "twice, time": "Cycling ~9 km · 30 minutes (Added Cycling ~6 km · 20 minutes)",
@@ -275,7 +283,15 @@
    "bike 10 min, no: 20": "Cycling ~6 km · 20 minutes (Movement is now 20 minutes)",
    "bike 1.5 km, no: it took 7 min": "Cycling 1.5 km · 7 minutes (Cycling is now 7 minutes)",
    "an old ride of 4 min": "Cycling 4 minutes ()",
-   "an old ride of 90 km": "Cycling 90 km ()"
+   "an old ride of 90 km": "Cycling 90 km ()",
+   "ran 5k in 27 minutes": "Running 5 km · 27 minutes (Added Running 5 km · 27 minutes)",
+   "ran 30 minutes, 5 km": "Running 5 km · 30 minutes (Added Running 5 km · 30 minutes)",
+   "swam 500 m": "Swimming 500 m (Added Swimming 500 m)",
+   "swam 500 meters in 15 min": "Swimming 500 m · 15 minutes (Added Swimming 500 m · 15 minutes)",
+   "sprang en mil": "Running 10 km (Added Running 10 km)",
+   "walk 3 km": "Walk 3 km (Added Walk 3 km)",
+   "ran 5k, no: it took 27 min": "Running 5 km · 27 minutes (Running is now 27 minutes)",
+   "ran 5k in 27 min, then 20 min": "Running 5 km · 27 minutes | Running 20 minutes (Added Running 20 minutes)"
   },
   "names": {
    "Leg Curl": "Seated Leg Curl",

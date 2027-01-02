@@ -1799,6 +1799,32 @@
    ]
   },
   "1169": {
+   "asked": "Marcus, 2 Jan 2027: \"Fix all\", to: runs losing their distance (only the minutes were kept)",
+   "also": [
+    {
+     "what": "Walks, hikes and rowing keep the distance too: the same line of code dropped it for all of them",
+     "yes": "His rule of 26 Dec, what looks the same is the same, and \"Fix all\", 2 Jan: told in the reply"
+    },
+    {
+     "what": "\"ran 5k\" without a time shows 5 km alone, where it showed 30 minutes he never said; the 30 minutes still count, as a run read by the AI always did",
+     "yes": "\"Fix all\", 2 Jan: told in the reply"
+    }
+   ]
+  },
+  "1170": {
+   "asked": "Marcus, 2 Jan 2027, with a picture of Wrapped: \"tapping in the middle doesn't pass it, and yeah, why does it look like this? Why do I see some stuff in the bottom after touching maybe the bottom bar?\"",
+   "also": []
+  },
+  "1171": {
+   "asked": "Marcus, 2 Jan 2027: \"Yes, all of it\", on a picture of old and new, to: Wrapped says 2026 instead of this year, Home drops the year on recent days, and the small faults are fixed",
+   "also": [
+    {
+     "what": "The year is gone from recent days everywhere a day is named the same way, not only on Home: the calendar's day, the sheet to move a day, lists of days. Up to 31 December none of them said it either",
+     "yes": "His rule of 26 Dec, what looks the same is the same, and \"Yes, all of it\", 2 Jan: told in the reply"
+    }
+   ]
+  },
+  "1172": {
    "asked": "Marcus, 2 Jan: \"If you can just make it faster, then make it faster, obviously.\", about the timeline check I had asked to loosen",
    "also": [
     {
