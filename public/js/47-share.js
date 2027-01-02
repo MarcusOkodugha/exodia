@@ -13,7 +13,7 @@ let share = null; /* { over, year, file, url, view } while it is open */
 let shareMade = null; /* the last one, so opening it again is there at once */
 const shareLink = () => `${location.origin}/join`;
 const shareOn = () => Boolean(wrapOn() && wrapYear() && body3dOn() && state.body?.kg && state.body?.sex && window.VideoEncoder && window.VideoFrame && wrapDays(wrapYear()).length > 1);
-/* its button stands under Wrapped 2026 in Mind, open when the Wrapped ends (52-wrap-friends.js); on Home until v1021: its icon looked as if a tap shared at once (Marcus, 29 Dec) */
+/* it opens by itself when your Wrapped has played to its end (Marcus, 2 Jan: "show them the share version"), and its button stands under Wrapped 2026 in Mind (52-wrap-friends.js); on Home until v1021: its icon looked as if a tap shared at once (Marcus, 29 Dec) */
 
 /* ---------- a video file ---------- */
 // The film's file (MP4): what the phone's own encoder gives, with the list of what is where in front, so it plays while it still loads.
@@ -280,10 +280,10 @@ const shareMake = async (mine, told, first) => {
 
 /* ---------- the page over the page ---------- */
 const shareSends = (file) => { try { return Boolean(!desktopQuery.matches && navigator.canShare?.({ files: [file] })); } catch { return false; } };
-const shareOpen = async () => {
+const shareOpen = async (ends = false) => { /* ends: straight from the end of your Wrapped, which has gone dark already */
   if (share || brief || !shareOn()) return;
   const year = wrapYear(), key = `${year.name}|${year.to}|${savedCount()}|${state.sessions.length}`, pictureKey = `${key}|${pictureTitle(year)}`, over = document.createElement('div'), sends = shareSends(new File([''], 'a.mp4', { type: 'video/mp4' }));
-  over.className = 'shareOver still'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-modal', 'true'); over.setAttribute('aria-label', `Share your ${wrapName(year)}`);
+  over.className = `shareOver still${ends ? ' on' : ''}`; over.setAttribute('role', 'dialog'); over.setAttribute('aria-modal', 'true'); over.setAttribute('aria-label', `Share your ${wrapName(year)}`);
   over.innerHTML = `<div class="shareStage" aria-hidden="true"></div><div class="shareTop"><div class="segment shareKind" role="group" aria-label="Share as">${['picture', 'video'].map((kind) => `<button class="segmentOption" data-share="${kind}" aria-pressed="${kind === 'picture'}">${kind === 'video' ? 'Video' : 'Picture'}</button>`).join('')}<span class="segmentKnob" aria-hidden="true"></span></div><button class="iconBtn" data-share="mute" aria-pressed="false" aria-label="Sound off" hidden>${AURA_SOUND}</button><button class="iconBtn" data-share="close" aria-label="Close">${ICONS.close}</button></div>
     <div class="shareFrame"><canvas width="${SHARE_WIDE}" height="${SHARE_HIGH}" aria-hidden="true"></canvas><video playsinline loop preload="auto" aria-label="Your ${wrapName(year)}"></video><img alt="Your ${wrapName(year)} as a picture"></div>
     <p class="shareSays" aria-live="polite"></p><div class="shareDo"><button class="textBtn clay" data-share="go" aria-disabled="true">${sends ? 'Share' : 'Save'} picture</button><button class="textBtn" data-share="link">Copy link</button></div>`;
