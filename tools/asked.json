@@ -1735,8 +1735,17 @@
    "also": []
   },
   "1163": {
-   "asked": "Marcus, 30 Dec: \"You're building the whole physique, then you're tearing it down\"; \"Only that one removes and comes in. And then make like a ghost thing showing you like you January 1st and you now … they are looking at each other. And this new one is obviously bigger, wider\"; \"Why is saying tap a face to see their year? It's not a face\"; \"The way the first song starts\"; \"Find a better part of it and start it earlier and have it for at least like 2 segments\"; \"those bars are touching the Exodia logo … it should stay stuck maybe in the top right … it can be only the logo, the 5 bars under is not needed\"; the bars slightly thicker; a name for the year: yes; \"One is enough\" (one trip); \"Really interrogate what you built. Have judges\"",
-   "also": []
+   "asked": "Marcus, 1 Jan: \"Really interrogate the app, find bugs, fix them, find have logging, find out how users are using it, and what should be better.\"",
+   "also": [
+    {
+     "what": "Admin's list of errors also shows where the app itself broke (the place in the code) and how often words were left unsent in the box, never the words",
+     "yes": "\"find have logging, find out how users are using it\", 1 Jan; told in the reply of 2 Jan, and his Yes to releasing it, by card"
+    },
+    {
+     "what": "Your Wrapped counts weeks from Monday to Sunday, as the picture you share already did, so its number of weeks can be one or two higher and the name of a year can change",
+     "yes": "\"find bugs, fix them\", 1 Jan: the two said 42 and 44; told in the reply of 2 Jan, and his Yes to releasing it, by card"
+    }
+   ]
   },
   "1164": {
    "asked": "Marcus, 2 Jan: \"Yes, and update the checks that they should be actually good and useful without draining usage for no reason\", to: a friend's Wrapped stopped halfway doesn't end in Mind with the faces, shall I look into it?",
