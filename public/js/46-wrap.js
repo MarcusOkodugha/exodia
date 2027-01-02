@@ -458,7 +458,8 @@ const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelect
 // The song, cut as the scenes need it, never moved while you hear it. It begins in its quiet, 19.6 seconds before its first drop (Marcus, 29 Dec: "it
 // starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It builds up
 // while you lock in, to its second drop; the next one that comes is the light over the first level that went up.
-const COUNT_LONG = 4800, ALL_LONG = 700, HEAP_SOON = 1050, WRAP_BEFORE = 19.6;
+const COUNT_LONG = 4800, ALL_LONG = 700, /* when the muscles close over you, they all stand before the plates come (Marcus, 2 Jan: "lagging and is not completed": the plates
+   came 0.7 s into it and cut it off half way). That time comes from before it: the light sets off sooner and the days are counted quicker, so the song and its drop stay */ BARE_SPARED = 1250, HEAP_SOON = 1050, WRAP_BEFORE = 19.6;
 const wrapSound = (spot = SONG.drops[0] - WRAP_BEFORE) => strongReady(briefSound(spot, ...(spot > SONG.drops[0] - WRAP_BEFORE ? [2.2] : [4, 1.6]))); /* the opening comes up softly, and is heard while you still look at what you tapped (Marcus, 30 Dec: "it feels like I almost double click because nothing is happening … do maybe half of that"); gone on from later it is there at once */
 /* `lead` ms before its next drop. It is only ever moved while nobody hears it: it goes down softly first */
 const songAgain = async (mine, lead) => {
@@ -472,8 +473,8 @@ const songAgain = async (mine, lead) => {
 // like armor on top"): your grown body steps back to its lines, the light runs up the cord twice and reaches the brain on the drop, and then the
 // muscles close over it from the feet up, each as a level-up builds one, in your own colours. All of it is what the anatomy already does (CNS, the
 // light of a note that lands, the build of Train Together), in the time the body turned in before: the Wrapped is no longer by it.
-const ARMOUR = [['calves'], ['quads', 'hamstrings', 'adductors'], ['glutes', 'lowerBack'], ['abs', 'upperBack'], ['chest', 'traps'], ['shoulders', 'rearDelts'], ['biceps', 'triceps'], ['forearms']], ARMOUR_LEAD = 2900, ARMOUR_LONG = 1700;
-const wrapArmour = () => { const one = wrapFigure(); one.setSelected(null); fleshShown(); one.buildSeq([ARMOUR], ARMOUR_LONG, { ghost: true, shine: 2.6 }); };
+const ARMOUR = [['calves'], ['quads', 'hamstrings', 'adductors'], ['glutes', 'lowerBack'], ['abs', 'upperBack'], ['chest', 'traps'], ['shoulders', 'rearDelts'], ['biceps', 'triceps'], ['forearms']], ARMOUR_LEAD = 2900, ARMOUR_SOON = 2300, ARMOUR_LONG = 1700, ARMOUR_GLOW = 1100;
+const wrapArmour = () => { const one = wrapFigure(); one.setSelected(null); fleshShown(); return new Promise((built) => { one.buildSeq([ARMOUR], ARMOUR_LONG, { ghost: true, shine: 2.6, flow: true, glow: ARMOUR_GLOW, built }).then(built); }); };
 const wrapCore = async (mine, drop) => { /* drop: when it falls, performance.now() */
   const one = wrapFigure(), until = (at) => briefWait(mine, Math.max(0, at - performance.now())), movement = partOf('training');
   try {
@@ -481,7 +482,7 @@ const wrapCore = async (mine, drop) => { /* drop: when it falls, performance.now
     one.brainFile(movement); await until(drop - 940); one.brainFile(movement); await until(drop);
     one.brainParis?.(-1, 1900);
   } catch (why) { one.setSelected(null); fleshShown(); throw why; }
-  wrapArmour();
+  return { stands: wrapArmour() };
 };
 // The lift you did the most sets of (Marcus, 30 Dec: "show your favorite lift"), of the big ones: nobody cares about a cable fly.
 const wrapYearSets = (year) => { const lifts = new Map(); for (const { date, exercises } of state.sessions) if (wrapIn(year, date)) for (const { name, sets } of exercises) { if (!wrapIsBig(name)) continue; const good = validSets({ sets }).filter((set) => !set.warmup && Number(set.reps) > 0); if (good.length) { if (!lifts.has(name)) lifts.set(name, []); lifts.get(name).push({ date, good }); } } return lifts; };
@@ -523,17 +524,18 @@ const wrapBody = async (mine) => {
   try {
     /* counted a little quicker, so that the song's first drop falls where the first car lands beside the plates (Marcus, 30 Dec: "maybe we can have the drop when all the
        plates are landing … we can start showing the plate earlier because we counted the tons a bit faster and got to that without feeling rushed") */
-    let ms = COUNT_LONG;
+    const spared = bare ? BARE_SPARED : 0; let ms = COUNT_LONG - spared, armour = null;
     try {
-      tick(); const now = songNow(mine), left = now === null || mine.sound.tune ? 0 : (SONG.drops[0] - now) * 1000, heavy = told && (part ? told.kg : all) > 0 && (kg || days.length), fits = left - (heavy ? heapLead(kg ? kg.length : days.length, part ? told.kg : all) + HEAP_SOON : 0) - ARMOUR_LEAD - ALL_LONG;
-      if (fits >= 3600 && fits <= 10500) { ms = fits; mine.heapAt = heavy ? SONG.drops[0] : null; }
+      tick(); const now = songNow(mine), left = now === null || mine.sound.tune ? 0 : (SONG.drops[0] - now) * 1000, heavy = told && (part ? told.kg : all) > 0 && (kg || days.length), fits = left - (heavy ? heapLead(kg ? kg.length : days.length, part ? told.kg : all) + HEAP_SOON : 0) - ARMOUR_LEAD - ALL_LONG - spared;
+      if (fits >= 3600 - spared && fits <= 10500 - spared) { ms = fits; mine.heapAt = heavy ? SONG.drops[0] : null; }
       if (time) await briefDays(mine, end, ms); else for (let at = 0, all = daysBetween(days[0], end); at <= all; at += 1) { clock = addDays(days[0], at); await briefWait(mine, ms / (all + 1)); }
     } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
     count.days = days.length; count.kg = part ? told?.kg || 0 : liftedBetween(year.from, year.to);
     /* all of it stands there, large and still, while the light runs up your spine and the muscles close over it */
     figure().faceMuscle('chest'); if (told) { show(); top.beat(); const { hours, each } = part ? {} : wrapHours(year); briefSay(mine, `All of ${year.name}`, TIME_ICON, part ? first : hours ? `${wrapTimes(hours, 'hour')} of training, ${each} on average` : 'Your training'); }
-    if (bare) await wrapCore(mine, performance.now() + ARMOUR_LEAD); else { figure().shineAll(2.6, 1800); await briefWait(mine, ARMOUR_LEAD); } buzz(12); /* you stand facing us for the pile that comes */
-    if (mine.heapAt) await songReach(mine, mine.heapAt, heapLead(kg ? kg.length : days.length, count.kg) + HEAP_SOON); else await briefWait(mine, ALL_LONG); /* a slow moment on the way is taken from this pause, never from the drop */
+    if (bare) armour = await wrapCore(mine, performance.now() + ARMOUR_SOON); else { figure().shineAll(2.6, 1800); await briefWait(mine, ARMOUR_LEAD); } buzz(12); /* you stand facing us for the pile that comes */
+    if (mine.heapAt) await songReach(mine, mine.heapAt, heapLead(kg ? kg.length : days.length, count.kg) + HEAP_SOON); else await briefWait(mine, bare ? ALL_LONG + BARE_SPARED + ARMOUR_LEAD - ARMOUR_SOON : ALL_LONG); /* a slow moment on the way is taken from this pause, never from the drop */
+    if (armour) { let whole = false; armour.stands.then(() => { whole = true; }); for (let more = 0; more < 10; more += 1) { await briefWait(mine, more ? 50 : 0); if (whole) break; } } /* however slow the phone, no muscle is cut off: the plates have half a second to spare for it */
   } finally { top.off(); if (bare && brief !== mine) { body3d.setSelected(null); fleshShown(); } else if (bare && mine.to !== undefined) { body3d.setSelected(null); fleshShown(true); } }
   if (part) {
     if (!told) return;
@@ -674,7 +676,7 @@ const levelPlan = (list, from, { bar, one }) => {
   return plan.map((each) => ({ ...each, rest: Math.max(150, 700 - Math.max(0, over) * 1000) }));
 };
 /* your best lift, when you are seen doing it: a deadlift only */
-const LIFT_IN = 2000, LIFT_BACK = 1200, LIFT_SPARED = 0.5; /* ms into it and back; bars */
+const LIFT_IN = 2000, LIFT_BACK = 1200, LIFT_SPARED = 0.5, LIFT_CLIMB = 0.5; /* ms into it and back; bars: from the end of the climb, and from the climb itself */
 const wrapHeld = (best) => best?.name === 'Deadlift' && Number(best.set.kg) >= 40 && !reducedMotion.matches && typeof wrapFigure()?.liftReady === 'function';
 const levelSteps = (via) => via.map(([from, , name]) => ({ color: TIER_COLOURS[name], level: from + 0.5, fin: levelFinish(from) })); /* as the body draws them */
 const wrapHigh = async (mine) => {
@@ -686,10 +688,10 @@ const wrapHigh = async (mine) => {
     const grew = wrapAs(mine, () => wrapLevels(year)).length ? null : wrapWas(mine, end), then = grew || mine.held && wrapAs(mine, () => growPerson(timeTrained(end))); if (then) { const held = mine.held; mine.held = null; figure().prepare?.([then, wrapAs(mine, () => growPerson(timeTrained(end)))]); mine.held = held; } /* you as in January, for the end of it */
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR. A lift takes a bar and a half */
-    const list = wrapSides([...ups].reverse()), onWay = list[0]?.via.length ? LEVEL_SOON : 0 /* the first one's levels on the way are paid by the words before it */, intro = ups.length ? 2000 - onWay : 0, falls = ups.length ? LEVEL_LIGHT + onWay : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, held = wrapHeld(best[0]), bars = best.length * 1.5 + (held ? 1 + (mine.spared ? LIFT_SPARED : 0) : 0) /* also for a song that starts here: a friend's came a bar too soon, and took it from the lifts */, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, bars * STRONG.bar * 1000 + lead)), { bar } = songTune(mine);
+    const list = wrapSides([...ups].reverse()), onWay = list[0]?.via.length ? LEVEL_SOON : 0 /* the first one's levels on the way are paid by the words before it */, intro = ups.length ? 2000 - onWay : 0, falls = ups.length ? LEVEL_LIGHT + onWay : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, held = wrapHeld(best[0]), bars = best.length * 1.5 + (held ? 1 + (mine.spared || 0) : 0) /* also for a song that starts here: a friend's came a bar too soon, and took it from the lifts */, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, bars * STRONG.bar * 1000 + lead)), { bar } = songTune(mine);
     /* the lift you are seen doing stands longer, the front and the side (Marcus, 2 Jan: "show the deadlift section for longer … cut some time somewhere else … but timing stay the same, like the drops"):
        the smaller lifts before it give a quarter of a bar each, the end of "You locked in" half a bar, and the way back is under the next words. All of it together is as long as before */
-    const each = (held ? 1.25 : 1.5) * bar * 1000, before = bars * bar * 1000, last = before - (best.length - 1) * each, tells = () => briefSay(mine, `Stronger in ${wrapTimes(list.length, 'place')}`, TIME_ICON, `${mine.first || 'You'} on ${wrapSince(mine)[0]}`); mine.spared = false; let under = 0;
+    const each = (held ? 1.25 : 1.5) * bar * 1000, before = bars * bar * 1000, last = before - (best.length - 1) * each, tells = () => briefSay(mine, `Stronger in ${wrapTimes(list.length, 'place')}`, TIME_ICON, `${mine.first || 'You'} on ${wrapSince(mine)[0]}`); mine.spared = 0; let under = 0;
     const ready = held ? figure().liftReady(Number(best[0].set.kg)).catch(() => false) : null;
     if (!own) await songAgain(mine, Math.max(1500, before + lead)); const drop = on ? songSpot(mine, before + lead, 0, 0).at : own ? STRONG_SPOT : songNext(mine); /* already playing: on one of its bars */
     /* every lift goes up: the kilos on it count from the most you had lifted when the year began (Marcus, 30 Dec: "show cool lifts, show 290 deadlift") */
@@ -805,9 +807,11 @@ const wrapLocked = async (mine, turn) => {
       requestAnimationFrame(tick);
     };
     const { ms, drop } = songSpot(mine, CLIMB_LONG, own ? 2600 : 2000, 12500); /* a slow phone that is a second or two late still lands on the drop: at 5000 it missed it, and the level-ups went back to that same drop */ if (prs.length) briefSay(mine, 'And this is what came of it', TIME_ICON, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`);
-    requestAnimationFrame(tick); await briefDays(mine, turn.to, ms); if (drop) mine.dropped = true;
+    /* the days go by half a bar quicker, and the lift you are seen doing has it (Marcus, 2 Jan: "show deadlift slightly longer"); never where a drop waits at the end */
+    const quick = !drop && wrapHeld(mine.best) ? LIFT_CLIMB : 0;
+    requestAnimationFrame(tick); await briefDays(mine, turn.to, ms - quick * songTune(mine).bar * 1000); if (drop) mine.dropped = true;
     coming = false; if (prs.length) { top.say(prs.length, `${prs.length === 1 ? 'PR' : 'PRs'} since that day`); top.beat(); }
-    if (!own) figure().shineAll(2.6, 1800); buzz(12); mine.spared = wrapHeld(mine.best); await songBeat(mine, mine.spared ? 2600 - LIFT_SPARED * songTune(mine).bar * 1000 : 2600);
+    if (!own) figure().shineAll(2.6, 1800); buzz(12); mine.spared = wrapHeld(mine.best) ? LIFT_SPARED + quick : 0; await songBeat(mine, mine.spared ? 2600 - LIFT_SPARED * songTune(mine).bar * 1000 : 2600);
     /* the number stays as long as the words under it do */
     if (prs.length && brief === mine) { const last = top, { words } = mine, off = setInterval(() => { if (brief === mine && mine.words === words) return; clearInterval(off); last.off(); }, 60); top = null; }
   } finally { coming = false; top?.off(); lift(); if (hello.classList.contains('mid')) wrapHelloOff(mine); }
