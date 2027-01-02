@@ -139,7 +139,7 @@ const checks = [
   }],
   // Marcus has asked for this many times and it was undone again and again (v352, v539, v540): + opens Quick add with
   // the lifts filling the panel and only a peek of the log above, and it stays open while you tap lift after lift.
-  ['Plus: lifts fill the panel, the log only peeks; tapping a lift shows it ready to edit, Undo in the top bar of its day', { log: Array.from({ length: 8 }, (_, index) => ({ at: Date.now() - (index + 1) * 3600000, said: `bench 100 for 5 note ${index}`, did: ['Added Bench Press 1 set to Today'] })) }, async (page, setup) => {
+  ['Plus: lifts fill the panel, the log only peeks; tapping a lift shows last time in grey, nothing logged, Undo in the top bar of its day', { log: Array.from({ length: 8 }, (_, index) => ({ at: Date.now() - (index + 1) * 3600000, said: `bench 100 for 5 note ${index}`, did: ['Added Bench Press 1 set to Today'] })) }, async (page, setup) => {
     await press(setup, page.locator('[data-action="open-quick"]').first());
     await until(page, 'Quick add panel did not open', () => page.locator('.dock .sheet .quickAdd').first().isVisible());
     await page.waitForTimeout(1000);
@@ -155,20 +155,20 @@ const checks = [
     if (!first) throw new Fail('no Quick add inside the panel');
     if (first.peek > 130) throw new Fail(`the log takes ${first.peek}px above Quick add; it should only peek (130px at most)`);
     if (first.shown < 6) throw new Fail(`only ${first.shown} Quick add buttons fully in view; the lifts should fill the panel (6 or more)`);
-    // Tapping a lift (Marcus, 28 Nov): the panel steps aside, the lift is in view with its weight box focused, and
+    // Tapping a lift (Marcus, 28 Nov): the panel steps aside, the lift is in view, last time's set in grey until you tap it (2 Jan), and
     // Undo sits next to its name and takes it off again.
     await press(setup, page.locator('.quickAdd [data-action="pick"][data-name="Squat"]').first());
     await until(page, 'tapping Squat did not add it to today', async () => (await todaySets(page, 'Squat')).length > 0);
     await page.waitForTimeout(500);
     const seen = await page.evaluate(() => {
-      const box = document.activeElement;
+      const box = document.querySelector('.session.open .lastTap');
       const lift = box?.closest?.('.exercise');
       const dock = document.querySelector('.dock')?.getBoundingClientRect().top || innerHeight;
       const r = lift?.getBoundingClientRect();
-      return { field: box?.dataset?.field || '', name: lift?.querySelector('.exNameText')?.textContent || '', inView: Boolean(r && r.top >= 40 && r.top < dock), undo: Boolean(lift?.closest('.session')?.querySelector('.headRow .dayUndo')), open: Boolean(document.querySelector('.dock .sheet:not(.leaving) .quickAdd')) };
+      return { logged: sessionSets(sessionFor(todayIso())), name: lift?.querySelector('.exNameText')?.textContent || '', inView: Boolean(r && r.top >= 40 && r.top < dock), undo: Boolean(lift?.closest('.session')?.querySelector('.headRow .dayUndo')), open: Boolean(document.querySelector('.dock .sheet:not(.leaving) .quickAdd')) };
     });
     if (seen.open) throw new Fail('Quick add stayed open over the lift you just tapped');
-    if (seen.field !== 'kg' || seen.name !== 'Squat') throw new Fail(`after tapping Squat the focus is on ${seen.field || 'nothing'} of ${seen.name || 'no lift'}, not Squat's weight`);
+    if (seen.logged || seen.name !== 'Squat') throw new Fail(`after tapping Squat ${seen.logged} sets are logged and the grey set is of ${seen.name || 'no lift'}`);
     if (!seen.inView) throw new Fail('the added Squat is not in view');
     if (!seen.undo) throw new Fail('no Undo in the top bar of the day Squat was added to');
     await press(setup, page.locator('.headRow .dayUndo').first());

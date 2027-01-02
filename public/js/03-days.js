@@ -91,8 +91,8 @@ const nextUp = (session, exercise) => {
   return { kg: String(kg), reps: String(same?.reps ?? sets.at(-1).reps), ...(same?.warmup ? { warmup: true } : {}), usual: Boolean(same) };
 };
 /* A lift just put on today by Quick add (Marcus, 2 Jan, yes to "show it grey until you tap"): nothing is logged for you, its one set is
-   still empty and where it stands you see last time's first set in grey, from the step + always started at (usualStart). */
-const waitsGrey = (session, exercise) => exercise.sets.length === 1 && exercise.sets[0].kg === '' && exercise.sets[0].reps === '' && lastFor(session, exercise).length > 0;
+   still empty (waits: a row you emptied yourself to type it again stays a row) and where it stands you see last time's first set in grey, from the step + always started at (usualStart). */
+const waitsGrey = (session, exercise) => exercise.sets.length === 1 && Boolean(exercise.sets[0].waits) && exercise.sets[0].kg === '' && exercise.sets[0].reps === '' && lastFor(session, exercise).length > 0;
 /* On the way up the easy sets are warm-ups, by the same rule + always marked them with (markWarmups). */
 const onTheWay = (session, { name, sets }, set) => { const before = sets.filter((one) => one.kg !== ''); return set.warmup || !before.every((one) => one.warmup) ? set : { ...set, warmup: Boolean(markWarmups(name, [...before, { kg: set.kg, reps: set.reps }], session.date).at(-1).warmup) }; };
 /* The rows of a lift in order: { index } a set of today, { at, set } one of last time's, index where it would go in. */

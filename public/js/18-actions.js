@@ -1763,7 +1763,7 @@ document.addEventListener('click', (event) => {
     }
     const last = usualStart(name, day);
     // Warm-ups by markWarmups: a big lift's easy sets at the start (under 80% of your strength), nothing else.
-    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last && !(day === todayIso()) ? markWarmups(name, last.map((set) => ({ kg: set.kg, reps: set.reps })), day) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
+    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last && !(day === todayIso()) ? markWarmups(name, last.map((set) => ({ kg: set.kg, reps: set.reps })), day) : [{ kg: '', reps: '', ...(day === todayIso() ? { waits: true } : {}) }] }] }, day), `Add ${name}`);
     // You see it land (Marcus, 28 Nov): the panel steps aside, the lift sits in view on its day with the first weight
     // box ready to type in, and Undo waits next to its name instead of a banner over what you're doing.
     buzz(8);
