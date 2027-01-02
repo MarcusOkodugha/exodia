@@ -67,7 +67,9 @@ const run = async (how) => {
     await page.waitForFunction('brief?.up', null, { timeout: 30000 }); await page.waitForTimeout(2300); await shot('level'); const was = (await at()).held;
     await go('year'); now = await at(); say(now.part === 'year' && !now.own && !now.paused && now.song > 24 && now.song < 36 && now.held >= was && !now.wrong && now.loud > 0.5, `${how}: back to Your year: the Wrap's song at its spot, the muscles in January again`, now); await shot('year'); await page.waitForTimeout(3000); await shot('year2');
     await go('locked'); now = await at(); say(now.part === 'locked' && (now.own ? now.song > 145 && now.song < 156 : now.song > 138 && now.song < 150) && !now.wrong, `${how}: You locked in, in the quiet before the second drop`, now); await shot('locked');
-    await page.waitForFunction('brief?.dropped', null, { timeout: 25000 }).catch(() => {}); now = await at(); say(Math.abs(now.song - 160.15) < 0.8, `${how}: and its end is that drop`, now);
+    /* since v1123 his own song goes on from there into the level-ups; the Wrap's own has its second drop there */
+    await page.waitForFunction("brief?.dropped || brief?.scenes[brief.at].part === 'levels'", null, { timeout: 40000 }).catch(() => {}); now = await at();
+    if (now.own) say(now.part === 'levels' && !now.paused && now.song > 153.24 && !now.wrong, `${how}: and his own song goes on into the level-ups`, now); else say(Math.abs(now.song - 160.15) < 0.8, `${how}: and its end is that drop`, now);
     await go('last'); now = await at(); say(now.part === 'last' && !now.own && now.song > 272 && now.song < 284 && now.held === null && !now.today, `${how}: the end, your body as it is today`, now); await shot('last');
     if (how === 'mouse') { const from = await strip(); await ev(() => brief.strip.scroll.focus()); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(2500); say((await strip()).here < from.here, `${how}: an arrow goes one back, and it plays`, await strip()); }
     if (how === 'mouse') { await page.mouse.move(700, 300, { steps: 3 }); await page.waitForTimeout(1300); say(!(await at()).up, `${how}: the mouse away, they go`); }
