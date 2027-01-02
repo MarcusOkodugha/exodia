@@ -47,9 +47,45 @@ const mindFound = () => {
 const MIND_FIRST = 12, MIND_MORE = 12, MIND_AHEAD = 1800; /* px: a few at a time and well ahead, so the hardest flick never meets the end or a slow moment */
 let mindShown = MIND_FIRST, mindWas = MIND_FIRST; /* and in the part you were in before */
 const mindNewest = () => inProjects(byTouch(brainNotes().filter(listed)));
-const mindList = () => (view.brain.find ? mindFound() : mindNewest());
+const mindList = () => (view.brain.find ? mindFound() : everyOn() && !desktopQuery.matches ? everyList() : mindNewest());
 const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
 const mindPart = (part) => { const list = [...(notesOn() && BRAIN_PARTS[part].id === 'work' ? projNotes() : notesIn(part)).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)]; return notesOn() && BRAIN_PARTS[part].id === 'training' ? trainingFirst(list) : list; };
+/* ---------- every category open at once (Marcus, 2 Jan: "button close to category section where you can expand everything so you can start
+   viewing, overview, editing and actually using the notes") ---------- */
+// Nothing of its own: on the computer every row of the list stands open as a row the mouse unfolded, whole (30-hover.js), on the phone Newest's page
+// goes through the categories one after another. It stays as you left it. everyShut: what you folded away meanwhile, a part or a group in Projects.
+const everyShut = new Set(), EVERY_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="up" d="M7 9l5-5 5 5"/><path class="down" d="M7 15l5 5 5-5"/></svg>';
+const EVERY_AT = () => ({ top: 0, shown: Infinity, whole: true });
+const everyOn = () => Boolean(view.brain && (view.mindEvery ??= Boolean(kept('exodia.mindEvery'))) && !view.brain.body && !view.brain.find && !brief);
+const everyHas = (index) => typeof index === 'number' && everyOn() && !everyShut.has(index) && mindPart(index).length > 0;
+const everyKeep = () => { if (!desktopQuery.matches || !everyOn()) return; for (const index of BRAIN_PARTS.keys()) { if (everyHas(index) && view.brain.sel !== index) { peeked.add(index); peekAt.set(index, EVERY_AT()); } } mindShown = Infinity; };
+const everyList = () => [...BRAIN_PARTS.keys()].flatMap((index) => mindPart(index));
+const everyRows = (list, before = null) => {
+  let out = '', from = 0;
+  while (from < list.length) {
+    const { place } = list[from], part = partOf(place), same = before?.place === place; let to = from; while (to < list.length && list[to].place === place) to += 1;
+    if (!same) out += `<p class="everyHead" style="--rowc:var(${BRAIN_PARTS[part].color})"><i></i>${BRAIN_PARTS[part].name}</p>`;
+    out += inGroups(list.slice(from, to), (note) => noteLine(note), same ? before : null, place); before = list[to - 1]; from = to;
+  }
+  return out;
+};
+const everyTool = (here = true) => { const on = here && everyOn(); return notesOn() && brainNotes().length > 1 ? `<button class="mindTool everyTool" data-mind="every" aria-pressed="${on}" aria-label="${on ? 'Close all notes' : 'Open all notes'}">${EVERY_ICON}<span>${on ? 'Close all' : 'Open all'}</span></button>` : ''; }; /* here: false in one part on the phone, where a tap goes to all of them */
+const everyEdge = (side) => side.classList.toggle('up', side.scrollTop > 1); /* scrolled: the words go out softly under it */
+document.addEventListener('scroll', ({ target }) => { if (desktopQuery.matches && target.classList?.contains('brainList')) everyEdge(target); }, { capture: true, passive: true });
+/* on the computer it stands over the list, level with the cross, so it stays in reach however far you have scrolled */
+const everyDraw = () => {
+  const html = desktopQuery.matches && view.body3dOpen && view.brain && !view.brain.body && !view.brain.find ? everyTool() : '', had = document.querySelector('body > .everyTool');
+  if (had?.outerHTML === html) return;
+  if (!html) { had?.remove(); return; }
+  if (had) had.outerHTML = html; else document.body.insertAdjacentHTML('beforeend', html);
+};
+const everySet = (on) => {
+  view.mindEvery = on; keep('exodia.mindEvery', on ? '1' : ''); everyShut.clear();
+  if (!desktopQuery.matches) { brainGo({ sel: null, note: null }); mindShown = MIND_FIRST; syncBrainList(); if (inside) insideHome(); const page = document.querySelector('.brainOne .bnPage'), grab = document.querySelector('.brainOne .grabber'); if (page) page.scrollTop = 0; if (grab) { const it = grabOf(grab); it.set(on ? it.most : it.usual, true); grabSave(); } return; }
+  if (on) { for (const index of BRAIN_PARTS.keys()) if (everyHas(index)) peekOpen(index); everyDraw(); return; }
+  for (const index of peeked) peekAt.set(index, EVERY_AT()); /* they fold from the height they have */
+  brainGo({ sel: null, note: null }); peekShut(); const side = document.querySelector('.b3dList.brainList'); if (side) side.scrollTop = 0;
+};
 const mindHere = () => (view.brain.sel === null ? mindList() : mindPart(view.brain.sel));
 const mindSeen = () => { const list = mindHere(); mindShown = Math.max(mindShown, list.findIndex((note) => note.id === view.brain.note) + 1); return list.slice(0, mindShown); };
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
@@ -69,7 +105,7 @@ const mindMore = () => {
   const from = mindShown; mindShown += MIND_MORE;
   const shown = new Set([...lines].map((line) => line.dataset.line));
   const one = last.closest('.brainOne'), back = one && !view.brain.find && memoryCard() && view.memory?.note.id; /* it stands on top as a memory, not a second time further down */
-  const rows = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back), added = view.brain.sel !== null && BRAIN_PARTS[view.brain.sel].id === 'work' ? inGroups(rows, (note) => noteLine(note), brainNotes().find((note) => note.id === last.dataset.line), 'work') : rows.map((note) => noteLine(note)).join('');
+  const rows = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back), added = one && view.brain.sel === null && everyOn() ? everyRows(rows, brainNotes().find((note) => note.id === last.dataset.line)) : view.brain.sel !== null && BRAIN_PARTS[view.brain.sel].id === 'work' ? inGroups(rows, (note) => noteLine(note), brainNotes().find((note) => note.id === last.dataset.line), 'work') : rows.map((note) => noteLine(note)).join('');
   last.insertAdjacentHTML('afterend', added);
   if (one?.page) one.page = `${one.page.slice(0, -'</div>'.length)}${added}</div>`; /* as brainPage() would write it */
   if (frontAt) frontAt.push(...frontLines(box, [...box.querySelectorAll('.bnNote:not(.peekList *)')].slice(lines.length)));
@@ -117,6 +153,7 @@ document.addEventListener('click', (event) => {
   const { mind, tag, name } = hit.dataset, { element } = writing || {};
   if (element) { leaveNote(); element.blur(); }
   if (mind === 'clear') brainGo({ sel: null, note: null });
+  else if (mind === 'every') everySet(hit.getAttribute('aria-pressed') !== 'true');
   else if (mind === 'all') brainGo({ sel: null, note: null, all: !view.brain.all });
   else if (mind === 'about') brainGo({ sel: null, note: null, find: { query: name, tag } });
 }, true);
@@ -142,8 +179,59 @@ const placePicks = () => {
   if (!view.placeOpen) return '';
   const speaking = view.listening || Boolean(view.voiceBlob), where = speaking ? (view.noteForce === 'training' ? null : 'note') : destination(), text = speaking ? view.heardSoFar || '' : stripped(view.draft).text;
   const day = noteSession(), now = where !== 'note' || (!speaking && noteMaybe()) ? 'training log' : boxDay(text) ? 'day' : text.length > 2 || view.notePick ? placeGoes(text) : '';
-  return `<div class="placePicks${day ? ' withDay' : ''}" role="group" aria-label="Where it goes">${day ? `<button class="chip" data-action="note-pick" data-place="day" aria-pressed="${now === 'day'}"><span class="chipFace">${dot('training')}${workoutName(day.date)}</span></button><div class="placeMore">` : ''}${PLACES.map((place) => `<button class="chip" data-action="note-pick" data-place="${place.id}" aria-pressed="${now === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}<button class="chip" data-action="note-pick" data-place="log" aria-pressed="${now === 'training log'}"><span class="chipFace">${dot('log')}Training log</span></button>${day ? '</div>' : ''}</div>`;
+  const chip = (id, name, on) => `<button class="chip" data-action="note-pick" data-place="${id}" aria-pressed="${on}"><span class="chipFace">${dot(id === 'day' ? 'training' : id)}${name}</span></button>`;
+  return `<div class="placePicks" role="group" aria-label="Where it goes"><div class="placeRow"><div class="placeTrack"><i class="placeDrop" aria-hidden="true"></i>${day ? chip('day', workoutName(day.date), now === 'day') : ''}${PLACES.map((place) => chip(place.id, place.name, now === place.id)).join('')}${chip('log', 'Training log', now === 'training log')}</div></div></div>`;
 };
+// The pill itself is the row (Marcus, 2 Jan: "when selecting category in pill it is weird how categories are shown somewhere else than the pill, maybe
+// they should scroll, have liquid motion"): it flows out to the send button with the places in it, scrolling under your finger, a drop of light
+// runs to the one you are on, and what you pick flows back into a pill. What it lies over steps aside meanwhile, nothing else moves.
+const PLACE_FLOW = { duration: 420, easing: 'cubic-bezier(0.22, 1.12, 0.36, 1)' };
+let placeWas = null, placeOn = null, placeOut = null; /* the row as it was last drawn: { left, drop }; the place under the mouse; what you picked, on its way back into the pill */
+const placeDropTo = (row, chip, flow = true) => {
+  const drop = row.querySelector('.placeDrop'); if (!drop) return;
+  const to = chip ? [chip.offsetLeft, chip.offsetWidth] : null, was = drop.at; drop.at = to; if (placeWas) placeWas.drop = to;
+  if (String(was) === String(to) && drop.style.left) return;
+  drop.style.opacity = to ? '1' : '0'; if (!to) return;
+  drop.style.left = `${to[0]}px`; drop.style.width = `${to[1]}px`;
+  if (!flow || !was || String(was) === String(to) || reducedMotion.matches) return;
+  /* its front goes first and its tail follows, so it stretches on the way as a drop does */
+  const now = drop.getAnimations().length ? [drop.offsetLeft, drop.offsetWidth] : was, left = Math.min(now[0], to[0]), wide = Math.max(now[0] + now[1], to[0] + to[1]) - left, px = ([at, width]) => ({ left: `${at}px`, width: `${width}px` });
+  drop.getAnimations().forEach((one) => one.cancel());
+  drop.animate([{ ...px(now), easing: 'cubic-bezier(0.3, 0, 0.5, 1)' }, { ...px([left, wide]), offset: 0.38, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }, px(to)], { duration: 360 });
+};
+const placeStands = (row) => row.querySelector(`[data-place="${placeOn}"]`) || row.querySelector('[aria-pressed="true"]');
+const placeFlow = (chip) => { const row = document.querySelector('.dock .placeRow'); placeOn = chip?.dataset.place || null; if (row) placeDropTo(row, placeStands(row)); }; /* under the mouse; away from it, back to where it goes now */
+// After every drawing of the box: the row stands where it stood, or flows out of the pill if it just came.
+const placeDrawn = () => {
+  const box = document.querySelector('.dock .placePicks'), row = box?.firstElementChild;
+  if (!box) { if (placeOut) placeBack(); placeWas = placeOn = null; return; }
+  const on = row.querySelector('[aria-pressed="true"]');
+  if (row.drawn) { placeDropTo(row, placeStands(row)); return; }
+  row.drawn = true; sideways(row, row); row.addEventListener('scroll', () => { if (placeWas) placeWas.left = row.scrollLeft; }, { passive: true });
+  if (placeWas) { row.scrollLeft = placeWas.left; row.querySelector('.placeDrop').at = placeWas.drop; placeDropTo(row, placeStands(row)); return; }
+  if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; /* the place it is in now stands in the middle, so you see that it goes on both ways */
+  placeDropTo(row, on, false); placeWas = { left: row.scrollLeft, drop: row.querySelector('.placeDrop').at };
+  const pill = box.parentElement.querySelector('.destTag'); if (pill && !reducedMotion.matches) placeMoves(box, pill, on, false);
+};
+// Between the pill and the row, either way: the glass grows or closes at its right end, the words travel so the picked one stands on the pill's own.
+const placeMoves = (box, pill, on, back) => {
+  const from = box.getBoundingClientRect(), { width, left } = pill.getBoundingClientRect(), face = on?.getBoundingClientRect(), dx = face ? left - face.left : 0;
+  const steps = (one, two) => (back ? [two, one] : [one, two]);
+  box.animate(steps({ clipPath: `inset(0 ${Math.max(0, from.width - width)}px 0 0 round 18px)` }, { clipPath: 'inset(0 0 0 0 round 18px)' }), back ? { duration: 300, easing: GLIDE } : PLACE_FLOW);
+  return box.querySelector('.placeTrack').animate(steps({ transform: `translateX(${dx}px)` }, { transform: 'none' }), back ? { duration: 300, easing: GLIDE } : PLACE_FLOW);
+};
+const placeTaken = (chip) => { const box = chip.closest('.dock .placePicks'); placeOut = box && !reducedMotion.matches ? { box: box.cloneNode(true), left: box.firstElementChild.scrollLeft, place: chip.dataset.place, was: box.querySelector('.placeDrop').at } : null; };
+// The choice is made at once; what flows back is only its picture, over the new pill.
+const placeBack = () => {
+  const { box, left, place, was } = placeOut, slot = document.querySelector('.dock .destSlot'), pill = slot?.querySelector('.destTag'); placeOut = null;
+  if (!pill) return;
+  box.classList.add('going'); box.inert = true; box.setAttribute('aria-hidden', 'true'); for (const one of box.querySelectorAll('button')) { one.removeAttribute('data-action'); one.tabIndex = -1; one.setAttribute('aria-pressed', String(one.dataset.place === place)); }
+  slot.closest('.promptBar').append(box); const row = box.firstElementChild, on = row.querySelector('[aria-pressed="true"]'); row.scrollLeft = left; row.querySelector('.placeDrop').at = was; placeDropTo(row, on);
+  const end = placeMoves(box, pill, on, true), bar = [...slot.children, ...document.querySelectorAll('.dock .promptButtons > :not(.send)')]; for (const one of bar) one.animate([{ opacity: 0 }, { opacity: 0, offset: one === pill ? 0.99 : 0.4 }, { opacity: 1 }], { duration: 300 });
+  end.onfinish = end.oncancel = () => box.remove();
+};
+/* a tap anywhere else puts the places away, and does what it does */
+document.addEventListener('click', ({ target }) => { if (view.placeOpen && !target.closest?.('.placePicks, .destTag') && target.isConnected) { placeRests(); view.placeOpen = false; if (view.brain && peek && !peekIn) peekShow(null); syncDock(); } });
 const placeForget = () => { view.notePick = null; view.placeOpen = false; };
 document.addEventListener('input', (event) => { if (event.target.id === 'draft' && !event.target.value.trim() && (view.notePick || view.placeOpen)) placeForget(); }, true);
 

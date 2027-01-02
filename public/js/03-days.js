@@ -468,12 +468,26 @@ const movementKind = (session) => {
   const names = [...time.keys()].sort((a, b) => time.get(b) - time.get(a)), named = names.filter((name) => name !== 'Movement');
   return (named.length ? named : names).slice(0, 2).join(' + ');
 };
-const dayKind = (session) => {
+/* Two names and a long time don't fit the phone's line: there the time is short, as on a ride's row; on an opened day, where every row
+   says its own, it goes before a name is cut (as the count of sets does, .dayTold) */
+const headTime = (session, open) => {
+  if (facesInHead() || session.label || !movementKind(session).includes(' + ')) return humanMinutes(session.cardio);
+  return open ? `<span class="dayTold dayTimeGoes"><span>&#8203;</span><span>${clockMinutes(session.cardio)}</span></span>` : clockMinutes(session.cardio);
+};
+const kindPieces = (session) => [...new Set(session.exercises.filter((exercise) => validSets(exercise).length).map((exercise) => libraryEntry(exercise.name)?.piece).filter(Boolean))];
+/* only what you lifted: Train together picks its kind by this one */
+const liftKind = (session) => {
   if (session.label) return session.label[0].toUpperCase() + session.label.slice(1);
-  const pieces = [...new Set(session.exercises.filter((exercise) => validSets(exercise).length).map((exercise) => libraryEntry(exercise.name)?.piece).filter(Boolean))];
+  const pieces = kindPieces(session);
   if (pieces.length === 1) return KINDS[pieces[0]];
   if (pieces.length > 1) return pieces.slice(0, 2).map((piece) => piece[0].toUpperCase() + piece.slice(1)).join(' + ');
   return session.cardio ? movementKind(session) : '';
+};
+/* The activity stands in the name of a day with lifts too, after them: Push + Cycling, the longest one (Marcus, 2 Jan, by card: "Yes, add it").
+   Time nobody gave a name adds nothing. */
+const dayKind = (session) => {
+  const pieces = session.label || !session.cardio ? [] : kindPieces(session), did = pieces.length ? movementKind(session).split(' + ')[0] : '';
+  return did && did !== 'Movement' ? [...pieces.slice(0, 2).map((piece) => piece[0].toUpperCase() + piece.slice(1)), did].join(' + ') : liftKind(session);
 };
 
 const dayPrKind = (session, name) => remember(`dayPr|${session.date}|${name}`, () => dayPrKindFresh(session, name), session.date); /* the same until your log changes */
@@ -545,7 +559,7 @@ const renderSession = (session) => {
       </div>` : `<button class="head" data-action="toggle-session" data-date="${session.date}" aria-expanded="${open}">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
         <span class="dayKind">${esc(dayKind(session))}${!open && !topSets(session).length && session.cardio && !facesInHead() ? esc(withWords(session.date)) : ''/* only cardio: there is no line below for the face */}</span>${facesInHead() ? withFaces(session.date) : ''}
-        <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? dayTonnes(session) : `<span class="dayTold"><span>${dayTonnes(session)}</span><span>&nbsp;· ${setCount(sessionSets(session))}</span></span>`}</span>
+        <span class="meta num">${!sessionSets(session) && session.cardio ? headTime(session, open) : open ? dayTonnes(session) : `<span class="dayTold"><span>${dayTonnes(session)}</span><span>&nbsp;· ${setCount(sessionSets(session))}</span></span>`}</span>
       </button>`}
       ${!editing && undoDay() === session.date ? '<button class="dayUndo" data-action="added-undo">Undo</button>' : ''}
       ${open ? `<button class="editBtn${editing ? ' done' : ''}" data-action="edit-day" data-date="${session.date}" aria-label="${editing ? 'Done' : `Edit ${dayLabel(session.date)}`}">${editing ? `<span class="roundBtn send">${doneIcon()}</span>` : ICONS.pencil}</button>` : ''}

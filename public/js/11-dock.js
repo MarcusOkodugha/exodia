@@ -544,7 +544,7 @@ const syncDockNow = () => {
   prompt.classList.toggle('hasText', view.draft.trim().length > 0);
   const buttons = prompt.querySelector('.promptButtons'); // the first screen's box has none
   const dest = prompt.querySelector('.destSlot');
-  if (dest) { const html = destHtml(); if (dest.dataset.html !== html) { dest.innerHTML = html; dest.dataset.html = html; } }
+  if (dest) { const html = destHtml(); if (dest.dataset.html !== html) { dest.innerHTML = html; dest.dataset.html = html; placeDrawn(); } }
   if (buttons) { const html = promptButtons(); if (buttons.shownHtml !== html) { buttons.outerHTML = html; prompt.querySelector('.promptButtons').shownHtml = html; } }
   const sheet = dock.querySelector('.sheet');
   if (showSheet() && (!sheet || sheet.classList.contains('leaving'))) {
@@ -771,7 +771,7 @@ const SHORTER = [[/\bExtensions?\b/, 'Ext.'], [/\b(Single|One)[ -]Arm\b/i, '1-Ar
    is set only on a line that really is too long. Names of exercises are shortened first. */
 const CUTS = '.dayLift, .exName, .liftName, .liftItemText, .tgName, .tgAddedName, .dayNoteText';
 /* A row that scrolls sideways fades the same way on the side where there is more, as much as is hidden there (28 px at most). */
-const SIDE_ROWS = '.tgWho, .dayActions, .placePicks, .placeMore, .days, .calScroll, .wnScroll';
+const SIDE_ROWS = '.tgWho, .dayActions, .placeRow, .days, .calScroll, .wnScroll';
 const sidesOf = (row) => {
   const room = row.scrollWidth - row.clientWidth, at = Math.abs(row.scrollLeft), far = Math.max(0, room - at);
   const [left, right] = (row.classList.contains('calScroll') ? [far, at] : [at, far]).map((hidden) => (room > 1 ? Math.min(28, Math.round(hidden)) : 0));
@@ -804,6 +804,7 @@ const fitNames = () => {
     }
     todo = todo.filter((one) => !one.done);
   }
+  if (typeof placeDrawn === 'function') placeDrawn(); /* 33-mind.js */
   /* all read first, then written: one layout however many there are */
   const lines = [...document.querySelectorAll(CUTS)].map((el) => [el, el.scrollWidth > el.clientWidth + 1]), rows = [...document.querySelectorAll(SIDE_ROWS)].map(sidesOf);
   for (const [el, cut] of lines) if (el.classList.contains('cut') !== cut) el.classList.toggle('cut', cut);

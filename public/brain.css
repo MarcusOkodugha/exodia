@@ -3,7 +3,6 @@
 .muscleList .brainEntry .num { color: var(--text2); font-size: 13px; }
 .brainEntry:not(.picked) .nsOn, .brainEntry.picked .nsOff { display: none; }
 :is(.nervesTool.picked, .fleshTool[aria-pressed="true"]) { color: var(--clayText); }
-html.inBrain:not(.brainBody) :is(.nervesTool, .fleshTool) { display: none; }
 html.brainDark .openTools .b3dTool:is(.nervesTool.picked, .fleshTool[aria-pressed="true"]) { color: var(--clay); }
 .fleshEntry .num { color: var(--text2); font-size: 13px; }
 .fleshEntry[aria-pressed="false"] .nsOn, .fleshEntry[aria-pressed="true"] .nsOff { display: none; }
@@ -138,8 +137,7 @@ html.brainDark .overlay::before { background: var(--room); }
 .brainOne { --slide: 0px; }
 /* The dots stand in the middle, but never under the icons at the right, which come up beside them when the box is tall (Marcus, 26 Dec:
    "gets on top of another icon, which is ugly"): then they give way to the left. */
-.brainOne header { --clear: 26px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(var(--clear), 1fr); padding-bottom: 4px; }
-.brainOne header:has(.mindTool) { --clear: 64px; }
+.brainOne header { --clear: 64px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(var(--clear), 1fr); padding-bottom: 4px; }
 .brainOne nav { grid-column: 2; min-width: 0; display: flex; justify-content: center; }
 .brainOne nav button { --open: 0; display: flex; align-items: center; flex: none; min-width: 19px; height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .brainOne nav [aria-pressed="true"] { --open: 1; flex: 0 1 auto; }
@@ -174,7 +172,7 @@ html.brainDark .bnProject { color: var(--softOnDark); }
   html.brainInside .brainOne::before { display: none; } /* it has its own shade in there */
   .brainOne .bnNote { margin: 0; padding-left: 0; padding-right: 0; }
   /* In Newest two lines of each. In a zone, and when it is open, the whole note: you read it by scrolling, as on the computer (Marcus, 27 Dec: "not only the titles. You can really read the notes from in there"). */
-  .brainOne .bnPage.all .bnNote:not(.on) .bnText:not(:focus) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .brainOne .bnPage.all:not(.every) .bnNote:not(.on) .bnText:not(:focus) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   /* The tools are the anatomy's own, all of them, in its corner: here just above the box, and the words leave them room. */
   html.inBrain:not(.brainBody) .b3dTools.openTools { bottom: calc(var(--dock-h, 130px) + 6px); z-index: 91; }
   html.inBrain .brainOne .bnPage { padding-right: 32px; }
@@ -415,6 +413,14 @@ html.brainDark .dock.open { box-shadow: none !important; }
 
 /* ---------- everything the Notes page had, in the brain (33-mind.js) ---------- */
 .brainOne header .mindTool { position: absolute; right: 24px; top: -4px; width: 44px; height: 44px; }
+/* every category open at once (everyTool in 33-mind.js): on the phone an icon at the end of the dots, on the computer with its word over the list, level with the cross */
+.everyTool span { display: none; } .everyTool path { transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); transform-box: fill-box; transform-origin: center; } .everyTool[aria-pressed="true"] path { transform: scaleY(-1); }
+.brainOne .bnPage.every.every .bnNote { background: none; } /* the heading has their colour */
+.everyHead { display: flex; align-items: center; gap: 14px; margin: 22px 0 4px 8px; font-size: 17px; line-height: 24px; font-weight: 600; } .everyHead i { width: 8px; height: 8px; border-radius: 2px; background: var(--rowc); } .everyHead:first-child { margin-top: 4px; }
+body > .everyTool { position: fixed; z-index: 91; top: calc(env(safe-area-inset-top) + 12px); right: calc(58px + var(--mindWide) - 128px); width: 120px; height: 36px; justify-content: flex-start; gap: 10px; font: inherit; font-size: 15px; } body > .everyTool span { display: inline; } body > .everyTool:hover { color: var(--onRoom); }
+@media (display-mode: window-controls-overlay) { body > .everyTool { top: calc(env(titlebar-area-height, 32px) + 3px); -webkit-app-region: no-drag; app-region: no-drag; } }
+@media (min-width: 1024px) { .b3dList.brainList.up { -webkit-mask-image: linear-gradient(180deg, transparent, #000 24px); mask-image: linear-gradient(180deg, transparent, #000 24px); } html.brainBody .b3dTools.openTools { z-index: 91; } /* the list lay over CNS and Anatomy on a low screen */ }
+html:is(.timeOn, .guideOn, .briefing, .brainBody) body > .everyTool { visibility: hidden; }
 .mindTool { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--softOnDark, var(--text2)); cursor: pointer; }
 .brainList .mindRow .mindName { white-space: nowrap; overflow: hidden; }
 .mindEnd { display: flex; align-items: center; } .mindEnd .mindTool { width: 32px; height: 32px; margin: -6px 2px; }
