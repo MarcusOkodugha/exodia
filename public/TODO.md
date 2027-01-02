@@ -6,6 +6,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1170: a tap in the middle of Wrapped pauses, the sides go on and back (Marcus, 2 Jan, `storyTap`; held by `wrap-controls-check`); the unseen line of the days under it no longer takes the tap (`briefUnder`); one number leaves before the next comes (`wrapCount`); with the bottom bar on, Home's last day looked out under it: the dark goes down to the foot. Only his iPhone shows how the tap feels.
+  - [ ] With the bottom bar on, the words of Wrapped stand 66 px higher than without it, so at the opening they touch the title (`--briefLow` in 37-brief.js, measured at the box; take the bar's own foot, `.menuBar`). Proposed 2 Jan, needs his yes.
 - v1169: a typed run, swim, walk, hike or row keeps its distance (Marcus, 2 Jan: "Fix all"), as a ride did since v1151 (`parseCardio`, `parseLocally` in 02-history.js). Only the distance said: it stands alone, its worked-out time counts. Held by `rules` (rides).
   - [ ] Two kinds in one line ("ran 5k and swam 500 m") still become one row, Swimming 43 minutes, without a distance: `parseLocally` holds one kind of movement. Not asked yet.
   - [ ] Runs, walks and swims don't get the other half worked out with ~, as the bike does: he never answered that card of 1 Jan.

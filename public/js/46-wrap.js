@@ -268,13 +268,15 @@ const yourTwin = (mine) => (mine.twin === undefined ? mine.twin = wrapTwin(mine.
 const wrapHelloOff = (mine) => { const { hello } = mine, was = [...hello.children]; if (!was.length || hello.dataset.off) return; hello.dataset.off = '1'; hello.classList.add('off'); setTimeout(() => { delete hello.dataset.off; hello.className = 'title briefHello'; hello.style.fontSize = ''; if (hello.firstElementChild === was[0]) hello.innerHTML = ''; }, 420); };
 // What counts while the picture moves (Marcus, 29 Dec: "in the top, nothing's happening"): one large number at the top left.
 const wrapCount = (mine, kind = '') => {
-  const box = document.createElement('div'); box.className = `wrapCount ${kind}`; box.innerHTML = '<b></b><span></span>'; mine.over.append(box); requestAnimationFrame(() => box.classList.add('on'));
+  const box = document.createElement('div'); box.className = `wrapCount ${kind}`; box.innerHTML = '<b></b><span></span>';
+  /* the number before it is gone first: for half a second the two lay over each other (Marcus, 2 Jan: "why does it look like this?") */
+  for (const old of mine.over.querySelectorAll('.wrapCount')) { old.style.transitionDuration = '0.2s'; box.style.transitionDelay = '0.2s'; } mine.over.append(box); requestAnimationFrame(() => box.classList.add('on'));
   const [big, small] = box.children;
   return { box, say(number, words) { if (big.textContent !== String(number)) big.textContent = number; if (small.textContent !== words) small.textContent = words; },
     /* two numbers of the same size, side by side; the second is left out when it isn't known */
     pair(...cells) { const on = cells.filter(Boolean); if (box.children.length !== on.length || !box.querySelector('div')) box.innerHTML = on.map(() => '<div><b></b><span></span></div>').join(''); on.forEach((cell, at) => { const { children } = box.children[at]; cell.forEach((words, i) => { if (children[i].textContent !== String(words)) { children[i].textContent = words; if (!i) children[i].classList.toggle('longer', String(words).length > 3); } }); }); },
     beat() { box.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }); },
-    off() { box.classList.remove('on'); setTimeout(() => box.remove(), 420); } };
+    off() { box.style.transitionDelay = ''; box.classList.remove('on'); setTimeout(() => box.remove(), 420); } };
 };
 // Where you train: the place most of your logged days were at, else the area you show your friends, else where you write most of your notes.
 const wrapHome = async () => {

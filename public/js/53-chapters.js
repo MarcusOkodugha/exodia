@@ -95,13 +95,15 @@ const partsStep = (mine, by) => {
 };
 // As in a story on the phone (Marcus, 30 Dec: "have story controls on the phone, and when you click navigate, the bottom timeline thing goes up
 // smoothly, and you navigate to the right, you see it move, so you understand you can also use that one … But still don't be in the way, so go away"):
-// a tap at the right goes on, at the left back, and the chapters come up, move there and leave by themselves. Brought up by your own finger they stay
+// a tap at the right goes on, at the left back (in the middle it pauses, since 2 Jan), and the chapters come up, move there and leave by themselves. Brought up by your own finger they stay
 // until you put them away ("the timeline should stay if you bring it up manually by the finger"). A finger that rests holds everything still: the
 // picture, the words, the song. On the computer a click or the space bar does, as in a video. The cross is the way out.
 const STORY_SOON = 2000; /* ms: a second click right after the one that opened it neither stops it nor skips (Marcus, 30 Dec: "I almost double click") */
 const storyTap = (mine, { clientX }) => {
   if (!mine?.year) return false; if (!mine.rests && performance.now() - mine.began < STORY_SOON) return true;
-  if (mine.rests) storyGo(mine); else if (storyFinger) partsStep(mine, clientX < innerWidth / 3 ? -1 : 1); else storyPause(mine);
+  /* in the middle it pauses, at the sides it goes back and on (Marcus, 2 Jan: "tapping in the middle doesn't pass it"); until then the middle went on too */
+  const side = storyFinger ? Math.sign(Math.trunc((clientX / innerWidth - 0.5) * 6)) : 0;
+  if (mine.rests) storyGo(mine); else if (side) partsStep(mine, side); else storyPause(mine);
   return true;
 };
 /* one clock for all that moves while the Wrapped plays: held, no picture is drawn and no time goes by; let go, it goes on from there. Only the
