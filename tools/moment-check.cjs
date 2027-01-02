@@ -36,6 +36,22 @@ let fails = 0; const say = (ok, what, got = '') => { if (!ok) fails += 1; consol
     await page.waitForTimeout(900);
     const text = await words(page);
     say(/Incline Bench Press 100 × 11/.test(text) && /today/.test(text) && /Advanced 4\.\d/.test(text) && /Next: Elite 5\.0/.test(text) && /1RM, about/.test(text), `${who}: the lift, the set, the level and the next one`, text);
+    /* the bars (Marcus, 1 Jan): from where they stood over their line to where they are; away before Done, it plays once more from its start */
+    const bars = () => page.evaluate(() => { const now = view.moment, key = now?.one.part.lift.key; return now && { was: now.was[key], at: now.at[key], to: momentTo(key), said: document.querySelector(`[data-word="${key}"]`).innerText.trim(), wide: Number(/translateX\((-?[\d.]+)%/.exec(document.querySelector(`[data-bar="${key}"]`).style.transform)?.[1]) + 100, all: now.one.muscles.every((up) => now.at[up.key] === momentTo(up.key) && now.was[up.key] < now.at[up.key]), step: now.step }; });
+    const slid = await bars();
+    say(slid && slid.was < 4 && slid.to >= 4 && slid.at === slid.to && Math.abs(slid.wide - slid.to / Math.max(5, slid.to) * 100) < 0.1 && /^Advanced/.test(slid.said) && slid.all, `${who}: the lift's bar and its muscles' stand at their new level, from the old one`, slid);
+    /* the phone (Marcus, 2 Jan): the bars are down, the body whole and large over two lines, and a finger brings all the words up again */
+    if (touch) { const room = () => page.evaluate(() => [document.querySelector('.momentRoom').offsetHeight, document.querySelector('.momentPeek').offsetHeight, document.querySelector('.momentSays').offsetHeight, document.querySelector('.body3dOver').clientHeight / innerHeight]);
+      const down = await room(); say(down[0] === down[1] && down[3] > 0.75, `${who}: after it the body has the screen, over two lines`, down);
+      const at = await page.evaluate(() => { const box = document.querySelector('.momentPanel > .grabber').getBoundingClientRect(); return [box.left + 70, box.top + 14]; });
+      await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0], at[1] - 60, { steps: 4 }); await page.mouse.move(at[0], at[1] - 500, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(600);
+      const up = await room(); say(up[0] === up[2], `${who}: dragged up, every word stands there again`, up); }
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.gone }); window.gone = true; document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(1200); say((await bars()).at === slid.to, `${who}: nothing plays out of sight`, await bars());
+    await page.evaluate(() => { window.gone = false; document.dispatchEvent(new Event('visibilitychange')); });
+    const again = await page.waitForFunction(() => view.moment.step === 0 && view.moment.at[view.moment.one.part.lift.key] < 4, null, { timeout: 9000, polling: 50 }).then(() => true, () => false);
+    say(again, `${who}: left before Done, its bar slides once more when you are back`, await bars());
+    await page.waitForSelector('.momentPanel[data-step="2"]', { timeout: 40000 }).catch(() => {});
     if (process.env.DARK) { await page.evaluate(() => { view.night = true; nightNow(); }); await page.waitForTimeout(600); }
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${who.replace(/\W+/g, '-')}${process.env.DARK ? '-dark' : ''}.png` });
     const flat = (at) => at.evaluate(() => { const over = document.querySelector('.body3dOver.on'), canvas = over?.querySelector('canvas'); return canvas ? Math.round(canvas.width / canvas.height * 100) - Math.round(over.clientWidth / over.clientHeight * 100) : 'no figure'; });

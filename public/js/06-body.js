@@ -594,7 +594,8 @@ const placeBody3d = () => {
   syncB3dList();
   // Picking muscles: the opened figure ends right above the muscle list, so the list never covers it.
   const pickPanel = document.querySelector('.pickPanel');
-  if (pickPanel) document.body.style.setProperty('--pickH', `${pickPanel.offsetHeight}px`);
+  if (view.moment) momentRoom();
+  else if (pickPanel) document.body.style.setProperty('--pickH', `${pickPanel.offsetHeight}px`);
 };
 // Computer: with a figure opened full screen there's room beside it, so the same muscle list as before opening sits
 // to its right (tap a row to pick that muscle, as on the page). Phone: the figure has the screen to itself.
