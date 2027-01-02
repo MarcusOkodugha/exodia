@@ -31,7 +31,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
   - [ ] Exodia hits in a friend's Wrapped: their old days hold only their bests, so the server has to send the days they hit it. Needs his yes.
   - [ ] The name of a friend's year (`wrapNamed`) counts only the days they beat a best, so "Back after 40 days away" or "12 days to build on" can be wrong for them. Count the days they share, else leave the name out. Needs his yes.
 
-- v1170: the wording for January 2027 (Marcus, 2 Jan: "Yes, all of it"): Wrapped names its year, recent days stand without one (`dayLabelFresh`), a span over New Year written in January began last year (`spanIn`), his versions in the Wrapped stop at v1149, the last of 2026.
+- v1171: the wording for January 2027 (Marcus, 2 Jan: "Yes, all of it"): Wrapped names its year, recent days stand without one (`dayLabelFresh`), a span over New Year written in January began last year (`spanIn`), his versions in the Wrapped stop at v1149, the last of 2026.
   - [ ] The last words of the Wrapped, in place of See you in 2027: waits for his pick (2026 was the warm-up, Your move 2027, Make 2026 jealous).
   - [ ] A friend added in January still counts as of 2026 in the Wrapped: only the server knows the day (`friends.at`). Send it along with the next server change, and count by it in `wrapTogether`.
 
