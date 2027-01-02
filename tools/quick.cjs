@@ -38,6 +38,9 @@ const problems = (steady) => {
   if (SECRET.test(git('diff', steady).split('\n').filter((line) => line.startsWith('+')).join('\n'))) found.push('a key or a private link is in this change: take it out (this repo is public)');
   return [...found, ...require('./asked.cjs').problems()];
 };
+/* Once more because another version went out first (ship.cjs goes round again): both passed all of these by themselves. The same files: nothing runs again
+   (2 Jan: a line in the open list cost a whole round). Other files: only whether the two together open, answer, log and count. */
+const MEET = ['quick', 'taps', 'core', 'rules', 'twice', 'css']; let before = null;
 const quickChecks = async () => {
   const began = Date.now(); fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
   execFileSync('node', ['tools/css-join.cjs'], { cwd: root });
@@ -54,12 +57,13 @@ const quickChecks = async () => {
     const stop = setTimeout(() => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } }, LIMIT);
     child.on('close', (code) => { clearTimeout(stop); fs.closeSync(out); const text = fs.readFileSync(log, 'utf8'), ok = code === 0 && !/check skipped/i.test(text); console.log(`${ok ? 'ok  ' : '... '} ${name} (${Math.round((Date.now() - at) / 1000)} s)`); done(ok ? null : name); });
   });
-  const queue = [...CHECKS], shaky = [];
+  const now = !before ? CHECKS : before === files ? [] : CHECKS.filter(([name]) => MEET.includes(name)), queue = [...now], shaky = [];
   await Promise.all([0, 1, 2].map(async () => { while (queue.length) { const bad = await run(queue.shift()); if (bad) shaky.push(bad); } }));
   const failed = []; for (const name of shaky) if (await run(CHECKS.find((one) => one[0] === name))) failed.push(name); /* a busy computer fails once, a broken button twice */
   fs.rmSync(everyone, { recursive: true, force: true });
   if (failed.length) return failed.map((name) => { const text = fs.readFileSync(path.join(OUT, `${name}.txt`), 'utf8').trim().split('\n'), lines = text.filter((line) => /FAIL|rror|wrong|skipped/.test(line)); return `${name} failed: ${(lines.length ? lines : text.slice(-4)).slice(0, 5).join('\n    ').slice(0, 900)}\n    all of it: ${OUT}/${name}.txt`; });
   if (fingerprint() !== files) return ['files changed while the checks ran: run it again'];
+  before = files;
   fs.writeFileSync(QUICK, `${JSON.stringify({ files, at: new Date().toISOString(), seconds: Math.round((Date.now() - began) / 1000), ran: CHECKS.map(([name]) => name), steady: git('rev-parse', steady) }, null, 1)}\n`);
   return [];
 };
