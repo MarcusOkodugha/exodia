@@ -1857,7 +1857,9 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     // ghost: built on the see-through figures (pick view): each group turns solid as it builds, the rest stays
     // see-through, never plain white (Marcus, 28 Nov). shine 0: no light at the end (Aura shines everyone at the drop).
     // only: just that person (index), so each person can start and finish on their own clock.
-    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false, only = -1, plainWait = false } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
+    // flow: one steady climb through all the groups, without the little stop each of them ends with (eight of those in under two seconds looked
+    // like lag; Marcus, 2 Jan). built: called when the last group stands, before the light. glow: how long that light takes.
+    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false, only = -1, plainWait = false, flow = false, built = null, glow = shine > 1 ? 1500 : 900 } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       const one = (p, wait, i) => new Promise((res) => {
         const steps = seqs[i % seqs.length].map((keys) => keys.map((k) => GROUPS.indexOf(k) + 1).filter((g) => g && (!ghost || p.has[g]))).filter((gs) => gs.length);
@@ -1865,11 +1867,15 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
         if (ghost) { p.pick = p.pick.slice(); for (const gs of steps) for (const g of gs) p.pick[g] = 0; }
         p.fx = fx; dirty = true;
         const each = ms / Math.max(1, steps.length);
-        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); if (!shine) { clearFx(fx); dirty = true; kick(); res(); return; } run(shine > 1 ? 1500 : 900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
+        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); if (!shine) { clearFx(fx); dirty = true; kick(); res(); return; } run(glow, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
           fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 1; fx.t = 0;
           // No swell: the colour climbs, the muscle keeps its shape.
-          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); }, () => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; if (ghost) { p.pick = p.pick.slice(); for (const g of steps[n]) p.pick[g] = 1; } step(n + 1); }); };
-        if (wait > 0) run(wait, () => {}, () => step(0)); else step(0); });
+          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); }, () => { stands(n); step(n + 1); }); };
+        const stands = (n) => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; if (ghost) { p.pick = p.pick.slice(); for (const g of steps[n]) p.pick[g] = 1; } };
+        /* one clock for all of them: a group that is done hands over inside the same picture, so none is lost between two */
+        const through = () => { let n = -1; const turn = (to) => { if (n >= 0) stands(n); n += 1; if (n < to) return turn(to); fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 1; };
+          run(ms, (u) => { const way = Math.min(steps.length - 0.0001, (0.8 * u + 0.2 * sm(u)) * steps.length), to = Math.floor(way); if (to > n) turn(to); fx.t = 1.001 * (way - to); }, () => { stands(n); built?.(); step(steps.length); }); };
+        if (wait > 0) run(wait, () => {}, () => (flow && steps.length ? through() : step(0))); else if (flow && steps.length) through(); else step(0); });
       return Promise.all(order.filter((i) => only < 0 || i === only).map((i, k) => one(people[i], k * stagger, i))).then(() => {}); },
     // Aura. Everyone's muscles in keys (all of them when keys is null) build up together, as in a level-up.
     // from 'feet': heights are measured over the whole body, so it is one sweep from the soles to the crown.

@@ -458,7 +458,8 @@ const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelect
 // The song, cut as the scenes need it, never moved while you hear it. It begins in its quiet, 19.6 seconds before its first drop (Marcus, 29 Dec: "it
 // starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It builds up
 // while you lock in, to its second drop; the next one that comes is the light over the first level that went up.
-const COUNT_LONG = 4800, ALL_LONG = 700, HEAP_SOON = 1050, WRAP_BEFORE = 19.6;
+const COUNT_LONG = 4800, ALL_LONG = 700, /* when the muscles close over you, they all stand before the plates come (Marcus, 2 Jan: "lagging and is not completed": the plates
+   came 0.7 s into it and cut it off half way). That time comes from before it: the light sets off sooner and the days are counted quicker, so the song and its drop stay */ BARE_SPARED = 1250, HEAP_SOON = 1050, WRAP_BEFORE = 19.6;
 const wrapSound = (spot = SONG.drops[0] - WRAP_BEFORE) => strongReady(briefSound(spot, ...(spot > SONG.drops[0] - WRAP_BEFORE ? [2.2] : [4, 1.6]))); /* the opening comes up softly, and is heard while you still look at what you tapped (Marcus, 30 Dec: "it feels like I almost double click because nothing is happening … do maybe half of that"); gone on from later it is there at once */
 /* `lead` ms before its next drop. It is only ever moved while nobody hears it: it goes down softly first */
 const songAgain = async (mine, lead) => {
@@ -472,8 +473,8 @@ const songAgain = async (mine, lead) => {
 // like armor on top"): your grown body steps back to its lines, the light runs up the cord twice and reaches the brain on the drop, and then the
 // muscles close over it from the feet up, each as a level-up builds one, in your own colours. All of it is what the anatomy already does (CNS, the
 // light of a note that lands, the build of Train Together), in the time the body turned in before: the Wrapped is no longer by it.
-const ARMOUR = [['calves'], ['quads', 'hamstrings', 'adductors'], ['glutes', 'lowerBack'], ['abs', 'upperBack'], ['chest', 'traps'], ['shoulders', 'rearDelts'], ['biceps', 'triceps'], ['forearms']], ARMOUR_LEAD = 2900, ARMOUR_LONG = 1700;
-const wrapArmour = () => { const one = wrapFigure(); one.setSelected(null); fleshShown(); one.buildSeq([ARMOUR], ARMOUR_LONG, { ghost: true, shine: 2.6 }); };
+const ARMOUR = [['calves'], ['quads', 'hamstrings', 'adductors'], ['glutes', 'lowerBack'], ['abs', 'upperBack'], ['chest', 'traps'], ['shoulders', 'rearDelts'], ['biceps', 'triceps'], ['forearms']], ARMOUR_LEAD = 2900, ARMOUR_SOON = 2300, ARMOUR_LONG = 1700, ARMOUR_GLOW = 1100;
+const wrapArmour = () => { const one = wrapFigure(); one.setSelected(null); fleshShown(); return new Promise((built) => { one.buildSeq([ARMOUR], ARMOUR_LONG, { ghost: true, shine: 2.6, flow: true, glow: ARMOUR_GLOW, built }).then(built); }); };
 const wrapCore = async (mine, drop) => { /* drop: when it falls, performance.now() */
   const one = wrapFigure(), until = (at) => briefWait(mine, Math.max(0, at - performance.now())), movement = partOf('training');
   try {
@@ -481,7 +482,7 @@ const wrapCore = async (mine, drop) => { /* drop: when it falls, performance.now
     one.brainFile(movement); await until(drop - 940); one.brainFile(movement); await until(drop);
     one.brainParis?.(-1, 1900);
   } catch (why) { one.setSelected(null); fleshShown(); throw why; }
-  wrapArmour();
+  return { stands: wrapArmour() };
 };
 // The lift you did the most sets of (Marcus, 30 Dec: "show your favorite lift"), of the big ones: nobody cares about a cable fly.
 const wrapYearSets = (year) => { const lifts = new Map(); for (const { date, exercises } of state.sessions) if (wrapIn(year, date)) for (const { name, sets } of exercises) { if (!wrapIsBig(name)) continue; const good = validSets({ sets }).filter((set) => !set.warmup && Number(set.reps) > 0); if (good.length) { if (!lifts.has(name)) lifts.set(name, []); lifts.get(name).push({ date, good }); } } return lifts; };
@@ -523,17 +524,18 @@ const wrapBody = async (mine) => {
   try {
     /* counted a little quicker, so that the song's first drop falls where the first car lands beside the plates (Marcus, 30 Dec: "maybe we can have the drop when all the
        plates are landing … we can start showing the plate earlier because we counted the tons a bit faster and got to that without feeling rushed") */
-    let ms = COUNT_LONG;
+    const spared = bare ? BARE_SPARED : 0; let ms = COUNT_LONG - spared, armour = null;
     try {
-      tick(); const now = songNow(mine), left = now === null || mine.sound.tune ? 0 : (SONG.drops[0] - now) * 1000, heavy = told && (part ? told.kg : all) > 0 && (kg || days.length), fits = left - (heavy ? heapLead(kg ? kg.length : days.length, part ? told.kg : all) + HEAP_SOON : 0) - ARMOUR_LEAD - ALL_LONG;
-      if (fits >= 3600 && fits <= 10500) { ms = fits; mine.heapAt = heavy ? SONG.drops[0] : null; }
+      tick(); const now = songNow(mine), left = now === null || mine.sound.tune ? 0 : (SONG.drops[0] - now) * 1000, heavy = told && (part ? told.kg : all) > 0 && (kg || days.length), fits = left - (heavy ? heapLead(kg ? kg.length : days.length, part ? told.kg : all) + HEAP_SOON : 0) - ARMOUR_LEAD - ALL_LONG - spared;
+      if (fits >= 3600 - spared && fits <= 10500 - spared) { ms = fits; mine.heapAt = heavy ? SONG.drops[0] : null; }
       if (time) await briefDays(mine, end, ms); else for (let at = 0, all = daysBetween(days[0], end); at <= all; at += 1) { clock = addDays(days[0], at); await briefWait(mine, ms / (all + 1)); }
     } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
     count.days = days.length; count.kg = part ? told?.kg || 0 : liftedBetween(year.from, year.to);
     /* all of it stands there, large and still, while the light runs up your spine and the muscles close over it */
     figure().faceMuscle('chest'); if (told) { show(); top.beat(); const { hours, each } = part ? {} : wrapHours(year); briefSay(mine, `All of ${year.name}`, TIME_ICON, part ? first : hours ? `${wrapTimes(hours, 'hour')} of training, ${each} on average` : 'Your training'); }
-    if (bare) await wrapCore(mine, performance.now() + ARMOUR_LEAD); else { figure().shineAll(2.6, 1800); await briefWait(mine, ARMOUR_LEAD); } buzz(12); /* you stand facing us for the pile that comes */
-    if (mine.heapAt) await songReach(mine, mine.heapAt, heapLead(kg ? kg.length : days.length, count.kg) + HEAP_SOON); else await briefWait(mine, ALL_LONG); /* a slow moment on the way is taken from this pause, never from the drop */
+    if (bare) armour = await wrapCore(mine, performance.now() + ARMOUR_SOON); else { figure().shineAll(2.6, 1800); await briefWait(mine, ARMOUR_LEAD); } buzz(12); /* you stand facing us for the pile that comes */
+    if (mine.heapAt) await songReach(mine, mine.heapAt, heapLead(kg ? kg.length : days.length, count.kg) + HEAP_SOON); else await briefWait(mine, bare ? ALL_LONG + BARE_SPARED + ARMOUR_LEAD - ARMOUR_SOON : ALL_LONG); /* a slow moment on the way is taken from this pause, never from the drop */
+    if (armour) { let whole = false; armour.stands.then(() => { whole = true; }); for (let more = 0; more < 10; more += 1) { await briefWait(mine, more ? 50 : 0); if (whole) break; } } /* however slow the phone, no muscle is cut off: the plates have half a second to spare for it */
   } finally { top.off(); if (bare && brief !== mine) { body3d.setSelected(null); fleshShown(); } else if (bare && mine.to !== undefined) { body3d.setSelected(null); fleshShown(true); } }
   if (part) {
     if (!told) return;
