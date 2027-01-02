@@ -537,7 +537,10 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
     if (mine.to !== undefined) { at = mine.to - 1; if (at < scenes.length - 1) continue; } /* on from the last one: that was all of it */
     if (part) continue; if (year) { if (!year.trial) briefSaw(wrapKey(year)); } else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
   }
-  if (year && !year.trial && !part) { view.wrapOpen = true; mindWrap(); } /* the end of it: Wrapped 2026 stands open beside the brain */
+  if (year && !year.trial && !part) { /* the end of it: Wrapped 2026 stands open beside the brain, and over it the picture you would send */
+    if (shareOn()) { mine.ended = true; over.classList.add('shares'); try { await briefWait(mine, 340); } catch { if (brief !== mine) return; } }
+    view.wrapOpen = true; mindWrap();
+  }
   briefStop();
 };
 // Stopped by you or done: you are where it was, with everything there to use. Only Train together with people you didn't pick yourself
@@ -560,7 +563,7 @@ const briefStop = (home = false) => { /* home: the cross or Escape on your own W
     if (mine.part && !mine.mind) { throughDark('out', () => { briefLeave(); briefPage(`#/friend/${mine.part.handle}`); light(); render(); }); return; }
     if (view.route === 'together' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); }); return; }
     if (placeNow() === 'log' && !view.night) { throughDark('out', () => { light(); render(); }); return; }
-    light(); };
+    light(); if (mine.ended) shareOpen(true); /* seen to the end: the picture you would send, with Share under it (Marcus, 2 Jan: "show them the share version"). Nothing leaves the device before that tap; closed, the faces stand there */ };
   after();
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden || !brief) return; if (!brief.year) { briefStop(); return; } brief.unlocked = false; storyPause(brief); }); /* the Wrapped waits for you where it was */

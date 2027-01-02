@@ -79,6 +79,8 @@ const has = (tool) => spawnSync(tool, ['-version'], { stdio: 'ignore' }).status 
   await page.waitForTimeout(600); await page.evaluate(() => { briefPlay(wrapYear()); const on = setInterval(() => { if (!brief) clearInterval(on); else if (!veilBusy) brief.skip?.(NEXT); }, 200); });
   const ended = await page.waitForFunction(() => !brief && !veilBusy && view.brain && document.querySelector('.mindWrapIn [data-share="open"]'), null, { timeout: 150000, polling: 300 }).then(() => true, () => false); say(ended, 'when the Wrap ends its Share stands there');
   if (ended) {
+    say(await page.waitForFunction(() => share?.picture && document.querySelector('.shareOver.on.pictured'), null, { timeout: 20000 }).then(() => true, () => false), 'and the picture you would send stands over it by itself (Marcus, 2 Jan)'); if (SHOTS) await page.screenshot({ path: path.join(dir, 'ends.png') });
+    await page.evaluate(() => { document.querySelector('[data-share="close"]').click(); }); await page.waitForFunction(() => !document.querySelector('.shareOver')); say(await page.evaluate(() => !view.briefDark && Boolean(view.brain)), 'its cross leads to everybody\'s faces');
     await page.waitForTimeout(900); if (SHOTS) await page.screenshot({ path: path.join(dir, 'end.png') });
     const box = await page.evaluate(() => { const { x, y, width, height } = document.querySelector('.mindWrapIn [data-share="open"]').getBoundingClientRect(); return { x, y, width, height }; }); say(box.width > 40 && box.height >= 40, 'big enough for a finger', box);
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
