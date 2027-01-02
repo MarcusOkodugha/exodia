@@ -101,7 +101,7 @@ const pillGone = (key) => {
 const copyPillNow = () => {
   /* one you missed, brought back from Notifications (43-missed.js): the same card, also for a day that has passed */
   if (view.copyAgain && view.copyOpen === view.copyAgain.handle && featureOn('friends')) {
-    const { handle, date } = view.copyAgain, friend = friendByHandle(handle), lifts = copyable(friendDay(friend, date), date);
+    const { handle, date } = view.copyAgain, friend = withByHandle(handle, date), lifts = copyable(friendDay(friend, date), date);
     if (friend && lifts.length) return { key: `copy-${handle}:again`, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`}${date === todayIso() ? '' : ` ${plainWhen(date)}`}`, action: 'copy-open', handle, date, dir: 'up', friend, lifts };
   }
   view.copyAgain = null;
@@ -110,7 +110,7 @@ const copyPillNow = () => {
     const mineIn = plan?.members?.some((member) => member.me);
     const shown = kept('exodia.copyHidden').split('|');
     for (const member of mineIn ? plan.members.filter((one) => !one.me && one.handle) : []) {
-      const friend = friendByHandle(member.handle);
+      const friend = withByHandle(member.handle, todayIso());
       const lifts = copyable(friendDay(friend, todayIso()), todayIso());
       const key = `${member.handle}:${lifts.map((exercise) => exercise.name).join(',')}`;
       if (friend && lifts.length && !shown.includes(key) && !shown.includes(`${member.handle}:${todayIso()}`) && view.copySnoozed !== member.handle) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'copy-open', handle: member.handle, date: todayIso(), dir: 'up', friend, lifts };
