@@ -79,7 +79,7 @@ const heapHits = (many, load, beats) => {
   const long = Math.min(HEAP_LONG, 900 + many * 190), lands = Array.from({ length: many }, (_, at) => HEAP_FIRST + long * (at / Math.max(1, many - 1)) ** 0.58), thud = [];
   let last = HEAP_FIRST + 300;
   load.forEach(({ thing, count }, kind) => { for (let at = 0; at < count; at += 1) {
-    const light = thing.kg < 5000, least = last + (light ? (at ? Math.max(count > 20 ? 640 / count : 105, 430 * 0.76 ** at) : 600) : at ? Math.max(300, 600 * 0.86 ** at) : kind ? (thing.near ? 1000 : 650) : 700), on = light ? undefined : beats?.find((beat) => beat >= least - 20);
+    const light = thing.kg < 5000, least = last + (light ? (at ? Math.max(105, 430 * 0.76 ** at) : 600) : at ? Math.max(300, 600 * 0.86 ** at) : kind ? (thing.near ? 1000 : 650) : 700), on = light ? undefined : beats?.find((beat) => beat >= least - 20);
     last = on !== undefined && on - least < 500 ? on : least; thud.push(last);
   } });
   return { lands, thud };
@@ -100,7 +100,7 @@ const heapLamps = (ink, sizes, x, y, w, h, passed, sharp) => {
   lay(sizes.lamps, 1, 0.88 + 0.12 * flare); if (far + flare > 0.03) lay(sizes.bloom, 1.25 + 0.35 * far, Math.min(0.75, 0.25 * far + 0.45 * flare)); ink.globalAlpha = was;
 };
 const heapParade = (load, place, high, edge, tall) => {
-  const right = 0.5, most = Math.max(...load.map(({ thing }) => thing.wide)), crowd = load[0]?.count > 20, ways = load.map(({ thing, count }) => { const all = Array.from({ length: Math.min(count, 8) }, (_, at) => at + 1).filter((cols) => cols * thing.wide <= Math.max(most * 1.7, thing.wide * 3) || place.wide > place.high); if (crowd) return [Math.min(count, thing === load[0].thing ? (count > 45 ? 4 : 3) : thing.near ? 1 : 2)]; return all.length ? all : [1]; }); /* a year's Porsches stand three beside each other, the tanks two: in two long rows the tanks and the temple behind them got small */
+  const right = 0.5, most = Math.max(...load.map(({ thing }) => thing.wide)), ways = load.map(({ thing, count }) => { const all = Array.from({ length: Math.min(count, 8) }, (_, at) => at + 1).filter((cols) => cols * thing.wide <= Math.max(most * 1.7, thing.wide * 3) || place.wide > place.high); return all.length ? all : [1]; });
   const rows = load.map((_, at) => at).sort((one, two) => load[one].thing.high - load[two].thing.high); let best = null;
   const stand = (cols) => {
     let far = 1.2, before = 0; const kinds = []; rows.forEach((kind, row) => {
@@ -112,7 +112,7 @@ const heapParade = (load, place, high, edge, tall) => {
         for (let at = 0; at < here; at += 1) those.push({ thing, kind, k, y, far, half: thing.wide / 2 * k, x: at * step * k + thing.wide / 2 * k + slide, end, span: Math.max(span, (here - 1) * step * k + thing.wide * k + slide), top: y + solid * k, low: thing.low * k - y });
         far += Math.max(thing.deep * 0.8, solid * k * 0.46 * (HEAP_DEEP + far) ** 2 / (HEAP_EYE * HEAP_DEEP));
       }
-      if (count > 20) those.sort((one, two) => one.far - two.far || two.x - one.x); /* the one beside the pile first */ before = -thing.deep * 0.25; kinds[kind] = those;
+      before = -thing.deep * 0.25; kinds[kind] = those;
     });
     const spots = kinds.flat(), left = Math.min(...spots.map(({ end, span }) => end - span)), top = Math.max(...spots.map((spot) => spot.top));
     for (const spot of spots) spot.x += left + (spot.end - left - spot.span) / 2; /* each row in the middle of the room it has */
@@ -137,8 +137,6 @@ const heapOn = (mine, { many: days, load, tall, you, plates, turning, room, beat
   const kinds = heapParade(load, place, top * 1.08, edge, tall), spots = kinds.flat(), order = spots.map((_, at) => at).sort((one, two) => spots[two].far - spots[one].far || two - one);
   /* what the view must hold from each kind on: all that stands there already, too. over: how high it reaches */
   let nth = 0; const holds = kinds.map((those, kind) => { const at = thuds[nth], all = kinds.slice(0, kind + 1).flat(); nth += those.length; return { at, wide: 0.45 - Math.min(...all.map(({ x, half }) => x - half)), high: Math.max(...all.map((spot) => spot.top)), low: Math.max(0, ...all.map(({ low: under }) => under)) }; });
-  /* many Porsches: the first lands right beside your plates with the view close on it and its lights, and the view goes back as the others come down around it */
-  if (load[0]?.count > 20) { const all = holds.shift(), close = kinds[0].slice(0, load[0].count); for (let at = Math.min(12, close.length) - 1; at >= 0; at -= 1) { const those = close.slice(0, at + 1); holds.unshift({ at: at ? thuds[at] + 760 : all.at, wide: 0.45 - Math.min(...those.map(({ x, half }) => x - half)), high: Math.max(...those.map((spot) => spot.top)), low: Math.max(0, ...those.map(({ low: under }) => under)) }); } holds.splice(12, 0, { ...all, at: thuds[12] + 760 }); }
   const slip = (at) => (at ? (((at * 7919) % 97) / 97 - 0.5) * 0.02 : 0);
   const placed = () => { place = room(); }; addEventListener('resize', placed); /* asked once: every frame it made the page lay itself out again */
   let climb = null, stood = null, px0 = 0, from = began, down = 0, hit = 0, view = first, wide = 1.75, low = 0, shook = -1e9, hard = 0, sum = 0, shown = 0; let over = 0; const dust = [], tags = [];
@@ -171,7 +169,7 @@ const heapOn = (mine, { many: days, load, tall, you, plates, turning, room, beat
     while (hit < thuds.length && thuds[hit] <= t) {
       const spot = spots[hit], { thing } = spot, count = spots.slice(0, hit + 1).filter(({ kind }) => kind === spot.kind).length, car = thing.kg < 5000; thud(thing, count); sum += thing.kg;
       if (thing.kg < 300000 && (count === 1 || thuds[hit] - thuds[hit - 1] > 280)) /* over the temple stand the tonnes themselves, its weight is in the words below */ tags.push({ spot, words: says(thing.kg), at: now });
-      if (!calm) { if (!car) { shook = now; hard = Math.min(7, 3 + thing.kg / 14000); } puff(spot.x, spot.y, thing.wide * spot.k, car ? (hit < 12 ? 6 : 2) : 14); } hit += 1;
+      if (!calm) { if (!car) { shook = now; hard = Math.min(7, 3 + thing.kg / 14000); } puff(spot.x, spot.y, thing.wide * spot.k, car ? 6 : 14); } hit += 1;
     }
     if (shown !== sum) { shown = sum - shown < 60 ? sum : shown + (sum - shown) * (1 - Math.exp(-gone / 70)); } /* the tonnes run up to what has landed */
     if (end && t > last + (on ? 260 : 420)) { end(); end = null; }
