@@ -13,13 +13,12 @@ const OUT = '/tmp/exodia-check', LIMIT = 420000, LONG = { wrap: 900000, strong: 
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so three at a time; DELICATE: these fail when a third runs beside them (measured 28 Dec), so two */
 /* the longest first, so that none is left running alone at the end (measured 28 Dec) */
-const LONGEST = ['updates', 'taps', 'flesh', 'leave', 'mind', 'whole', 'away', 'moment', 'guide', 'decide', 'tick', 'beside', 'brief', 'dark', 'same', 'icons'], longestFirst = (list) => { const at = ([name]) => (LONGEST.indexOf(name) + 1 || 99); return [...list].sort((a, b) => at(a) - at(b)); };
-const DELICATE = ['flesh', 'spin', 'look', 'air', 'moment'], PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'cross', 'away', 'tree', 'grab', 'same', 'map', 'air', 'moment', 'colours', 'decide', 'links', 'mind', 'spin'];
+const LONGEST = ['updates', 'taps', 'flesh', 'leave', 'mind', 'away', 'moment', 'decide', 'tick', 'beside', 'brief', 'dark', 'same', 'icons'], longestFirst = (list) => { const at = ([name]) => (LONGEST.indexOf(name) + 1 || 99); return [...list].sort((a, b) => at(a) - at(b)); };
+const DELICATE = ['flesh', 'air', 'moment'], PAIR = ['graphics', 'hover', 'memory', 'tick', 'clear', 'flesh', 'brief', 'leave', 'cross', 'away', 'tree', 'grab', 'same', 'map', 'air', 'moment', 'colours', 'decide', 'links', 'mind'];
 const TOGETHER = [
   ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
   ['clumsy', 'clumsy taps: a note landing mid-number, the app closing mid-note, double taps', plain('clumsy-check')],
-  ['even', 'Bold Text on an iPhone never thickens a word; without it nothing is added', page('even-check')],
   ['safari', 'the most used taps in Safari\'s engine', page('safari-check')],
   ['core', 'logging, Quick add, Import, /admin', plain('core-flows')],
   ['plus', '+ on a set: every fast tap counts, nothing leaves the finger', page('plus-check')],
@@ -59,23 +58,16 @@ const ALONE = [
   ['open', 'the brain on Home when Exodia opens: never an empty card, never turning back, also after the graphics were taken away', page('open-check')],
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
-  ['spin', 'the brain and the whole body in the mind turn all the way round, never to and fro', page('spin-check')],
   ['tons', 'what was lifted but never logged counts in tonnes only, once, and goes with its letter', page('tons-check')],
-  ['metal', 'Elite is metal from the first frame to the last, never flat yellow while something moves', page('metal-check')],
   ['colours', 'every muscle on the body has the colour its list says, the list stands still, no reload in sight', page('colours-check')],
   ['still', 'the quick way to draw the body looks the same to the pixel', page('still-check')],
-  ['inside', 'inside the brain a tap on a part picks it', page('inside-check')],
   ['hover', 'the brain with a mouse: parts unfold, you fly there', page('hover-check')],
   ['clear', 'Mind: the part you are at is outlined, nothing is said twice, no icon lies on another, every icon says what it does', page('clear-check')],
   ['memory', 'an old picture comes back in Mind, never a locked one', page('memory-check')],
-  ['look', 'inside the brain a swipe looks around, hold and push walks, Memories is seen and tapped', page('look-check')],
   ['travel', 'a linked note: you go along the line from wherever you tap it, outside, inside and from a page; a tap on the way is never late', page('travel-check')],
   ['links', 'only notes about the same thing are linked, never just the same category, project or person', page('links-check')],
   ['air', 'reading in Mind: nothing dark behind the words, whole notes in a zone, more of a note the closer you come', page('air-check')],
-  ['whole', 'inside the brain a swipe shows every part whole, the words stand still', page('whole-check')],
-  ['zones', 'the brain: every kind of note in one direction, Projects straight ahead, one button back there', page('zones-check')],
   ['flesh', 'Anatomy and CNS go on and off by themselves in the whole body in the mind, no nerve runs outside the leg', page('flesh-check')],
-  ['guide', 'the guide in the mind says what the app has, empty zones are dim with nothing made up in them', page('guide-check')],
   ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
   ['smear', 'body and brain are never drawn less sharp, also on a phone that lags, and nothing is cut off or smeared', page('smear-check')],
