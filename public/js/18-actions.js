@@ -104,13 +104,13 @@ const caretSoon = (box, low) => {
 const tapPlus = (target, session) => {
   const { date } = session, at = target.dataset.exercise, exercise = session.exercises[Number(at)];
   if (!exercise) return;
-  const waits = waitsGrey(session, exercise) && document.querySelector(`#session-${date} .lastTap[data-exercise="${at}"]`);
+  const waits = (exercise.theirs || waitsGrey(session, exercise)) && document.querySelector(`#session-${date} .lastTap[data-exercise="${at}"]`);
   if (waits) return tapLast(waits, session); /* nothing logged there yet: + takes the grey set, as anywhere */
   const top = plusBusy() && plusBox?.exercise === at && plusBox.top !== undefined ? plusBox.top : target.getBoundingClientRect().top; /* where the first tap was: no drifting by half pixels */
   const rows = exercise.sets.length;
   buzz(8);
   /* Following last time's sets: the next one from last time (the working set after the warm-ups), else a copy of the last. */
-  const prev = lastSetsFor(exercise.name, date);
+  const prev = exercise.theirs ? null : lastSetsFor(exercise.name, date);
   const follows = prev && rows < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
   /* On the way up by your plates it is the step in grey; the same weight twice is your working set, and + goes on with it. */
   const kgs = exercise.sets.map((set) => Number(set.kg)), step = kgs.at(-1) > kgs[0] && kgs.at(-1) === kgs.at(-2) ? null : nextUp(session, exercise);
@@ -205,7 +205,7 @@ const leavingRow = (action, target) => {
   return !session.exercises.length && cardioParts(session).length <= 1 ? card : target.closest('.swipe');
 };
 /* Remove beside "From Friend" takes only their sets when some of the lift's sets are your own */
-const onlyTheirs = (target, exercise) => target.matches('.fromDel') && exercise?.sets.some((set) => !set.copied);
+const onlyTheirs = (target, exercise) => target.matches('.fromDel') && exercise?.sets.some((set) => !set.copied && !isBlank(set));
 const slideAway = (element, done) => {
   rowLeaving = true;
   const finish = () => {
@@ -246,7 +246,7 @@ const deleteRow = (action, target) => {
   } else if (action === 'delete-exercise') {
     const exercise = session.exercises[Number(target.dataset.exercise)];
     if (!exercise) return;
-    if (onlyTheirs(target, exercise)) return changeWithUndo(`Removed ${exercise.from}'s sets of ${exercise.name} ${onDay(date)}`, () => { exercise.sets = exercise.sets.filter((set) => !set.copied); delete exercise.from; }, 'Remove copied sets');
+    if (onlyTheirs(target, exercise)) return changeWithUndo(`Removed ${exercise.from}'s sets of ${exercise.name} ${onDay(date)}`, () => theirsGone(exercise), 'Remove copied sets');
     changeWithUndo(`Deleted ${exercise.name} ${onDay(date)}`, () => session.exercises.splice(Number(target.dataset.exercise), 1), 'Delete exercise');
   } else if (action === 'remove-cardio') {
     const parts = cardioParts(session);
@@ -1149,12 +1149,15 @@ document.addEventListener('click', (event) => {
     const logName = (exercise) => strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name));
     const plain = (set) => ({ kg: set.kg, reps: set.reps, ...(Number(set.sec) > 0 ? { sec: set.sec } : {}) });
     const later = lifts.length === 1 && lifts[0].later ? lifts[0] : null;
+    /* Copy all puts them in grey and logs nothing (Marcus, 2 Jan), as + in Quick add; what they log later for a lift that stands so joins it there */
+    const greys = date === todayIso() ? lifts.filter((exercise) => !target.dataset.lift || sessionFor(date)?.exercises.some((one) => one.name === logName(exercise) && one.theirs)) : [], logged = lifts.filter((exercise) => !greys.includes(exercise));
     changeWithUndo(later ? `Added ${friend.name}'s last ${later.sets.length === 1 ? 'set' : `${later.sets.length} sets`} of ${later.name} to ${dayLabel(date)}` : `Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => {
       const had = new Map((sessionFor(date)?.exercises || []).map((exercise) => [exercise.name, exercise.sets.length])); /* what you already logged stays exactly as it is */
-      addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: exercise.later ? exercise.sets.map(plain) : markWarmups(logName(exercise), exercise.sets.map(plain), date) })) }, date); /* warm-ups by your strength, not theirs */
+      for (const exercise of greys) theirsWait(date, logName(exercise), exercise.later ? exercise.sets.map(plain) : markWarmups(logName(exercise), exercise.sets.map(plain), date), friend.name.split(' ')[0], day.exercises.find((one) => one.name === exercise.name).sets.length);
+      if (logged.length) addEntries({ exercises: logged.map((exercise) => ({ name: exercise.name, sets: exercise.later ? exercise.sets.map(plain) : markWarmups(logName(exercise), exercise.sets.map(plain), date) })) }, date); /* warm-ups by your strength, not theirs */
       // Copied sets stay marked as theirs until you type your own number in them (Marcus, 30 Nov), and aren't "typed
       // by you", so a new weight in the first one carries down the ones still at their weight.
-      const copied = new Set(lifts.map(logName));
+      const copied = new Set(logged.map(logName));
       for (const exercise of sessionFor(date)?.exercises || []) if (copied.has(exercise.name)) {
         exercise.from = friend.name.split(' ')[0];
         exercise.shared = true; /* stays when you type your own numbers: laterSets counts by it */

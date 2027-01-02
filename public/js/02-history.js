@@ -356,6 +356,14 @@ const tidyWarmups = () => {
   }
   return changed;
 };
+/* Copied from a friend and never tapped: once the day is over it goes, as nobody lifted it. True if any changed. */
+const tidyTheirs = () => {
+  if (view.sandbox) return false;
+  const today = todayIso(), old = state.sessions.filter((session) => session.date < today && session.exercises.some((exercise) => exercise.theirs));
+  for (const session of old) session.exercises = session.exercises.filter((exercise) => !exercise.theirs || theirsGone(exercise));
+  if (old.length) state.sessions = state.sessions.filter((session) => !old.includes(session) || session.exercises.length || session.cardio || session.note);
+  return old.length > 0;
+};
 const usualStart = (name, day) => {
   const last = lastSetsFor(name, day);
   if (!last) return null;

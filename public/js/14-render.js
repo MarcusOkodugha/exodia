@@ -473,7 +473,7 @@ const render = () => {
     ? `<div class="desk">
         <nav class="side" aria-label="Exodia"><div class="sideTop"><a class="sideBrand" href="#/"><span class="logo${view.blue ? ' blue' : ''}" aria-hidden="true"></span>Exodia</a>${bellButton()}</div>${drawerContent()}</nav>
         <div class="center">${page}${dock}</div>
-        <aside class="right${asidePeekHtml() ? ' peeks' : ''}" aria-label="${view.aside ? 'Details' : 'Trends'}">${rightHtml()}</aside>
+        <aside class="right${rightRests() ? ' rests' : ''}${asidePeekHtml() ? ' peeks' : ''}" ${rightRests() ? 'aria-hidden="true"' : `aria-label="${view.aside ? 'Details' : 'Trends'}"`}>${rightHtml()}</aside>
       </div>`
     : `<header class="topbar"><div class="topbarInner">
         <button class="iconBtn" data-action="open-menu" aria-label="Open menu">${ICONS.menu}</button>
@@ -485,7 +485,8 @@ const render = () => {
     if (!view.menu) { view.menuShown = false; clearTimeout(view.menuTimer); view.menuTimer = null; }
   // The computer's right panel scrolls on its own; a redraw builds it new, so its place is carried over (it used to
   // jump to the top whenever anything redrew, like Strength / Recovery or a sync).
-  const rightTop = view.rightTo ?? document.querySelector('.right')?.scrollTop ?? 0;
+  const rightWas = document.querySelector('.right'), rightTop = view.rightTo ?? (rightWas?.matches('.rests') ? view.rightStood : rightWas?.scrollTop) ?? 0;
+  if (rightRests()) view.rightStood = rightTop; /* back from a friend: Trends where it stood */
   view.rightTo = null; view.asideLate = false;
   // The menu, the computer's sidebar and their lists keep their place too: a redraw (a sync, a friend) used to throw the
   // menu to the top, then the search field's focus pulled it back down: the jump up and down while searching (29 Nov).

@@ -540,7 +540,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
 };
 // Stopped by you or done: you are where it was, with everything there to use. Only Train together with people you didn't pick yourself
 // gives way to Home.
-const briefStop = () => {
+const briefStop = (home = false) => { /* home: the cross or Escape on your own Wrapped goes Home, not to the body with a cross of its own (Marcus, 2 Jan) */
   if (!brief) return;
   const mine = brief, { over, sand, sound } = mine; storyOff(); brief = null;
   if (mine.unlocked && !document.hidden) briefLock(true); /* out of sight it locks, as always */
@@ -552,6 +552,7 @@ const briefStop = () => {
   wrapStageOff(() => root.classList.remove('briefing', 'briefList', 'wrapped'));
   const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
     if (location.hash !== where) { light(); return; } /* you went to another page meanwhile: that one stays */
+    if (home) { throughDark('out', () => { briefLeave(); briefPage('#/'); light(); render(); }); return; }
     /* a friend's: back in Mind with the faces as you left them, or on their page, wherever it was stopped */
     if (mine.part && mine.mind && (!view.brain || inside || earth)) { throughDark('in', () => { briefLeave(); briefPage('#/'); light(); brainEnter(); }); return; }
     if (mine.part && !mine.mind) { throughDark('out', () => { briefLeave(); briefPage(`#/friend/${mine.part.handle}`); light(); render(); }); return; }
@@ -582,8 +583,9 @@ addEventListener('keydown', (event) => {
   if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (brief.year && event.key !== 'Escape') { if (event.key === 'ArrowRight') partsStep(brief, 1); else if (event.key === 'ArrowLeft') partsStep(brief, -1); else if ([' ', 'Enter'].includes(event.key) && !event.repeat) { if (brief.rests) storyGo(brief); else storyPause(brief); } return; } /* as a video */
-  if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) { briefStop(); }
+  if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) { briefStop(briefHome()); }
 }, true);
+const briefHome = () => Boolean(brief?.year && !brief.part);
 /* a tap while the dark goes by stops it too, never the second of two quick taps that started it (21-brain.js asks) */
 const briefTapped = (target) => Boolean(brief && target.closest?.('.briefOver') && performance.now() - brief.began > 1200);
 let briefFrom = null, briefSwiped = 0; /* where the finger came down; when it last swiped, as a mouse clicks after that too */
@@ -607,10 +609,10 @@ document.addEventListener('click', (event) => {
   if (hit === 'pause') { if (brief.rests) storyGo(brief); else storyPause(brief); return; } /* the same pause as a click on the computer: until you go on */
   if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
   /* the cross is the brief's own way out, where every other cross stands (Marcus, 29 Dec: sound and stop at the bottom "feel out of place"), and in Mind it leads out of Mind too (Marcus, 27 Dec) */
-  const out = hit === 'stop' && view.brain && !brief.sand;
+  const home = hit === 'stop' && briefHome(), out = hit === 'stop' && !home && view.brain && !brief.sand;
   if (!hit && brief.hello.classList.contains('last') && !brief.rests && (!storyFinger || event.clientX >= innerWidth / 3)) { brief.skip?.(NEXT); return; } /* a tap on See you in goes on to what stands there after it */
   if (!hit && storyTap(brief, event)) return;
-  briefStop(); if (out) brainClose();
+  briefStop(home); if (out) brainClose();
 }, true);
 document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && Math.abs(briefFrom[0] - event.clientX) > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { const by = briefFrom[0] > event.clientX ? 1 : -1; if (brief.year) { briefSwiped = performance.now(); partsStep(brief, by); } else if (by > 0) { briefSwiped = performance.now(); brief.skip?.(NEXT); } } briefFrom = null; }, true);
 

@@ -243,7 +243,7 @@ document.addEventListener('input', (event) => {
     }
     if (TOO_MUCH[field]) numberAnew(target, event, !bw && Number(exercise.sets[index].kg) > 0);
     for (const set of group) delete set.copied; /* your own number: no longer theirs */
-    if (!exercise.sets.some((set) => set.copied)) delete exercise.from;
+    if (!exercise.theirs && !exercise.sets.some((set) => set.copied)) delete exercise.from;
     keepPlaces(session, exercise); /* the grey sets of last time stay where they are */
     const previous = exercise.sets[index][field];
     // Bodyweight work: an empty weight box is your bodyweight (BW), not a missing number.
