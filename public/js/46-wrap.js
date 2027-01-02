@@ -143,7 +143,7 @@ const wrapTogether = (year) => {
   const known = friendsList(), handle = (name) => known.find((friend) => friend.name === name)?.handle, list = [...times].filter(([name]) => handle(name)).sort((one, two) => two[1] - one[1]).slice(0, 4);
   if (!known.length) return null;
   /* friends came to Exodia in 2026, so all of them are of that year. For a later year the day itself has to come from the server first */
-  const added = year.name === '2026' ? `${wrapTimes(known.length, 'friend')} connected with you on Exodia this year` : '';
+  const added = year.name === '2026' ? `${wrapTimes(known.length, 'friend')} connected with you on Exodia in ${year.name}` : '';
   if (!list.length) return added ? { names: [], handles: known.slice(0, 4).map((friend) => friend.handle), says: added } : null;
   const said = list.map(([name, count], index) => `${name.split(' ')[0]} ${index ? count : wrapTimes(count, 'time')}`);
   return { names: list.map(([name]) => name), handles: list.map(([name]) => handle(name)), says: `You trained with ${said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said[0]}`, then: added };
@@ -268,13 +268,15 @@ const yourTwin = (mine) => (mine.twin === undefined ? mine.twin = wrapTwin(mine.
 const wrapHelloOff = (mine) => { const { hello } = mine, was = [...hello.children]; if (!was.length || hello.dataset.off) return; hello.dataset.off = '1'; hello.classList.add('off'); setTimeout(() => { delete hello.dataset.off; hello.className = 'title briefHello'; hello.style.fontSize = ''; if (hello.firstElementChild === was[0]) hello.innerHTML = ''; }, 420); };
 // What counts while the picture moves (Marcus, 29 Dec: "in the top, nothing's happening"): one large number at the top left.
 const wrapCount = (mine, kind = '') => {
-  const box = document.createElement('div'); box.className = `wrapCount ${kind}`; box.innerHTML = '<b></b><span></span>'; mine.over.append(box); requestAnimationFrame(() => box.classList.add('on'));
+  const box = document.createElement('div'); box.className = `wrapCount ${kind}`; box.innerHTML = '<b></b><span></span>';
+  /* the number before it is gone first: for half a second the two lay over each other (Marcus, 2 Jan: "why does it look like this?") */
+  for (const old of mine.over.querySelectorAll('.wrapCount')) { old.style.transitionDuration = '0.2s'; box.style.transitionDelay = '0.2s'; } mine.over.append(box); requestAnimationFrame(() => box.classList.add('on'));
   const [big, small] = box.children;
   return { box, say(number, words) { if (big.textContent !== String(number)) big.textContent = number; if (small.textContent !== words) small.textContent = words; },
     /* two numbers of the same size, side by side; the second is left out when it isn't known */
     pair(...cells) { const on = cells.filter(Boolean); if (box.children.length !== on.length || !box.querySelector('div')) box.innerHTML = on.map(() => '<div><b></b><span></span></div>').join(''); on.forEach((cell, at) => { const { children } = box.children[at]; cell.forEach((words, i) => { if (children[i].textContent !== String(words)) { children[i].textContent = words; if (!i) children[i].classList.toggle('longer', String(words).length > 3); } }); }); },
     beat() { box.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }); },
-    off() { box.classList.remove('on'); setTimeout(() => box.remove(), 420); } };
+    off() { box.style.transitionDelay = ''; box.classList.remove('on'); setTimeout(() => box.remove(), 420); } };
 };
 // Where you train: the place most of your logged days were at, else the area you show your friends, else where you write most of your notes.
 const wrapHome = async () => {
@@ -541,7 +543,7 @@ const wrapBody = async (mine) => {
   /* one lift each: the one you did most, and what stands out. The body stands whole beside them, nothing on it is picked (Marcus, 30 Dec: "You're selecting the chest, then you're off selecting it") */
   const lifts = wrapYearSets(year), favourite = wrapFavourite(lifts), out = wrapStandout(lifts, (await mine.prs)?.list.slice(0, 3)), one = async (name, number, unit, line, what) => { const top = wrapCount(mine, 'lift'); try { top.say(number, unit); buzz(6); briefSay(mine, line, TIME_ICON, what); await songBeat(mine, 3000); } finally { top.off(); } };
   if (brief !== mine) throw GONE;
-  if (favourite) await one(favourite.name, favourite.count, 'sets this year', favourite.name, 'Your favourite lift');
+  if (favourite) await one(favourite.name, favourite.count, `sets in ${year.name}`, favourite.name, 'Your favourite lift');
   if (out?.n) await one(out.name, out.n, `sets, you usually do ${out.usual}`, `${out.name} ${out.kg}\u00a0kg, ${out.n} sets`, `${dayMonth(out.date)}, that day stands out`);
   else if (out) await one(out.name, `${Math.round(out.max)}\u00a0kg`, 'e1RM', `${out.name} ${briefSet(out.name, out.set)}`, `${dayMonth(out.date)}, that set stands out`);
 };
@@ -554,8 +556,9 @@ const wrapWas = (mine, end) => wrapAs(mine, () => {
   const { held } = mine; mine.held = { people: new Map(), sig: () => 'was', shown: (levels) => Object.fromEntries(MUSCLES.map(([key]) => [key, Math.min(levels?.[key] || 0, start[key] || levels?.[key] || 0)])) };
   try { return growPerson(timeTrained(end)); } finally { mine.held = held; }
 });
-/* when a log began later in the year its first month stands there, never a January nobody knows */
-const wrapSince = (mine) => { const [first] = wrapAs(mine, () => growDays()); return first > `${mine.year.name}-01-31` ? [dayMonth(first), new Date(`${first}T12:00`).toLocaleDateString('en-GB', { month: 'long' })] : ['1 January', 'January']; };
+/* the year is always said by its number: in January "this year" and "last year" meant the wrong ones (Marcus, 2 Jan 2027: "Yes, all of it").
+   When a log began later in the year its first month stands there, never a January nobody knows */
+const wrapSince = (mine) => { const [first] = wrapAs(mine, () => growDays()); return first > `${mine.year.name}-01-31` ? [dayMonth(first), new Date(`${first}T12:00`).toLocaleDateString('en-GB', { month: 'long' })] : [`1 January ${mine.year.name}`, `January ${mine.year.name}`]; };
 const wrapGhost = async (mine, then, end) => {
   if (!then) return; mine.held = null; /* nothing is held back any more: this is you today */
   const figure = wrapFigure(), now = wrapAs(mine, () => growPerson(timeTrained(end))), top = wrapCount(mine, 'pair alike then');
@@ -659,8 +662,8 @@ const wrapHigh = async (mine) => {
     /* every lift goes up: the kilos on it count from the most you had lifted when the year began (Marcus, 30 Dec: "show cool lifts, show 290 deadlift") */
     for (const [at, { name, date, set, before: known, hadKg, only }] of [...best].reverse().entries()) {
       const top = wrapCount(mine, 'lift'), max = Number(set.kg), from = hadKg && hadKg < max ? hadKg : 0, began = performance.now(), top1 = at === best.length - 1; buzz(6);
-      const grow = (now) => { if (brief !== mine || !top.box.isConnected) return; const t = from ? Math.min(1, Math.max(0, (now - began - 450) / (held ? 1000 : 1300))) : 1; top.say(`${t < 1 ? Math.round(from + (max - from) * (1 - (1 - t) ** 3)) : set.kg}\u00a0kg`, from ? `from ${from}\u00a0kg last year` : known || part ? '' : 'new this year'); if (t < 1) requestAnimationFrame(grow); else { top.beat(); buzz(6); } }; grow(began);
-      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? `${mine.first ? `${mine.first}\u2019s best` : 'Best'} lift of ${year.name}` : hadKg >= max || only ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} heaviest this year` : 'PR'}, ${dayMonth(date)}`);
+      const grow = (now) => { if (brief !== mine || !top.box.isConnected) return; const t = from ? Math.min(1, Math.max(0, (now - began - 450) / (held ? 1000 : 1300))) : 1; top.say(`${t < 1 ? Math.round(from + (max - from) * (1 - (1 - t) ** 3)) : set.kg}\u00a0kg`, from ? `from ${from}\u00a0kg before ${year.name}` : known || part ? '' : `new in ${year.name}`); if (t < 1) requestAnimationFrame(grow); else { top.beat(); buzz(6); } }; grow(began);
+      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? `${mine.first ? `${mine.first}\u2019s best` : 'Best'} lift of ${year.name}` : hadKg >= max || only ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} heaviest in ${year.name}` : 'PR'}, ${dayMonth(date)}`);
       /* the last one is seen: you go to dust and stand there with it in your hands, and back again just before the next */
       let went = true, began2 = false; const back = top1 && held ? LIFT_BACK : 0, over = list.length ? back : 0, rest = top1 ? 0 : last + (best.length - 2 - at) * each, goes = (rest + falls + intro + (top1 ? 350 : 0) + back - over) / 1000, now = songNow(mine), till = began + (now === null ? (top1 ? last - back + over : each) : (drop - goes - now) * 1000); const stood = top1 && held ? (async () => { if (!await Promise.race([ready, briefWait(mine, 900).then(() => false)]) || brief !== mine || !went) return false; const own = figure(); buzz(8); began2 = true; if (await own.liftDust('top', LIFT_IN, desktopQuery.matches ? Math.min(top.box.getBoundingClientRect().left, mine.said.getBoundingClientRect().left) - 28 : 0, till)) own.shineAll?.(1.8, 1300); return true; })().catch(() => false) : null;
       try {

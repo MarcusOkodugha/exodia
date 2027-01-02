@@ -45,6 +45,11 @@ const SAID = [
   await page.evaluate(() => dayGo('2025-09-05', 'trip')); await page.waitForTimeout(100); await page.clock.runFor(1500);
   say(await page.evaluate(() => { const day = document.querySelector('.calDay.picked'), card = document.querySelector('.dayAll'); return Boolean(day && card?.textContent.includes('Rome')); }), 'and the calendar opens on that day with the note under it');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dates-day.png` });
+  /* New Year has passed (Marcus, 2 Jan 2027): a time that began in December is that December, and recent days stand without their year */
+  await page.clock.setSystemTime(new Date('2027-01-01T15:00:00+01:00'));
+  const turned = await page.evaluate(() => ({ spans: ['Sick 28 Dec to 2 Jan', 'Flight Stockholm to Rome 20 Feb, back 24 Feb', 'Away 20 Dec to 3 Jan 2028', 'Skiing 3 Jan to 8 Jan'].map((text) => { const note = addNote(text, { onDay: false, forced: 'thoughts' }), { iso, to } = noteOn(note); return [iso, to, note.due ? isoOf(note.due) : ''].join(' '); }), days: ['2026-12-25', '2026-07-06', '2026-06-30', '2027-01-04'].map(dayLabel) }));
+  say(turned.spans[0] === '2026-12-28 2027-01-02 2026-12-28' && turned.spans[1] === '2027-02-20 2027-02-24 2027-02-20' && turned.spans[3] === '2027-01-03 2027-01-08 2027-01-03', 'a time over New Year, written on 1 January, began last year', turned.spans);
+  say(turned.days.join() === 'Fri 25 Dec,Mon 6 Jul,Tue 30 Jun 2026,Mon 4 Jan', 'the last half year has no year on its days, what is older does', turned.days);
   say(!errors.length, 'no errors', errors);
   await browser.close(); console.log(fails ? `${fails} failed` : 'Dates check passed'); process.exit(fails ? 1 : 0);
 })();

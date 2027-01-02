@@ -1,7 +1,7 @@
 // The one who built Exodia, in the Wrap (Marcus, 28 Dec: "we hit 1,000 Exodia versions on December whatever … cool for New Year's Eve without
 // feeling like promotion. So really feel like it's personal somehow"): one point of light for every version, and together they are Exodia's own
 // hand. Only on Marcus's user. The number is the version you run, the days are the ones in the repo's history; nothing here is made up.
-const BUILT_ON = [['2026-11-01', 1], ['2026-11-05', 279], ['2026-11-06', 300], ['2026-11-15', 489], ['2026-11-29', 622], ['2026-12-03', 698], ['2026-12-14', 730], ['2026-12-21', 736], ['2026-12-22', 779], ['2026-12-25', 804], ['2026-12-26', 876], ['2026-12-27', 916], ['2026-12-28', 1000]];
+const BUILT_ON = [['2026-11-01', 1], ['2026-11-05', 279], ['2026-11-06', 300], ['2026-11-15', 489], ['2026-11-29', 622], ['2026-12-03', 698], ['2026-12-14', 730], ['2026-12-21', 736], ['2026-12-22', 779], ['2026-12-25', 804], ['2026-12-26', 876], ['2026-12-27', 916], ['2026-12-28', 1000], ['2026-12-31', 1149]];
 const BUILT_WAS = [[1, '2026-11-01', 'the first one'], [279, '2026-11-05', 'your levels'], [440, '2026-11-13', 'your body in 3D'], [489, '2026-11-15', 'Aura'], [737, '2026-12-22', 'the brain'], [758, '2026-12-22', 'the Earth'], [844, '2026-12-26', 'the timeline'], [1000, '2026-12-28', 'number 1\u00a0000']], BUILT_LONG = 2200;
 const builtDay = (version) => { const at = BUILT_ON.findIndex(([, last]) => last >= version); return at < 0 ? null : BUILT_ON[at][0]; };
 const builtOn = async (mine, { many, room, landed }) => {
@@ -42,12 +42,13 @@ const builtOn = async (mine, { many, room, landed }) => {
 /* it stays dark until the next page has closed its own dark over it: the map from before stood there again for a moment */
 const builtDark = async (mine, dark) => { const from = performance.now(), past = () => performance.now() - from; while (brief === mine && !veilBusy && past() < 1500) await new Promise((next) => setTimeout(next, 50)); if (veilBusy) await new Promise((next) => setTimeout(next, 420)); dark.classList.remove('on'); setTimeout(() => dark.remove(), 720); };
 const wrapBuilt = async (mine) => {
-  const many = Number(view.appVersion || installedVersion()) || 0, { said, over } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), days = daysBetween(BUILT_ON[0][0], builtDay(many) || String(view.appBuilt || BUILT_ON.at(-1)[0]).slice(0, 10)) + 1, number = (n) => n.toLocaleString('sv-SE').replace(/\s/g, '\u00a0');
+  /* in January the year is over: what came after its last day is not of that year (Marcus, 2 Jan) */
+  const run = Number(view.appVersion || installedVersion()) || 0, many = todayIso() > mine.year.to ? Math.min(run, BUILT_ON.findLast(([iso]) => iso <= mine.year.to)?.[1] || run) : run, { said, over } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), days = daysBetween(BUILT_ON[0][0], builtDay(many) || String(view.appBuilt || BUILT_ON.at(-1)[0]).slice(0, 10)) + 1, number = (n) => n.toLocaleString('sv-SE').replace(/\s/g, '\u00a0');
   if (many < 300) return;
   briefList(mine, false); const dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); requestAnimationFrame(() => dark.classList.add('on'));
   let shown = null; mine.put = '';
   try {
-    briefSay(mine, 'This year you also built something', TIME_ICON, 'Exodia', ''); let count = 1; /* the first points come in under these words */
+    briefSay(mine, `In ${mine.year.name} you also built something`, TIME_ICON, 'Exodia', ''); let count = 1; /* the first points come in under these words */
     said.setAttribute('aria-live', 'off');
     shown = await builtOn(mine, { many, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.04, high: innerHeight * 0.88 } : { left: 0, wide: innerWidth, top: 40, high: bar.top - 60 }), landed: (now) => {
       count = now;

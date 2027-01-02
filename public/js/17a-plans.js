@@ -39,7 +39,10 @@ const spanIn = (text) => {
   const between = whole.slice(first.to, last.from), before = whole.slice(0, first.from);
   if (!/^\s*(?:to|till|until|through|-|–|and ends?)\s*(?:the\s+)?$/i.test(between) && !(/\b(starts?|from|begins?|börjar|från)\b/i.test(before) && /\b(ends?|to|until|till|slutar)\b/i.test(between))) return null;
   const from = new Date(first.at), to = new Date(last.at), timeOf = (key) => found.find((one) => one.key === key && one.time)?.time;
-  if (to < from) to.setFullYear(to.getFullYear() + 1);
+  if (to < from) {
+    /* over New Year: written while it lasts, it began last year ("Sick 28 Dec to 2 Jan", on 1 January, got a day next December too) */
+    if (to >= new Date(Date.now() - DAY)) from.setFullYear(from.getFullYear() - 1); else to.setFullYear(to.getFullYear() + 1);
+  }
   if (to < new Date(Date.now() - DAY)) { from.setFullYear(from.getFullYear() + 1); to.setFullYear(to.getFullYear() + 1); }
   if (to - from > 200 * DAY) return null;
   const start = timeOf(first.key), end = timeOf(last.key);

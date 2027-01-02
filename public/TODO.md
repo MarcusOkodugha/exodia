@@ -6,6 +6,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1170: a tap in the middle of Wrapped pauses, the sides go on and back (Marcus, 2 Jan, `storyTap`; held by `wrap-controls-check`); the unseen line of the days under it no longer takes the tap (`briefUnder`); one number leaves before the next comes (`wrapCount`); with the bottom bar on, Home's last day looked out under it: the dark goes down to the foot. Only his iPhone shows how the tap feels.
+  - [ ] With the bottom bar on, the words of Wrapped stand 66 px higher than without it, so at the opening they touch the title (`--briefLow` in 37-brief.js, measured at the box; take the bar's own foot, `.menuBar`). Proposed 2 Jan, needs his yes.
 - v1169: a typed run, swim, walk, hike or row keeps its distance (Marcus, 2 Jan: "Fix all"), as a ride did since v1151 (`parseCardio`, `parseLocally` in 02-history.js). Only the distance said: it stands alone, its worked-out time counts. Held by `rules` (rides).
   - [ ] Two kinds in one line ("ran 5k and swam 500 m") still become one row, Swimming 43 minutes, without a distance: `parseLocally` holds one kind of movement. Not asked yet.
   - [ ] Runs, walks and swims don't get the other half worked out with ~, as the bike does: he never answered that card of 1 Jan.
@@ -28,6 +30,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1154: everyone's Wrapped as full as his (Marcus, 1 Jan): a friend's has their brain, their twin (`wrapTwin(year, part)`, found among you and the friends you see) and January beside today; who got stronger without a new level sees January too (`wrapWas`); the best lift also when it was never beaten; under 8 days the best lift, levels and twin as well. The twin stood there alone for everyone who never hit Exodia: fixed in `duoOff`/`setPeople`. Held by `tools/wrap-friends-check.cjs`.
   - [ ] Exodia hits in a friend's Wrapped: their old days hold only their bests, so the server has to send the days they hit it. Needs his yes.
   - [ ] The name of a friend's year (`wrapNamed`) counts only the days they beat a best, so "Back after 40 days away" or "12 days to build on" can be wrong for them. Count the days they share, else leave the name out. Needs his yes.
+
+- v1171: the wording for January 2027 (Marcus, 2 Jan: "Yes, all of it"): Wrapped names its year, recent days stand without one (`dayLabelFresh`), a span over New Year written in January began last year (`spanIn`), his versions in the Wrapped stop at v1149, the last of 2026.
+  - [ ] The last words of the Wrapped, in place of See you in 2027: waits for his pick. Turned down 2 Jan: 2026 was the warm-up, Your move 2027, Make 2026 jealous ("Those really suck"). Calm and quiet, no hype.
+  - [ ] A friend added in January still counts as of 2026 in the Wrapped: only the server knows the day (`friends.at`). Send it along with the next server change, and count by it in `wrapTogether`.
 
 - v1140: light or dark follows the phone or computer, live, when it comes back and at the first frame (Marcus, 30 Dec); a pick in Settings against it stays. Held by `tools/dark-check.cjs` (ONLY=switch). Only a real iPhone shows the bar at the top in the installed app.
 
