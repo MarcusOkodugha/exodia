@@ -94,6 +94,9 @@ const loadSocial = () => {
 };
 const friendsList = () => view.social?.friends || [];
 const friendByHandle = (handle) => friendsList().find((friend) => friend.handle === handle) || null;
+/* someone in your workout who isn't your friend: that day's sets and nothing else of theirs (Marcus's yes, 2 Jan), in the shape of a friend */
+const guestsOn = (date) => { const all = [...(view.social?.plans || []).filter((plan) => plan.date === date).flatMap((plan) => plan.members), ...((view.social?.past || []).find((day) => day.date === date)?.guests || [])]; return all.filter((one, at) => one.day && !friendByHandle(one.handle) && all.findIndex((other) => other.handle === one.handle && other.day) === at).map(({ handle, name, day }) => ({ handle, name, guest: true, shares: { workouts: true }, sessions: [day] })); };
+const withByHandle = (handle, date) => friendByHandle(handle) || guestsOn(date).find((one) => one.handle === handle) || null;
 const myName = () => state.name || view.social?.me?.name || 'You';
 
 // Seeing a friend through the same code as yourself: their sessions are swapped in for a moment.
@@ -1716,7 +1719,7 @@ const renderTogether = () => {
   const friends = friendsList();
   const short = (iso) => parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const coming = (handle) => (there || together.people).has(handle);
-  /* in it too, added by someone else and not your friend: you see who you train with (Marcus, 2 Jan: "the new person can see the other ones"), never their sets */
+  /* in it too, added by someone else and not your friend: you see who you train with (Marcus, 2 Jan: "the new person can see the other ones") */
   const others = visited ? ((view.social.past || []).find((day) => day.date === visited)?.names || []).filter((name) => !friends.some((friend) => friend.name === name)) : (plan?.members || []).filter((member) => !member.me && member.name && !friendByHandle(member.handle)).map((member) => member.name);
   const row = `<div class="tgWho" role="group" aria-label="${visited ? 'Who was there' : "Who's coming"}">
     <span class="tgP on me${plan && !isDraft(plan) && !isMine(plan) && plan.members.find((member) => member.me)?.going !== 'yes' ? ' waiting' : ''}">${avatar(myName(), view.blue)}<span class="tgName">${esc(myName())}</span></span>
@@ -1843,11 +1846,11 @@ const laterSets = (day, date) => (day?.exercises || []).map((exercise) => {
 // then one row per lift or cardio, every name the same size, its sets under it, lines between rows like a day's sets,
 // and a round + to copy that one; what you already have shows a tick instead.
 const loggedTogether = (date, plan, there = view.together?.people) => {
-  const handles = [...new Set([...(plan?.members || []).filter((member) => !member.me && member.handle).map((member) => member.handle), ...(there || [])])];
+  const handles = [...new Set([...(plan?.members || []).filter((member) => !member.me && member.handle).map((member) => member.handle), ...(there || []), ...guestsOn(date).map((one) => one.handle)])];
   const sets = (exercise) => condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) })), exercise.name);
   const undoFor = (handle, name) => view.copyUndo && view.copyUndo.handle === handle && view.copyUndo.names.includes(name) && Date.now() - view.copyUndo.at < 60000;
   const row = (name, detail, add, undo) => `<div class="tgLiftRow"><span class="tgLiftText"><span class="tgLiftName">${esc(name)}</span><span class="tgLiftSets num">${esc(detail)}</span></span>${add || (undo ? '<button class="tgUndo" data-action="undo-change">Undo</button>' : `<span class="tgHave" aria-label="You have it">${ICONS.check}</span>`)}</div>`;
-  const rows = handles.map((handle) => friendByHandle(handle)).filter(Boolean).map((friend) => [friend, friendDay(friend, date)]).filter(([, day]) => day).map(([friend, day]) => {
+  const rows = handles.map((handle) => withByHandle(handle, date)).filter(Boolean).map((friend) => [friend, friendDay(friend, date)]).filter(([, day]) => day).map(([friend, day]) => {
     const later = new Map(laterSets(day, date).map((exercise) => [exercise.name, exercise.sets.length])); /* you have the lift, they did more sets: the + stays and adds only those */
     const can = new Set([...copyable(day, date).map((exercise) => exercise.name), ...later.keys()]);
     const canCardio = new Set(copyableCardio(day, date).map((part) => part.name));
@@ -1855,7 +1858,7 @@ const loggedTogether = (date, plan, there = view.together?.people) => {
     const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, lastSets(later, exercise.name)) : ''));
     const cardio = Number(day.cardio) > 0 ? cardioParts(day).map((part) => row(part.name, `${part.minutes} min${part.meters ? ` · ${part.meters >= 1000 ? `${Math.round(part.meters / 100) / 10} km` : `${part.meters} m`}` : ''}`, canCardio.has(part.name) ? plus(`data-cardio="${esc(part.name)}"`, part.name) : '', undoFor(friend.handle, part.name))) : [];
     const left = can.size + canCardio.size;
-    return `<div class="tgLoggedCard"><div class="tgLoggedTop">${avatar(friend.name, friendHasExodia(friend))}<span class="tgLoggedName">${esc(friend.name)}</span>${left ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-date="${date}">Copy all</button>` : `<span class="goingPill" aria-pressed="true">${ICONS.check}Copied</span>`}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;
+    return `<div class="tgLoggedCard"><div class="tgLoggedTop">${avatar(friend.name, !friend.guest && friendHasExodia(friend))}<span class="tgLoggedName">${esc(friend.name)}</span>${left ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-date="${date}">Copy all</button>` : `<span class="goingPill" aria-pressed="true">${ICONS.check}Copied</span>`}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;
   });
   return rows.length ? `<p class="section tgLoggedHead">Logged ${date === todayIso() ? 'today' : dayLabel(date).toLowerCase()}</p><div class="tgLogged">${rows.join('')}</div>` : '';
 };

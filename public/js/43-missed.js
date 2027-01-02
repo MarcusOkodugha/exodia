@@ -22,12 +22,12 @@ const missedGone = (id) => { if (missedAll().some((one) => one.id === id)) misse
 // click there, I don't find them to get to log them the same"). `offered`: what their card held when you copied from it; once the day is
 // over you chose what you wanted, and only a lift they logged after that still waits.
 const copyId = (handle, date) => `copy-${handle}:${date}`;
-const copyLeft = (one) => { const friend = friendByHandle(one.handle), lifts = friend ? copyable(friendDay(friend, one.date), one.date) : []; return lifts.some((lift) => one.date >= todayIso() || !(one.offered || []).includes(lift.name)) ? { friend, lifts } : null; };
+const copyLeft = (one) => { const friend = withByHandle(one.handle, one.date), lifts = friend ? copyable(friendDay(friend, one.date), one.date) : []; return lifts.some((lift) => one.date >= todayIso() || !(one.offered || []).includes(lift.name)) ? { friend, lifts } : null; };
 const copyMissed = (handle, date, more = {}) => ({ ...missedAll().find((one) => one.id === copyId(handle, date)), id: copyId(handle, date), kind: 'copy', handle, date, at: Date.now(), ...more });
 /* on screen, not missed yet; when the day is over and you never touched it, it is */
 const copyShown = (handle, date) => { if (!missedAll().some((one) => one.id === copyId(handle, date))) missedPut(copyMissed(handle, date, { waits: true })); };
 /* one that waits in Notifications stays there with what is left, and doesn't count as new again */
-const copyUsed = (handle, date) => { const friend = friendByHandle(handle), was = missedAll().find((one) => one.id === copyId(handle, date)); if (friend) missedPut(copyMissed(handle, date, { waits: was ? Boolean(was.waits) : true, at: was?.at || Date.now(), offered: (friendDay(friend, date)?.exercises || []).map((lift) => lift.name) })); };
+const copyUsed = (handle, date) => { const friend = withByHandle(handle, date), was = missedAll().find((one) => one.id === copyId(handle, date)); if (friend) missedPut(copyMissed(handle, date, { waits: was ? Boolean(was.waits) : true, at: was?.at || Date.now(), offered: (friendDay(friend, date)?.exercises || []).map((lift) => lift.name) })); };
 
 /* ---------- a level-up or a PR ---------- */
 const momentMissed = (one) => ({ id: `moment-${one.id}`, kind: 'moment', at: Date.now(), lift: one.id, ups: one.ups.map(({ key, from, muscle }) => ({ key, from, muscle })), pr: one.pr || null });
