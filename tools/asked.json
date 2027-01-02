@@ -1735,6 +1735,19 @@
    "also": []
   },
   "1163": {
+   "asked": "Marcus, 1 Jan: \"Really interrogate the app, find bugs, fix them, find have logging, find out how users are using it, and what should be better.\"",
+   "also": [
+    {
+     "what": "Admin's list of errors also shows where the app itself broke (the place in the code) and how often words were left unsent in the box, never the words",
+     "yes": "\"find have logging, find out how users are using it\", 1 Jan; told in the reply of 2 Jan, and his Yes to releasing it, by card"
+    },
+    {
+     "what": "Your Wrapped counts weeks from Monday to Sunday, as the picture you share already did, so its number of weeks can be one or two higher and the name of a year can change",
+     "yes": "\"find bugs, fix them\", 1 Jan: the two said 42 and 44; told in the reply of 2 Jan, and his Yes to releasing it, by card"
+    }
+   ]
+  },
+  "1164": {
    "asked": "Marcus, 2 Jan: 'It's hard to pause in the wrapped and showing the deadlift is spinning too fast. Can you also show the deadlift section for longer, the front and the side view? So yeah, cut some time somewhere else somehow, but timing stay the same, like the drops and stuff.'",
    "also": [
     {
