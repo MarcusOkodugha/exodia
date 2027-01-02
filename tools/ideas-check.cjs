@@ -145,7 +145,7 @@ const run = async () => {
 
   };
   /* training stays training */
-  const training = async ({ page, world, ev, until, paste, shot, clear }) => {
+  const training = async ({ page, world, ev, until, press, paste, shot, clear }) => {
   world.mode = 'down'; world.parsed = 0;
   const idea = 'A lamp that follows the sun, cold in the morning and warm at night, without an app and without a single button to press.', sets = 'Bench 100x5 100x5 105x3\nSquat 140x3 140x3', maybe = 'Squat felt light today\nSquat 120x5\nThe new shoes help me stand still.\nI should write down which shoes they are.';
   await paste([idea, sets, maybe, `${idea} Again, but for the stairs.`, 'Ring rörmokaren om kranen i köket och fråga vad en ny kostar, med och utan montering.', `${idea} And once more, for a tent.`].join('\n\n')); await until("cuts()[0]?.state === 'ready'"); await page.waitForTimeout(300);
@@ -154,7 +154,7 @@ const run = async () => {
   await ev(() => cutBack()); await page.waitForTimeout(400); say(await ev(() => notes.length === 0 && state.sessions.length === 1), 'one Undo takes back both', await ev(() => [notes.length, state.sessions.map((session) => session.date)]));
   await clear(); const past = Array.from({ length: 14 }, (unused, at) => `2026-0${1 + at % 9}-1${at % 9}\nBench 1${at % 9}0x5 100x5 100x5\nSquat 140x3 140x3\nPlank 1 min`).join('\n\n');
   await paste(past); await page.waitForTimeout(900); say(await ev(() => !cuts().length && !notes.length && view.route === 'home'), 'a pasted training history goes straight to the log, as always', await ev(() => [cuts().length, notes.length, view.route]));
-  await clear(); await paste('A thought in one piece, just a bit longer than usual. '.repeat(14).trim()); await page.waitForTimeout(500); say(await ev(() => notes.length === 1 && !cuts().length), 'one long thought is one note at once, as always', await ev(() => [notes.length, cuts().length]));
+  await clear(); await paste('A thought in one piece, just a bit longer than usual. '.repeat(14).trim()); await page.waitForTimeout(700); await press('.dock [data-action="send"]') /* since 30 Dec the box is for training: a thought waits for a second send or Add to Mind (tools/training-check.cjs) */; await page.waitForTimeout(500); say(await ev(() => notes.length === 1 && !cuts().length), 'one long thought is one note, never cut up', await ev(() => [notes.length, cuts().length]));
   await clear(); await paste('buy milk'); await page.waitForTimeout(300); say(await ev(() => notes.length === 1 && notes[0].text === 'Buy milk'), 'a short note lands as always');
   };
   /* in Mind: pasted there, saved, back in Mind with one line that takes it back */

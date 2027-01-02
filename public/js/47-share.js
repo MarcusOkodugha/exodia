@@ -187,7 +187,7 @@ const shareScenes = async (mine, look) => {
   if (up) {
     const old = up.level - up.more, was = { ...after, muscles: { ...after.muscles, [up.key]: { ...after.muscles[up.key], color: strengthColour(up.key, old), level: old, fin: levelFinish(old) || 0 } } };
     scenes.push({ long: 6 * beat, stand: near(up.key), begin: () => { figure.setPeople([was]); figure.levelUp(0, up.key, TIER_COLOURS[up.tier[2]], up.level, levelFinish(up.level)); }, draw: (g, t, left) => draw(g, [
-      words(300, ups.length > 1 ? `${ups.length} muscles went up a level` : 'Level up', { size: 46, colour: look.quiet }), words(420, up.title, { size: 128, serif: true, from: 0.1 }), words(505, `${up.was} to ${up.tier[1]}`, { size: 56, weight: 600, colour: TIER_COLOURS[up.tier[2]], from: 0.9 })], t, left), sound: [{ what: 'hit', at: 0.9, loud: 0.45 }] });
+      words(300, ups.length > 1 ? `Leveled up ${ups.length} times` : 'Level up', { size: 46, colour: look.quiet }), words(420, up.title, { size: 128, serif: true, from: 0.1 }), words(505, `${up.was} to ${up.tier[1]}`, { size: 56, weight: 600, colour: TIER_COLOURS[up.tier[2]], from: 0.9 })], t, left), sound: [{ what: 'hit', at: 0.9, loud: 0.45 }] });
   }
   /* the PRs, the biggest one last; closer and closer */
   const best = (prs?.list || []).slice(0, 3).reverse(); /* three, also since the Wrap itself shows five: a video to post stays about half a minute */

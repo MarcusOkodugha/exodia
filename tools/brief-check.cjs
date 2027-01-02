@@ -48,10 +48,10 @@ const run = async (desk, hour) => {
     window.leaked = new Set(); let since = 0; setInterval(() => { if (!brief) { since = 0; return; } since ||= performance.now(); if (performance.now() - since < 700) return; for (const one of document.querySelectorAll('.timeline, .timeCorner, .timeIn, .brainOne, .b3dList, .body3dOver, .earth, .briefOver')) if (/SECRET/.test(one.textContent)) window.leaked.add(one.className); }, 100);
   }, social);
   await page.waitForTimeout(500);
-  /* on Home only the Wrapped waits; the brief is a row in the menu, under Mind, named by the time of day (Marcus, 30 Dec: "put it in the sidebar for now") */
+  /* on Home only the Wrapped waits; the brief is a row in the menu (where in it is his to move: not held here), named by the time of day (Marcus, 30 Dec: "put it in the sidebar for now") */
   const row = `.navItem[data-brief="play"]`, waits = await ev(() => ({ home: document.querySelectorAll('.homePage [data-brief="play"]').length, wrap: document.querySelector('.homePage .briefInvite')?.innerText.trim() })); say(!waits.home && waits.wrap === 'Your Exodia Wrapped 2026 is ready', 'on Home stands only the Wrapped', waits); await shot('home');
   if (!desk) { await page.locator('[data-action="open-menu"]').tap(); await page.waitForTimeout(500); }
-  const inMenu = await ev((sel) => [...document.querySelectorAll(sel)].map((one) => [one.innerText.trim(), one.previousElementSibling?.innerText.trim()]), row); say(JSON.stringify(inMenu) === JSON.stringify([[hour < 12 ? 'Morning brief' : 'Evening brief', 'Mind']]), 'it stands in the menu, under Mind', inMenu); await shot('menu');
+  const inMenu = await ev((sel) => [...document.querySelectorAll(sel)].map((one) => one.innerText.trim()), row); say(JSON.stringify(inMenu) === JSON.stringify([hour < 12 ? 'Morning brief' : 'Evening brief']), 'it stands in the menu, once', inMenu); await shot('menu');
   await (desk ? page.locator(row).click() : page.locator(row).tap()); say(await until('brief && !view.menu && view.brain && !veilBusy', 20000), 'a tap on it closes the menu and starts the brief'); await until("document.querySelector('.briefSaid.on')");
   await ev(() => briefStop()); await until('!veilBusy'); await page.waitForTimeout(700); say(await ev(() => briefWaits()), 'stopped at once, it still waits'); asked.length = 0;
   await until('view.brain && !veilBusy'); await page.waitForTimeout(800);

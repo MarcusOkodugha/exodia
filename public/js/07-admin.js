@@ -7,7 +7,7 @@ const usage = { queue: [], hiddenAt: 0 };
 const sendUse = () => {
   if (!usage.queue.length || !syncState?.profile) return;
   const events = usage.queue.splice(0, 60);
-  fetch('/api/event', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ events }) }).catch(() => {});
+  fetch('/api/event', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ events }) }).catch(() => { if (usage.queue.length < 200) usage.queue.unshift(...events); }); /* no internet: with the next ones */
 };
 const noteUse = (kind, detail = '') => {
   if (view.preview || view.sandbox) return;
@@ -21,6 +21,18 @@ document.addEventListener('visibilitychange', () => {
   } else if (usage.hiddenAt && Date.now() - usage.hiddenAt > 30 * 60000) noteUse('open', 'back');
 });
 setInterval(sendUse, 60000);
+/* Something broke in the app (Marcus, 1 Jan: "find bugs … have logging"): only the version, the kind of error and the place in the code. Never its
+   message, as that can hold words you typed. Each place once per opening. */
+const faults = new Set();
+const noteFault = (error, file = '', line = 0) => {
+  const spot = /([\w-]+)\.js\S*?:(\d+)/.exec(String(error?.stack || '')) || [0, (/([\w-]+)\.js/.exec(file) || [0, '?'])[1], line], detail = `v${installedVersion()} ${String(error?.name || 'Error').replace(/\W/g, '')} ${spot[1]}:${spot[2]}`;
+  if (error?.name === 'AbortError' || faults.has(detail) || faults.size >= 5) return;
+  faults.add(detail); noteUse('fault', detail);
+};
+addEventListener('error', (event) => { if (event.error || event.filename) noteFault(event.error, event.filename, event.lineno); });
+addEventListener('unhandledrejection', (event) => noteFault(event.reason));
+/* Words that stood in the box and were never sent: how many, never which. */
+const noteLeft = (text) => { const many = text.trim().split(/\s+/).length; noteUse('left', `Left in the box: ${many < 4 ? '1 to 3' : many < 11 ? '4 to 10' : 'over 10'} words`); };
 const loadAdmin = () => fetch('/api/admin?dashboard=1', { headers: { 'x-exodia-key': syncState.profile } })
   .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Not allowed'))))
   .then((data) => {

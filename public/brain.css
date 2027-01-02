@@ -482,6 +482,7 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefTop svg { display: block; width: 20px; height: 20px; }
 html.briefing .body3dOver .body3dClose { opacity: 0 !important; transition: none; }
 @media (display-mode: window-controls-overlay) { .briefTop { top: calc(env(titlebar-area-height, 32px) - 3px); right: 23px; -webkit-app-region: no-drag; app-region: no-drag; } }
+.briefOver:not(.rests) [data-brief="pause"] svg + svg, .briefOver.rests [data-brief="pause"] svg:first-child { display: none; }
 .briefTop [data-brief="mute"] .off, .briefTop [data-brief="mute"][aria-pressed="true"] .on { display: none; }
 .briefTop [data-brief="mute"][aria-pressed="true"] .off { display: inline; }
 .briefSaid { flex: 1; min-width: 0; align-self: stretch; padding-right: 8px; opacity: 0; transform: translateY(6px); transition: opacity 0.26s ease, transform 0.26s ease; }

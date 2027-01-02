@@ -4,6 +4,35 @@
 let friendSearchTimer = null;
 // What a kg or reps box holds as a number: "100kg" is 100, "102,5" is 102.5, "5+3" is 5, letters are nothing. Kept as
 // typed before, "100kg" made the set drop out of every total without a word (22 Dec).
+/* A number you tap has the cursor after it (Marcus, 28 Dec), so a whole new one typed there landed on the old: 102.5 on 100 was
+   100102.5 kg, with a PR (1 Jan). The moment the two together are more than anyone lifts, or no weight at all, what you typed is the number. Changing the end
+   (0, a decimal, backspace) is as it was. */
+const TOO_MUCH = { kg: () => 500, reps: (plain) => (plain ? 30 : 100) };
+let numberAt = '', numberTyped = 0; /* the box you typed in last, and when: a redraw that puts the cursor back in it is no new tap */
+const boxOf = ({ dataset }) => [dataset.date, dataset.exercise, dataset.set, dataset.field].join('|');
+document.addEventListener('focusin', ({ target }) => {
+  if (!TOO_MUCH[target.dataset?.field]) return;
+  if (boxOf(target) === numberAt && Date.now() - numberTyped < 4000) return;
+  target.stood = target.value;
+});
+/* tapped again with the cursor already in it: it can stand between two digits now (32 on 30 became 3320) */
+document.addEventListener('click', ({ target }) => { if (TOO_MUCH[target.dataset?.field]) target.stood = target.value; });
+const numberAnew = (box, event, plain) => {
+  const { stood } = box, many = stood && event.inputType === 'insertText' ? box.value.length - stood.length : 0, end = box.selectionStart;
+  const typed = many > 0 && end >= many ? box.value.slice(end - many, end) : '', added = typed && box.value.slice(0, end - many) + box.value.slice(end) === stood ? typed : '';
+  numberAt = boxOf(box);
+  numberTyped = Date.now();
+  if (!/^[1-9]/.test(added)) { box.stood = ''; return; }
+  const both = Number(numberIn(box.value)), nothing = /[.,]/.test(stood) && (both * 4) % 1 !== 0; /* 97.51: no such weight */
+  if (!(both > TOO_MUCH[box.dataset.field](plain) || nothing)) return;
+  box.value = added;
+  box.setSelectionRange(added.length, added.length);
+  box.stood = '';
+  box.anew = true;
+};
+/* the browser may not see a number put in this way as changed: say it when you leave the box */
+document.addEventListener('change', ({ target }) => { target.anew = false; }, true);
+document.addEventListener('focusout', ({ target }) => { if (target.anew) target.dispatchEvent(new Event('change', { bubbles: true })); });
 const numberIn = (text) => (String(text).replace(',', '.').match(/\d+(?:\.\d*)?|\.\d+/) || [''])[0];
 // "L " at the start of a line becomes "Lat Pulldown " in place, before the frame is drawn, so nothing flickers; the
 // caret lands after the space. One Backspace right after puts "L" back and that "L " is left alone from then on.
@@ -211,6 +240,7 @@ document.addEventListener('input', (event) => {
       refreshSetCells(session, Number(target.dataset.exercise));
       return;
     }
+    if (TOO_MUCH[field]) numberAnew(target, event, !bw && Number(exercise.sets[index].kg) > 0);
     for (const set of group) delete set.copied; /* your own number: no longer theirs */
     if (!exercise.sets.some((set) => set.copied)) delete exercise.from;
     keepPlaces(session, exercise); /* the grey sets of last time stay where they are */
@@ -765,7 +795,7 @@ if (view.changeLog) loadChanges(); /* it was open when a newer version came: sti
 if (!view.draft) {
   try {
     const kept = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-    if (kept?.text && Date.now() - kept.at < 24 * 3600000) view.draft = kept.text;
+    if (kept?.text && Date.now() - kept.at < 24 * 3600000) { view.draft = kept.text; if (!resume && Date.now() - kept.at > 300000) noteLeft(kept.text); }
   } catch {
     /* nothing kept */
   }
