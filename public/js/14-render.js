@@ -522,7 +522,7 @@ const render = () => {
     calendarPlace(strip, calLeft[index] === undefined);
   });
   placeWhen();
-  placeBody3d();
+  placeBody3d(); muscleStays();
   brainStart();
   if (brainOn()) filmHere();
   growHere(placeGrow);

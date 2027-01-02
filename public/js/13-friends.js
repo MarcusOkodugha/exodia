@@ -944,7 +944,7 @@ const handsScrollShow = (index) => {
   const list = handsList(), one = list[((index % list.length) + list.length) % list.length];
   if (inBrainNow()) { brainStep(one); return; }
   const [key] = one;
-  view.musclePick = key;
+  view.musclePick = key; musclePeekOn = '';
   body3d?.setSelected(key); if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.add('picking');
   for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
