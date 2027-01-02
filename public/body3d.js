@@ -468,7 +468,9 @@ const V_BODY = `
   vCol = mix(mix(own, uPlain, 0.82 * anySel * (1.0 - uBook)), picked, sel);
   vP = aRest; vON = aRestN; vApex = aApex; vA = aAxis; vShade = vec3(aO, aEnd, sel); vFade = anySel * (1.0 - sel);
   vDef = vec2(1.0, step(0.5, abs(aGroup - 1.0)));
-  vOwn = 1.0 - step(0.5, abs(aGroup - 10.0)); // the abs (group 10): the inside of their sheets is abs colour too
+  // The abs (group 10): the inside of their sheets is abs colour too. The chest (group 1) the same: grown strong, a fold by the armpit turns
+  // its inside out, a dark slit (Marcus, 2 Jan: "slight slit in the left chest black line fix").
+  vOwn = 1.0 - step(0.5, min(abs(aGroup - 10.0), abs(aGroup - 1.0)));
   // The forearms (group 9): their colour fades to the hand's over the 3 cm below the wrist crease.
   vCol = mix(vCol, mix(uPal[0], vCol, smoothstep(${(WRIST - 0.03).toFixed(3)}, ${(WRIST + 0.004).toFixed(3)}, aRest.y)), 1.0 - step(0.5, abs(aGroup - 9.0)));
   // Building a muscle up (level-up). x: this muscle is being built, y: how far up the muscle this point is (0 its
