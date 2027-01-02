@@ -724,7 +724,7 @@ const wrapHigh = async (mine) => {
         if (whole) setTimeout(() => { if (brief === mine && whole.box.isConnected) overallSay(whole, overall, since, overall.steps[at]); }, via.length ? (560 + onTheWay + 500) * pace : light * 0.45); /* with the last word of the line under it */
         /* every other muscle stands there as in January, only this one goes and comes back (Marcus, 30 Dec: "Don't have everything else see-through. Only that one removes and comes in"); from here on it is its new colour whoever asks */
         figure().faceMuscle(key); mine.held?.go(key);
-        buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace, levelSteps(via), onTheWay), briefWait(mine, 4600 + onTheWay)]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, rest);
+        buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace, levelSteps(via), onTheWay), briefWait(mine, 7000 + onTheWay) /* only for a figure that is gone: a slow one is seen to its end */]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, rest);
       }
     } finally { whole?.off(); mine.up = null; document.documentElement.classList.remove('wrapLevels'); }
     if ((list.length || grew) && !reducedMotion.matches && figure().duo) await wrapGhost(mine, then, end);
