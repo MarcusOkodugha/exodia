@@ -809,6 +809,8 @@ html.onMap .toast { z-index: 113; }
 /* the Wrap as a picture or a video to share (js/47-share.js): as tall as there is room, what to do under it; nothing moves when it is done */
 .shareOver { position: fixed; inset: 0; z-index: 410; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px calc(env(safe-area-inset-bottom, 0px) + 12px); overflow: hidden; background: var(--room); color: var(--onRoom); opacity: 0; transition: opacity 0.3s ease; }
 .shareOver.on { opacity: 1; }
+/* your Wrapped is over: it goes dark, and out of the dark comes what you can share */
+.briefOver.shares { background: var(--room); transition: background-color 0.3s ease; }
 .shareStage { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 .shareTop { align-self: stretch; display: flex; align-items: center; height: 44px; }
 .shareKind { width: 180px; margin-right: auto; background: color-mix(in srgb, var(--onRoom) 9%, var(--room)); }

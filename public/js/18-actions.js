@@ -1126,8 +1126,8 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'together-copy') {
-    const friend = friendByHandle(target.dataset.handle);
     const date = target.dataset.date || view.together?.date || todayIso();
+    const friend = withByHandle(target.dataset.handle, date);
     /* one lift (tap its line) or everything you don't have yet (Copy all, the Home pill); from a friend's page, a day of
        theirs (data-from) copies to your today */
     const day = friendDay(friend, target.dataset.from || date);
