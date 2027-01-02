@@ -735,7 +735,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       vertexShader: 'varying float vD; void main(){ vD = -position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform vec3 uC; uniform float uA; varying float vD; void main(){ gl_FragColor = vec4(uC, uA * (0.55 - 0.35 * vD)); }' });
     const o = new THREE.LineSegments(g, m); o.visible = false; o.frustumCulled = false; o.renderOrder = -1; scene.add(o); return o; })();
-  const muscle = new THREE.Mesh(muscleGeo, muscleMat), ctx = new THREE.Mesh(ctxGeo, ctxMat); fig.add(muscle, ctx);
+  const muscle = new THREE.Mesh(muscleGeo, muscleMat), ctx = new THREE.Mesh(ctxGeo, ctxMat), grows = new THREE.Mesh(muscleGeo, muscleMat) /* the muscle that levels up, by itself */; grows.visible = false; fig.add(muscle, ctx, grows);
   // The dust a body forms from: a point on about every fourth corner of its muscles and the rest of it, each starting
   // somewhere in a loose cloud around the body and settling onto its place, from the feet up. One cloud per body shape.
   const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uGilt: GILT, uT: { value: 0 }, uSize: { value: 2 }, uStream: { value: 0 }, uSrc: { value: new THREE.Vector3() }, uArc: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEdge: { value: 30 }, uInk: { value: new THREE.Color(theme('--text', '#1F1E1D')) }, uClay: { value: new THREE.Color(CLAY) }, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uHas: { value: new Array(16).fill(0) }, uFin: U.uFin, uMet: U.uMet },
@@ -1210,13 +1210,16 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       // into white gloves when this skipped them for everyone).
       const lean = people.length > 3 && r.e < 0.01 && !p.fx && sel.y < 0.01 && sel.w < 0.01 && pickTo > 0 && pickSpin;
       for (const g of ghosts) g.visible = !lean; xrayMesh.visible = !lean && !unlit;
-      const set = p.fx ? null : solidSet(), cutUp = set && partsOf(muscle.geometry, set);
+      /* A level-up: every other muscle stands solid and is drawn the quick way too, only the one on its way goes the long way (Marcus, 2 Jan 2027: "lagged and i missed
+         complete animation"). Until then the whole body went the long way for it, half as much work again for every picture, just while something moves. */
+      const up = p.fx?.up && f === 1 && !dusting && stillOn, all = p.fx && !up ? null : solidSet(), set = up && all ? all.map((v, g) => (p.fx.on[g] ? 0 : v)) : all, cutUp = set && partsOf(muscle.geometry, set);
       if (set) for (const m of [depthMesh, inkM, inkGhostM]) { if (cutUp.rest.drawRange.count) m.geometry = cutUp.rest; else m.visible = false; }
-      if (stillOn && set && f === 1 && !dusting && !cutUp.mixed) { onlySolid = cutUp.only; xrayMesh.material = stillXray; if (onlySolid.drawRange.count) xrayMesh.geometry = onlySolid; else xrayMesh.visible = false; }
+      if (up && set) { onlySolid = cutUp.only; grows.geometry = cutUp.rest; grows.visible = true; } /* what is seen through the body stays one drawing, or two that lie over each other there would change places */
+      else if (stillOn && set && f === 1 && !dusting && !cutUp.mixed) { onlySolid = cutUp.only; xrayMesh.material = stillXray; if (onlySolid.drawRange.count) xrayMesh.geometry = onlySolid; else xrayMesh.visible = false; }
       { const show3 = Math.max(onDark, seen * glow) * (1 - 0.45 * Math.max(sel.y, sel.w) * (selGroup === G_HAND || selGroup === G_FOOT ? 0 : 1)) * LU.uFade.value * solid, H3 = handMat.uniforms; nerveMesh.visible = show3 > 0.01;
         if (nerveMesh.visible) { const plain = p.fx?.plain; nerveMesh.geometry = lifted ? lift.nervesFor(nervesOf(p.shape, p.fem)) : nervesOf(p.shape, p.fem); H3.uA.value = 0.95 * show3; H3.uLit.value = glow; H3.uThin.value = 0.55 / (r.ppu * handZoom * pr); for (const [g, tone, k] of [[G_HAND, H3.uHand.value, 'x'], [G_FOOT, H3.uFoot.value, 'y']]) { const own = p.has[g] && !plain; tone.copy(own ? p.pal[g] : LU.uInk.value); H3.uOwn.value[k] = own ? 1 : 0.6; } } }
       renderer.render(dScene, cam); depthMesh.visible = inkM.visible = true; xrayMesh.material = xrayMat; }
-    if (!(unlit && !ctx.visible)) { const allOf = muscle.geometry; if (onlySolid) { muscle.material = stillFor(muscleMat.side); if (onlySolid.drawRange.count) muscle.geometry = onlySolid; else muscle.visible = false; } renderer.render(scene, cam); muscle.geometry = allOf; muscle.material = muscleMat; muscle.visible = solid > 0.002; }
+    if (!(unlit && !ctx.visible)) { const allOf = muscle.geometry; if (onlySolid) { muscle.material = stillFor(muscleMat.side); if (onlySolid.drawRange.count) muscle.geometry = onlySolid; else muscle.visible = false; } renderer.render(scene, cam); muscle.geometry = allOf; muscle.material = muscleMat; muscle.visible = solid > 0.002; grows.visible = false; }
     if (mo ? seen * mo.brain > 0.001 : seen > 0.001 && solid > 0.99) { drawBrain(r, p, mo ? seen * mo.brain : seen); if (lifted) lift.over(); } else if (brain.made && mineAt(i) && (people.length < 2 || p.id === 'me')) headSoon(ctx.geometry, 0); /* ready for when it is turned on; never for two others without you: nobody's brain is turned on there, and it was seen for one picture */
     // The dust is drawn over the whole canvas with this person's camera, so it can come from anywhere and is never
     // cut off by their box (Marcus, 29 Nov: a box showed round each person as they formed).
@@ -1391,7 +1394,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
         else { if (!brain.shown && !brain.go) brain.rest = null; else angle += d; moving = true; } } }
     if (face !== null && (!drag || drag.held)) { const d = Math.atan2(Math.sin(face - angle), Math.cos(face - angle)); if (Math.abs(d) > 0.002) { angle += d * Math.min(1, 0.15 * dt); speed = 0; anim = true; } }
     if (people.some((p) => p.appear !== undefined && p.appear > 0 && p.appear < 1)) layout();
-    if (anims.length) { anim = true; for (const a of anims.slice()) { if (a.t0 === null) a.t0 = now; if (a.steady) { a.el += a.last === null ? 0 : Math.min(34, now - a.last); a.last = now; } const u = Math.min(1, (a.steady ? a.el : now - a.t0) / a.ms); a.step(u); if (u >= 1) { anims.splice(anims.indexOf(a), 1); if (a.done) a.done(); } } }
+    if (anims.length) { anim = true; for (const a of anims.slice()) { if (a.t0 === null) a.t0 = now; if (a.steady) { a.el += a.last === null ? 0 : Math.min(34, now - a.last); a.last = now; } const u = Math.min(1, (a.clock ? a.clock(now) - a.from : a.steady ? a.el : now - a.t0) / a.ms); a.step(u); if (u >= 1) { anims.splice(anims.indexOf(a), 1); if (a.done) a.done(); } } }
     const sy = selGroup === sel.x ? 1 : 0;
     if (Math.abs(sy - sel.y) > 0.002 || sel.w > 0.002) { sel.y += (sy - sel.y) * Math.min(1, 0.2 * dt); sel.w += (0 - sel.w) * Math.min(1, 0.2 * dt); anim = true; } else { sel.y = sy; sel.w = 0; }
     if (inOver && open < 0 && !anim && ts.every((t) => !t)) { settle(); moving = false; }
@@ -1833,11 +1836,14 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     // one too, like show from green, purple to red … maybe 1.5"): each builds up quickly and stands a moment, viaMs for all of them together, and
     // the next one climbs over it, so nothing drains twice. The last one is as full as ever.
     levelUp(index, key, color, level, fin = 0, pace = 1, via = [], viaMs = 0) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
-      return new Promise((res) => { const fx = p.fx = { on: new Array(16).fill(0), t: 1.001, s: -1, k: 0 }; fx.on[g] = 1;
+      return new Promise((res) => { const fx = p.fx = { on: new Array(16).fill(0), t: 1.001, s: -1, k: 0, up: true }; fx.on[g] = 1;
         const was = { face, hold }; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0;
         const end = () => { clearFx(fx); face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
-        /* each part begins where the one before it should have ended, not a picture later: on a slow phone they added up, and the next muscle missed its beat */
-        let part = null; const then = (ms, step, done) => { const due = part && part.t0 !== null ? part.t0 + part.ms : null; part = run(ms, step, done); if (!reduced.matches) part.t0 = due; };
+        /* One clock for all its parts, so they never add up to more than planned and the next muscle keeps its beat. When the machine stood still a moment it goes on
+           from the picture you saw last, a third quicker until it is on time again: no color on the way is ever jumped over (Marcus, 2 Jan 2027: "i missed complete animation") */
+        let from = null, last = 0, told = 0, part = 0, most = Infinity; const gaps = [], clock = (now) => { if (from === null) from = last = now; const gap = now - last; if (gap > 0) { gaps.push(gap); if (gaps.length > 4) gaps.shift(); last = now;
+          const step = Math.min(gap, Math.max(50, 1.6 * Math.min(...gaps))); told += Math.min(most, step + Math.max(0, Math.min(step * 0.35, now - from - told - step))); } return told; };
+        const then = (ms, step, done, shows = 0) => { const one = run(ms, step, done); one.clock = clock; one.from = part; part += one.ms; most = shows ? one.ms / shows : Infinity; }; /* shows: a level on the way is in at least so many pictures, however slow */
         const each = via.length ? viaMs / via.length : 0, steps = [...via.map((one) => ({ ...one, ms: each * 0.65, rest: each * 0.35 })), { color, level, fin, ms: 1800 }];
         const wear = (one, size) => {
           let q = p; while (q.next) q = q.next; /* the figure was given its colours again while the muscle drained: the new one is on screen, and the old one took the new colour, so it built back in the old (Marcus, 30 Dec: "it becomes purple. It should become red") */
@@ -1848,7 +1854,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
           if (under) { fx.keep = new Array(16).fill(0); fx.keep[g] = 2; fx.keepColor = new THREE.Color(under.color); }
           wear(one, size(0));
           then(one.ms * pace, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); if (via.length) wear(one, size(sm(u))); /* also when the figure is given its colours again on the way: it never shows the last one early */ }, () => { fx.k = 0; fx.t = 2; fx.keep = null;
-            if (last) then(900 * pace, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); else then(one.rest * pace, () => wear(one, sizeOf(one)), () => { fx.t = 0; build(n + 1); }); }); };
+            if (last) then(900 * pace, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); else then(one.rest * pace, () => wear(one, sizeOf(one)), () => { fx.t = 0; build(n + 1); }, 2); }, last ? 0 : 5); };
         then(560 * pace, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => build(0)); }); },
     // Who you were steps out of who you are, half see-through as a ghost, to the left, and the two look at each other (Marcus, 30 Dec: "make like a ghost thing
     // showing you like you January 1st and you now. So it comes out of you like a ghost thing … and they are looking at each other"). then, now: people as in
@@ -1867,7 +1873,9 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     // ghost: built on the see-through figures (pick view): each group turns solid as it builds, the rest stays
     // see-through, never plain white (Marcus, 28 Nov). shine 0: no light at the end (Aura shines everyone at the drop).
     // only: just that person (index), so each person can start and finish on their own clock.
-    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false, only = -1, plainWait = false } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
+    // flow: one steady climb through all the groups, without the little stop each of them ends with (eight of those in under two seconds looked
+    // like lag; Marcus, 2 Jan). built: called when the last group stands, before the light. glow: how long that light takes.
+    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false, only = -1, plainWait = false, flow = false, built = null, glow = shine > 1 ? 1500 : 900 } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       const one = (p, wait, i) => new Promise((res) => {
         const steps = seqs[i % seqs.length].map((keys) => keys.map((k) => GROUPS.indexOf(k) + 1).filter((g) => g && (!ghost || p.has[g]))).filter((gs) => gs.length);
@@ -1875,11 +1883,15 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
         if (ghost) { p.pick = p.pick.slice(); for (const gs of steps) for (const g of gs) p.pick[g] = 0; }
         p.fx = fx; dirty = true;
         const each = ms / Math.max(1, steps.length);
-        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); if (!shine) { clearFx(fx); dirty = true; kick(); res(); return; } run(shine > 1 ? 1500 : 900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
+        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); if (!shine) { clearFx(fx); dirty = true; kick(); res(); return; } run(glow, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
           fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 1; fx.t = 0;
           // No swell: the colour climbs, the muscle keeps its shape.
-          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); }, () => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; if (ghost) { p.pick = p.pick.slice(); for (const g of steps[n]) p.pick[g] = 1; } step(n + 1); }); };
-        if (wait > 0) run(wait, () => {}, () => step(0)); else step(0); });
+          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); }, () => { stands(n); step(n + 1); }); };
+        const stands = (n) => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; if (ghost) { p.pick = p.pick.slice(); for (const g of steps[n]) p.pick[g] = 1; } };
+        /* one clock for all of them: a group that is done hands over inside the same picture, so none is lost between two */
+        const through = () => { let n = -1; const turn = (to) => { if (n >= 0) stands(n); n += 1; if (n < to) return turn(to); fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 1; };
+          run(ms, (u) => { const way = Math.min(steps.length - 0.0001, (0.8 * u + 0.2 * sm(u)) * steps.length), to = Math.floor(way); if (to > n) turn(to); fx.t = 1.001 * (way - to); }, () => { stands(n); built?.(); step(steps.length); }); };
+        if (wait > 0) run(wait, () => {}, () => (flow && steps.length ? through() : step(0))); else if (flow && steps.length) through(); else step(0); });
       return Promise.all(order.filter((i) => only < 0 || i === only).map((i, k) => one(people[i], k * stagger, i))).then(() => {}); },
     // Aura. Everyone's muscles in keys (all of them when keys is null) build up together, as in a level-up.
     // from 'feet': heights are measured over the whole body, so it is one sweep from the soles to the crown.
