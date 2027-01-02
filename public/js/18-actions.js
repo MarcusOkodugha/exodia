@@ -264,7 +264,7 @@ document.addEventListener('mousedown', (event) => {
 });
 // A tapped muscle lights up on the body and in the list, the rest fades back. Tap it again, or anywhere else, to clear.
 function pickMuscle(key) {
-  view.musclePick = key;
+  view.musclePick = key; musclePeekOn = '';
   if (body3d && document.querySelector('[data-body3d]') && !(view.route === 'together' && view.together?.picking)) body3d.setSelected(key);
   if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(key));
