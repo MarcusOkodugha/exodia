@@ -34,27 +34,59 @@ let sayTip = null, sayOn = null, sayTimer = 0;
 const sayHide = () => { clearTimeout(sayTimer); sayOn = null; sayTip?.classList.remove('on'); };
 /* the corners of something on the page itself, also with the phone sideways */
 const sayBox = (el) => { const { left, top, right, bottom } = el.getBoundingClientRect(), [a, b] = earthPoint({ clientX: left, clientY: top }), [c, d] = earthPoint({ clientX: right, clientY: bottom }); return { left: Math.min(a, c), right: Math.max(a, c), top: Math.min(b, d), bottom: Math.max(b, d) }; };
+/* The sheet the words lie on, as in the small sidebar: rounded, and it reaches out to its icon with a tab that flows out of it, no corner
+   anywhere (Marcus, 2 Jan: "so cut off ... The way we did tabs on the left sidebar"). Drawn once, as if the icon were under it, and turned. */
+const saySheet = ({ side, wide, tall }, iconX, iconY, tab) => {
+  const flat = side === 'up' || side === 'down', long = flat ? wide : tall, deep = flat ? tall : wide, mid = flat ? iconX : iconY, far = { up: iconY - tall, down: -iconY, left: iconX - wide, right: -iconX }[side] + tab / 2;
+  const put = (along, out) => { const [x, y] = { up: [along, out], down: [along, tall - out], left: [out, along], right: [wide - out, along] }[side]; return `${x.toFixed(1)} ${y.toFixed(1)}`; };
+  const round = Math.min(18, long / 2, deep / 2), end = tab / 2, k = 0.45;
+  /* from the sheet's side to the tab's side; `way` mirrors it for the other half */
+  const half = (way) => {
+    const on = (along, out) => put(way > 0 ? along : long - along, out), from = (way > 0 ? mid : long - mid) - end, fit = Math.min(1, from / (round + 14)), turn = round * fit, flow = Math.min(14 * fit, far - end); /* little room beside the tab: both bends smaller */
+    const bend = fit > 0.45
+      ? [['L', [0, deep - turn]], ['C', [0, deep - turn * k], [turn * k, deep], [turn, deep]], ['L', [from - flow, deep]], ['C', [from - flow * k, deep], [from, deep + flow * k], [from, deep + flow]]]
+      : [['L', [0, deep - 12]], ['C', [0, deep + 2], [from, deep - 6], [from, deep + Math.min(10, far - end)]]];
+    return [['M', [round, 0]], ['C', [round * k, 0], [0, round * k], [0, round]], ...bend, ['L', [from, deep + far - end]], ['C', [from, deep + far - end * k], [from + end * k, deep + far], [from + end, deep + far]], ['L', [from + end, 0]], ['L', [round, 0]]].map(([to, ...points]) => to + points.map((point) => on(...point)).join(' ')).join('');
+  };
+  return `${half(1)}Z${half(-1)}Z`;
+};
+/* the icon lies on its tab as it looks where it stands: a picture of it, no button */
+const SAY_LOOK = ['color', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'background', 'border', 'border-radius', 'box-sizing', 'width', 'height', 'min-width', 'padding', 'margin', 'display', 'align-items', 'justify-content', 'place-items', 'position', 'left', 'top', 'right', 'bottom', 'transform', 'font', 'line-height', 'opacity', 'overflow'];
+const sayFilled = (one) => { const { backgroundColor, borderRadius } = getComputedStyle(one); return !/, 0\)$|\/ 0\)$|transparent/.test(backgroundColor) && parseFloat(borderRadius) >= 12; };
+const sayIcon = (one, at, { left, top }, filled) => {
+  const copy = document.createElement('i'); copy.innerHTML = one.innerHTML;
+  const dress = (to, from) => { const look = getComputedStyle(from); to.removeAttribute('class'); for (const { name } of [...to.attributes]) if (/^(id|data-|aria-|role|title)/.test(name)) to.removeAttribute(name); for (const key of SAY_LOOK) to.style.setProperty(key, look.getPropertyValue(key)); };
+  const was = one.querySelectorAll('*'); copy.querySelectorAll('*').forEach((part, index) => { if (was[index]) dress(part, was[index]); });
+  dress(copy, one); if (!filled) copy.style.background = 'none'; if (!/flex|grid/.test(copy.style.display)) Object.assign(copy.style, { display: 'flex', alignItems: 'center', justifyContent: 'center' });
+  Object.assign(copy.style, { position: 'absolute', margin: 0, right: 'auto', bottom: 'auto', transform: 'none', left: `${at.left - left}px`, top: `${at.top - top}px` });
+  return copy;
+};
 const sayShow = (one, x, y) => {
   if (!one.isConnected && x !== undefined) one = iconOf(document.elementFromPoint(x, y)) || one; /* the page was drawn anew meanwhile */
   const [name, why] = iconSays(one);
   if (!name || !one.isConnected) return;
   if (!sayTip) { sayTip = document.createElement('div'); sayTip.className = 'iconSays'; sayTip.setAttribute('aria-hidden', 'true'); document.body.appendChild(sayTip); }
-  sayTip.innerHTML = `<b>${esc(name)}</b>${why ? `<span>${esc(why)}</span>` : ''}`;
+  sayTip.innerHTML = `<svg class="saySheet" aria-hidden="true"><path></path></svg><b>${esc(name)}</b>${why ? `<span>${esc(why)}</span>` : ''}`;
   const at = sayBox(one), across = document.body.clientWidth, down = document.documentElement.classList.contains('turned') ? innerWidth : innerHeight;
   const others = [...document.querySelectorAll('button, a[href], [role="button"]')].filter((other) => other !== one && other.getClientRects().length && iconOf(other) === other).map(sayBox);
-  const box = one.closest('.dock .prompt'), edge = box ? sayBox(box) : { left: 2, right: across - 2 }; /* in the box the words stay inside its line */
+  const midX = (at.left + at.right) / 2, midY = (at.top + at.bottom) / 2, small = Math.min(at.right - at.left, at.bottom - at.top), filled = sayFilled(one);
+  const tab = Math.min(filled ? small + 8 : Math.max(36, Math.min(44, small)), 2 * Math.min(midX, across - midX, midY, down - midY) - 2), half = tab / 2;
+  /* in the box: one line over its icons, inside the box's own line */
+  const box = one.closest('.dock .prompt'), edge = box ? sayBox(box) : { left: 0, right: across };
   sayTip.classList.toggle('inBox', Boolean(box));
   /* beside the icons at the right, above the others; never over another icon when there is a side where it isn't */
   const spot = (side) => {
-    sayTip.dataset.side = side; sayTip.style.maxWidth = side === 'left' ? `${Math.min(300, Math.max(150, Math.floor(at.left)))}px` : '';
-    const wide = sayTip.offsetWidth, tall = sayTip.offsetHeight, x = Math.max(edge.left + 2, Math.min(edge.right - wide - 2, (at.left + at.right - wide) / 2)), y = Math.max(4, Math.min(down - tall - 4, (at.top + at.bottom - tall) / 2));
-    const [left, top] = { left: [at.left - wide, y], up: [x, at.top - tall - 2], down: [x, at.bottom + 2], right: [at.right, y] }[side];
-    const out = left < 0 || top < 0 || left + wide > across || top + tall > down, over = others.filter((box) => box.left < left + wide - 12 && box.right > left + 12 && box.top < top + tall - 4 && box.bottom > top + 4).length;
-    return { side, left, top, cost: (out ? 1000 : 0) + over };
+    sayTip.dataset.side = side; sayTip.style.maxWidth = side === 'left' ? `${Math.min(300, Math.max(150, Math.floor(at.left)))}px` : box ? `${Math.floor(edge.right - edge.left) - 12}px` : '';
+    const wide = sayTip.offsetWidth, tall = sayTip.offsetHeight, x = Math.max(edge.left + 6, Math.min(edge.right - wide - 6, midX - wide / 2)), y = Math.max(4, Math.min(down - tall - 4, midY - tall / 2));
+    const [left, top] = { left: [midX - half - wide, y], up: [x, midY - half - 2 - tall], down: [x, midY + half + 2], right: [midX + half, y] }[side];
+    const out = left < 0 || top < 0 || left + wide > across || top + tall > down, hit = others.filter((box) => box.left < left + wide - 12 && box.right > left + 12 && box.top < top + tall - 4 && box.bottom > top + 4).length;
+    return { side, left: Math.round(left), top: Math.round(top), wide, tall, cost: (out ? 1000 : 0) + hit };
   };
   let best = null;
-  for (const side of one.closest('.b3dTools, .tgTools') ? ['left', 'up', 'down', 'right'] : ['up', 'down', 'left', 'right']) { const next = spot(side); if (!best || next.cost < best.cost) best = next; if (!best.cost) break; }
-  spot(best.side); sayTip.style.left = `${Math.round(best.left)}px`; sayTip.style.top = `${Math.round(best.top)}px`;
+  for (const side of box ? ['up'] : one.matches('.leftPill') ? ['down'] : /* never over the name beside it */ one.closest('.b3dTools, .tgTools') ? ['left', 'up', 'down', 'right'] : ['up', 'down', 'left', 'right']) { const next = spot(side); if (!best || next.cost < best.cost) best = next; if (!best.cost) break; }
+  spot(best.side); sayTip.style.left = `${best.left}px`; sayTip.style.top = `${best.top}px`; sayTip.style.transformOrigin = `${midX - best.left}px ${midY - best.top}px`;
+  sayTip.querySelector('path').setAttribute('d', saySheet(best, midX - best.left, midY - best.top, tab));
+  sayTip.appendChild(sayIcon(one, at, best, filled));
   sayTip.classList.add('on'); sayOn = one;
 };
 
