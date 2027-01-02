@@ -91,4 +91,8 @@ const run = async (how) => {
   if (other) say(!(await ev(async () => (await songsMine()).length)), `${how}: it never lies among their own songs`);
   await ev(() => briefStop()); await page.waitForTimeout(1500); say(!errors.length, `${how}: no errors`, errors); await browser.close();
 };
-(async () => { for (const how of ['with', 'copy', 'sent', 'without', 'friend', 'friendphone', 'closed', 'iphone', 'blocked', 'chapters', 'mouse']) if (!process.env.ONLY || process.env.ONLY.split(',').includes(how)) await run(how); console.log(fails ? `${fails} wrong` : 'His own song: all good'); process.exit(fails ? 1 : 0); })();
+/* All eleven ways take over 20 minutes. They run when the songs themselves changed (or with ALL=1, or a full check); any other change plays the four that
+   each go another way through the code: your own file, someone else's iPhone, a song that won't start, the chapters by hand (2 Jan) */
+const songsSame = () => { try { require('child_process').execFileSync('git', ['diff', '--quiet', process.env.SINCE, '--', 'public/js/52-song.js', 'tools/strong-check.cjs'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' }); return true; } catch { return false; } };
+const WAYS = !process.env.ALL && !process.env.ONLY && process.env.SINCE && songsSame() ? ['with', 'friendphone', 'blocked', 'chapters'] : ['with', 'copy', 'sent', 'without', 'friend', 'friendphone', 'closed', 'iphone', 'blocked', 'chapters', 'mouse'];
+(async () => { for (const how of WAYS) if (!process.env.ONLY || process.env.ONLY.split(',').includes(how)) await run(how); console.log(fails ? `${fails} wrong` : 'His own song: all good'); process.exit(fails ? 1 : 0); })();

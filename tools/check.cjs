@@ -153,7 +153,7 @@ const run = (check, last = false) => new Promise((finish) => {
   const [name, proves, [command, ...args], settings = {}] = check, by = script(check);
   if (done.ok[name]) { if (kept[name]) console.log(`ok   ${name} (passed ${clock(kept[name].at)}, ${kept[name].exact ? 'on these files' : 'nothing it runs has changed since'})`); return finish(); }
   const at = Date.now(), log = path.join(OUT, `${name}.txt`), out = fs.createWriteStream(log);
-  const child = spawn(command, args, { cwd: path.join(__dirname, '..'), env: { ...process.env, ...settings, ...(name === 'taps' && tapsLeft ? { PAGES: tapsLeft.join(';') } : {}) }, detached: true });
+  const child = spawn(command, args, { cwd: path.join(__dirname, '..'), env: { ...process.env, ...settings, ...(base ? { SINCE: base } : {}) /* strong: all its ways only when the songs changed */, ...(name === 'taps' && tapsLeft ? { PAGES: tapsLeft.join(';') } : {}) }, detached: true });
   child.stdout.pipe(out, { end: false }); child.stderr.pipe(out, { end: false });
   const stop = setTimeout(() => { out.write('\nFAIL took too long\n'); try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } }, LONG[name] || LIMIT);
   child.on('close', (code) => {
