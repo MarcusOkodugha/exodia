@@ -642,6 +642,18 @@ const wrapLevel = (mine, { title, was, via = [], now, what, after }) => {
   line.innerHTML = `<span>${esc(title)}</span><span class="levelWay${via.length ? ` far${via.length}` : ''}"><b style="color:${TIER_COLOURS[was[2]]}">${was[1]}</b>${[...via, now].map((one) => ` ${LEVEL_WAY} <b class="to" style="color:${TIER_COLOURS[one[2]]}">${one[1]}</b>`).join('')}</span>`;
   line.querySelectorAll('.to').forEach((to, at) => setTimeout(() => to.classList.add('on'), after[at]));
 };
+/* Your overall level over them, from what it was when the year began to what it is after it (Marcus, 2 Jan 2027: "also on that view show your overall, what
+   it went to from .. to adv 4"): Total's own number (strengthNow), as the timeline says it of those two days, and on the way with the ones that went up so far.
+   A log that only just began then, with more than two of today's still without a level, counts from the first level each ever got (wrapStart), as the body
+   stands there; with less than half of them rated there is no overall to speak of */
+const wrapOverall = (year, list) => {
+  const all = growDays(), days = wrapDays(year), before = all.filter((iso) => iso < year.from).at(-1), start = before || days[0], from = start === all[0] ? all[1] : start; if (!from || !list.length) return null;
+  const now = growLevels(days.at(-1)) || {}, then = growLevels(from) || {}, rated = MUSCLES.filter(([key]) => now[key] > 0), total = (levels) => strengthNow(levels, [], 0, '', ''); if (rated.length < MUSCLES.length / 2) return null;
+  const was = before && rated.filter(([key]) => !(then[key] > 0)).length <= 2 ? then : wrapStart(from), way = { ...was }, first = total(was), last = total(now), say = ({ tier, number }) => ({ words: `${tier?.[3] || 'Beg.'}\u00a0${number}`, tier: tier?.[2] || 'tierBeg' });
+  const grew = Number(last.number) > Number(first.number), steps = list.map(({ key }, at) => { way[key] = Math.max(way[key] || 0, now[key]); return say(!grew || at === list.length - 1 || Number(total(way).number) > Number(last.number) ? last : total(way)); });
+  return { from: grew ? say(first) : null, steps };
+};
+const overallSay = (top, { from }, since, { words, tier }) => { const [big] = top.box.children; top.say(words, from && words !== from.words ? `overall, from ${from.words} in\u00a0${since}` : from ? `overall in ${since}` : 'overall'); big.classList.toggle('eliteWords', tier === 'tierElite'); big.style.color = tier === 'tierElite' ? '' : TIER_COLOURS[tier]; };
 const LEVEL_LIGHT = 2360, LEVEL_SHINE = 900; /* ms from levelUp until its light, and that light */
 /* A muscle that went up two levels or more shows each on the way (Marcus, 2 Jan 2027: "show from green, purple to red … not take twice as long … maybe
    1.5. If it needs to be cut time, cut it from green to purple"): this much more, half as long again as one level, for the first and the last less */
@@ -694,11 +706,13 @@ const wrapHigh = async (mine) => {
     }
     if (view.musclePick) pickMuscle(null);
     /* the words: "Stronger in 13 places", never "muscles" (Marcus, 1 Jan: it "sounds so damn dumb"); "Leveled up 13 times" under The Level-Up and in the video, "13 areas stronger" in the picture */
+    const overall = wrapAs(mine, () => wrapOverall(year, list)), since = wrapSince(mine)[1].replace(' ', '\u00a0'); let whole = null;
     /* every muscle that went up, once: the first on the drop, then one on a bar, many a little quicker, the highest last and in full (Marcus, 29 Dec: "show each muscle leveling up") */
     try {
       document.documentElement.classList.add('wrapLevels');
       if (list.length) { figure().faceMuscle('chest'); if (!under) tells(); const now = songNow(mine), read = under ? performance.now() - under : 0; await briefWait(mine, now === null ? Math.max(0, intro - read) : Math.min(intro, Math.max(700 - read, 0, (drop - now) * 1000 - falls - 350))); /* as long as planned; only where the way back from the lift came late it is shorter, so the drop is never missed */ }
       let plan = levelPlan(list, drop || 0, songTune(mine)), late = 0;
+      if (overall) { whole = wrapCount(mine, 'level'); overallSay(whole, overall, since, overall.from || overall.steps[0]); }
       for (const [at, { key, title, was, via, tier, level }] of list.entries()) {
         const { pace, light, rest } = plan[at], onTheWay = plan[at].via, step = bar / 4;
         if (!at) { await songLand(mine, light, 5000, [drop]); const now = songNow(mine); if (now !== null) plan = levelPlan(list, now + light / 1000, songTune(mine)); }
@@ -707,11 +721,12 @@ const wrapHigh = async (mine) => {
         /* one line, one place: the muscle, and from which level to which, each in its own colour; the second lights up as the muscle does (Marcus, 30 Dec: "the text is so split up …
            have like an arrow on the text, like from intermediate to advanced, with the colors are correct") */
         mine.up = key; wrapLevel(mine, { title, was: STRENGTH_TIERS.find((one) => one[1] === was), via, now: tier, what: `Level up, ${at + 1} of ${list.length}`, after: [...via.map((_, n) => (560 + onTheWay * (n + 0.3) / via.length) * pace), via.length ? (560 + onTheWay + 500) * pace : light * 0.45] });
+        if (whole) setTimeout(() => { if (brief === mine && whole.box.isConnected) overallSay(whole, overall, since, overall.steps[at]); }, via.length ? (560 + onTheWay + 500) * pace : light * 0.45); /* with the last word of the line under it */
         /* every other muscle stands there as in January, only this one goes and comes back (Marcus, 30 Dec: "Don't have everything else see-through. Only that one removes and comes in"); from here on it is its new colour whoever asks */
         figure().faceMuscle(key); mine.held?.go(key);
         buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace, levelSteps(via), onTheWay), briefWait(mine, 4600 + onTheWay)]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, rest);
       }
-    } finally { mine.up = null; document.documentElement.classList.remove('wrapLevels'); }
+    } finally { whole?.off(); mine.up = null; document.documentElement.classList.remove('wrapLevels'); }
     if ((list.length || grew) && !reducedMotion.matches && figure().duo) await wrapGhost(mine, then, end);
     if (hits) await wrapExodia(mine, hits);
     if (own && songNow(mine) !== null) { await songBeat(mine, 700, 600); strongOff(mine); }
