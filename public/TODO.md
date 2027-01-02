@@ -820,6 +820,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- v1183 · the dark slit in the chest by the armpit (Marcus, 2 Jan): a fold of the chest turns its inside out when it is grown strong; that inside now has the chest's own colour, as the abs had (`vOwn` in `body3d.js`).
 - v1172 · the cross and Escape on your own Wrapped go Home; Copy all from a friend stays grey until you tap (`theirs` on the lift, `theirsWait` and `theirsGone` in `03-days`, the grey rows of last time's sets reused); no Trends of yours on a friend's page on the computer (`rightRests`) (Marcus, 2 Jan: "the other things go"). Open: + on one lift of a friend still logs at once.
 - v1168 · + in Quick add shows last time in grey until you tap, Note: stays in Mind on a day without training, last year's days show their whole name (Marcus, 2 Jan: "Fix all"). The fourth, "bench felt heavy 105x2", was no fault: the test's stand-in for the AI made that lift up.
 
