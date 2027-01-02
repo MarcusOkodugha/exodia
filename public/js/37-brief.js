@@ -173,7 +173,7 @@ const briefSound = (from = 0, soft = 0.9, curve = 2.2) => {
     const [all, main, ear, hush] = [ac.createGain(), ac.createGain(), ac.createAnalyser(), ac.createGain()]; /* hush: everything you hear, for a pause (storyHush in 53-chapters.js) */
     ear.fftSize = 1024; ear.smoothingTimeConstant = 0.4; main.gain.value = 0.0001; all.gain.value = muted ? 0 : BRIEF_LOUD;
     main.connect(ear); ear.connect(all); all.connect(hush); hush.connect(ac.destination);
-    Object.assign(sound, { all, main, ear, hush, heard: new Uint8Array(ear.frequencyBinCount) });
+    Object.assign(sound, { most: BRIEF_LOUD, all, main, ear, hush, heard: new Uint8Array(ear.frequencyBinCount) });
     const audio = sound.audio = new Audio(), bed = sound.bed = ac.createGain(); audio.loop = true; /* bed: this song's own volume, to pass into another one (52-song.js) */
     const source = ac.createMediaElementSource(audio); sound.probe = ac.createAnalyser(); source.connect(bed); source.connect(sound.probe); bed.connect(main);
     /* begun in the middle it comes up out of nothing from the moment it is really heard (Marcus, 29 Dec: "start first song softly"): counted from the tap
@@ -609,7 +609,7 @@ document.addEventListener('click', (event) => {
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
   if (hit === 'pause') { if (brief.rests) storyGo(brief); else storyPause(brief); return; } /* the same pause as a click on the computer: until you go on */
-  if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
+  if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : sound.most, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
   /* the cross is the brief's own way out, where every other cross stands (Marcus, 29 Dec: sound and stop at the bottom "feel out of place"), and in Mind it leads out of Mind too (Marcus, 27 Dec) */
   const home = hit === 'stop' && briefHome(), out = hit === 'stop' && !home && view.brain && !brief.sand;
   if (!hit && brief.hello.classList.contains('last') && !brief.rests && (!storyFinger || event.clientX >= innerWidth / 3)) { brief.skip?.(NEXT); return; } /* a tap on See you in goes on to what stands there after it */

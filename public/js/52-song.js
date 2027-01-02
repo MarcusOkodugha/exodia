@@ -71,6 +71,11 @@ const STRONG = { size: 6392404, file: 'letter-7f709e093ecc', name: 'Stronger', b
 // Until v1111 it came in at 24.01, its first drop, only for the lifts and levels. Now its long part: the drop at 153.24, after a break, and the 87 seconds
 // that go on from there to the next one. Chosen from what was measured, not heard by whoever wrote this: he says whether it is the better part.
 const STRONG_SPOT = STRONG.drops[2];
+// It was far quieter than the songs around it (Marcus, 2 Jan: "way more quiet than the other ones … I would tap the volume up 2 times"): two steps on
+// a Mac are about 6 dB, so it plays twice as strong beside them. Raised alone it could crackle on its drops, so a Wrapped that can have it plays all
+// the rest lower instead (WRAP_LOUD): twice that is still under full, and the song, the plates and the launch keep their balance among themselves.
+// Both go through the page's own sound, never through the player's volume, which an iPhone doesn't let a page set.
+const STRONG_LOUD = 2, WRAP_LOUD = 0.45;
 // For everyone since 30 Dec (Marcus: "my kanye west verson song for evryone go"): who isn't Marcus gets the file from the Worker when their Wrapped
 // starts (/api/wrap-song, only with their own key), held in memory only while Exodia is open: never among their songs, in the video or the public repo.
 // Feature `strong` in Admin closes it for all others at once; without the file their Wrapped plays its own song.
@@ -134,7 +139,7 @@ const strongPlayer = (ac, { sound, shift }, out) => {
 };
 const strongReady = (sound) => {
   if (!strongFor() || !sound?.main) return sound;
-  const { ac, main } = sound;
+  const { ac, main } = sound; sound.most = WRAP_LOUD; if (!sound.muted) sound.all.gain.value = WRAP_LOUD;
   if (APPLE_TOUCH) { strongFetch(true).catch(() => {}).then(strongBlob).then((own) => { if (brief?.sound === sound) sound.own = own; else if (own) URL.revokeObjectURL(own.src); }).catch(() => {}); return sound; }
   (view.isAdmin ? strongRead(ac) : strongPart(ac)).then((found) => { if (!found || brief?.sound !== sound) return; sound.loud = ac.createGain(); sound.loud.connect(main); sound.other = strongPlayer(ac, found, sound.loud); }).catch((why) => console.warn('own song', why));
   return sound;
@@ -148,7 +153,7 @@ const strongOn = async (mine, lead) => {
   if (!sound.other || sound.ac.state !== 'running') { if (sound.other || (await strongKeys().catch(() => [])).length) strongTold(sound, 0, sound.other ? 2 : 1); return false; }
   const { audio, other, loud, bed, synth, ac } = sound, now = ac.currentTime;
   clearTimeout(sound.resting); other.currentTime = STRONG_SPOT - lead / 1000; other.play();
-  loud.gain.cancelScheduledValues(now); loud.gain.setValueAtTime(0.0001, now); loud.gain.setTargetAtTime(1, now, 0.9);
+  loud.gain.cancelScheduledValues(now); loud.gain.setValueAtTime(0.0001, now); loud.gain.setTargetAtTime(STRONG_LOUD, now, 0.9);
   bed.gain.setTargetAtTime(0.0001, now + 0.3, 0.7); setTimeout(() => { if (!sound.tune) return; soundStop(audio); synth?.stop(); }, 4500);
   Object.assign(sound, { audio: other, first: audio, tune: STRONG, beat: synth, synth: null }); soundMain(sound, 1, 0.3); return true;
 };
@@ -180,7 +185,7 @@ const strongSwap = async (mine, lead) => {
   } catch (left) { if (brief === mine) { strongBack(sound, songNext(mine) - 4); soundOn(sound, 0.8); } throw left; }
   strongTold(sound, heard ? 1 : 0, heard ? 0 : why, performance.now() - began);
   if (!heard) { strongBack(sound, songNext(mine) - lead / 1000); return false; }
-  sound.tune = STRONG; bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(1, ac.currentTime, 0.18); soundMain(sound, 1, 0.3); return true;
+  sound.tune = STRONG; bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(STRONG_LOUD, ac.currentTime, 0.18); soundMain(sound, 1, 0.3); return true;
 };
 /* the player has the Wrap's song again, from there, and it comes up as soon as it is heard */
 const strongBack = (sound, spot) => {
