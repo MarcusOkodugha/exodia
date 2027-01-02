@@ -26,7 +26,7 @@ const measure = async (names) => {
     for (let index = 0; index < sizeOf(file); index += 1) { let set = null; for (let line = index + 1; !set && line > Math.max(0, index - 59); line -= 1) { const at = was(line); if (at && had[at - 1]) set = had[at - 1]; } for (const name of set || []) if (known.includes(whole(name)) && !names.includes(whole(name))) add(name, file, index); }
   }
   let next = 0; const work = fs.mkdtempSync(path.join(os.tmpdir(), 'exodia-touch-'));
-  await Promise.all([0, 1, 2, 3].map(async () => {
+  await Promise.all(Array.from({ length: Number(process.env.LANES || 4) }, async () => {
     while (next < todo.length) {
       const [name, , [command, ...args], settings = {}] = todo[next++], out = path.join(work, name), at = Date.now(); fs.mkdirSync(out);
       await new Promise((done) => { const child = spawn(command, args, { cwd: root, stdio: 'ignore', env: { ...process.env, ...settings, TOUCH_OUT: out, NODE_OPTIONS: `--require ${path.join(__dirname, 'touch-hook.cjs')}` } }); const stop = setTimeout(() => child.kill(), 900000); child.on('close', (code) => { clearTimeout(stop); if (code) console.log(`${name}: failed while it was measured`); done(); }); });

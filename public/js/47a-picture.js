@@ -58,7 +58,7 @@ const pictureStory = async (year) => {
   const cells = [
     (steady || days.length >= 50) && [days.length, 'days trained'], kg >= 1000 ? [pictureNumber(tonnes), `${tonnes === 1 ? 'tonne' : 'tonnes'} lifted`] : kg >= 1 && [pictureNumber(kg), 'kg lifted'],
     prs?.count > 0 && [prs.count, prs.count === 1 ? 'PR' : 'PRs'], hits.size > 0 && [hits.size, hits.size === 1 ? 'Exodia hit' : 'Exodia hits', 'blue'],
-    ups.length > 0 && [ups.length, `${ups.length === 1 ? 'muscle' : 'muscles'} up a level`], steady && graph.run >= 4 && graph.run < graph.count && [graph.run, 'weeks in a row']].filter(Boolean).slice(0, 4); /* four have room to be large */
+    ups.length > 0 && [ups.length, `${ups.length === 1 ? 'area' : 'areas'} stronger`], steady && graph.run >= 4 && graph.run < graph.count && [graph.run, 'weeks in a row']].filter(Boolean).slice(0, 4); /* four have room to be large */
   /* how many muscles stand at each level, the highest first */
   const tiers = STRENGTH_TIERS.slice(0, 4).map(([, name, key]) => ({ name, colour: TIER_COLOURS[key], count: MUSCLES.filter(([muscle]) => tierOf(levels[muscle] || 0)?.[2] === key).length })).filter(({ count }) => count).slice(0, 3);
   return { year, days: new Set(days), last: days.at(-1), hits, graph, cells, tiers, lifts: pictureLifts(year), title: pictureTitle(year) };

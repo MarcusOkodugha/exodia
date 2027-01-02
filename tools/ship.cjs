@@ -81,7 +81,12 @@ const stepBack = () => {
 /* until it is really there: what his devices are handed, and what everyone gets */
 const waitLive = async (version) => {
   const get = (name) => { try { return execFileSync('curl', ['-s', '-m', '10', `https://exodia.marcusokodugha.workers.dev${name}`], { encoding: 'utf8' }); } catch { return ''; } };
-  for (const until = Date.now() + 240000; Date.now() < until;) { if (numberIn(get('/fast/sw.js')) >= version && get('/fast/files.json').includes(`exodia-v${version}`)) return numberIn(get('/sw.js')); await new Promise((done) => setTimeout(done, 4000)); }
+  /* a cloud session can't open the site: there GitHub says how Cloudflare's build went (2 Jan: it waited four minutes for nothing and called it not shipped) */
+  const built = () => { try { return execFileSync('gh', ['api', `repos/marcusokodugha/exodia/commits/${git('rev-parse', 'HEAD')}/check-runs`, '--jq', '.check_runs[] | select(.name == "Workers Builds: exodia") | .conclusion // ""'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+  const shut = !get('/sw.js');
+  for (const until = Date.now() + 240000; Date.now() < until;) {
+    if (shut) { const how = built(); if (how === 'success') return require('./passed.cjs').refused() ? numberIn(git('show', `${JSON.parse(text('tools/quick.json')).steady}:public/sw.js`)) : version; if (how) return 0; await new Promise((done) => setTimeout(done, 8000)); continue; }
+    if (numberIn(get('/fast/sw.js')) >= version && get('/fast/files.json').includes(`exodia-v${version}`)) return numberIn(get('/sw.js')); await new Promise((done) => setTimeout(done, 4000)); }
   return 0;
 };
 

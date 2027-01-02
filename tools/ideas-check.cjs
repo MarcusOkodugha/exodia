@@ -145,7 +145,7 @@ const run = async () => {
 
   };
   /* training stays training */
-  const training = async ({ page, world, ev, until, paste, shot, clear }) => {
+  const training = async ({ page, world, ev, until, press, paste, shot, clear }) => {
   world.mode = 'down'; world.parsed = 0;
   const idea = 'A lamp that follows the sun, cold in the morning and warm at night, without an app and without a single button to press.', sets = 'Bench 100x5 100x5 105x3\nSquat 140x3 140x3', maybe = 'Squat felt light today\nSquat 120x5\nThe new shoes help me stand still.\nI should write down which shoes they are.';
   await paste([idea, sets, maybe, `${idea} Again, but for the stairs.`, 'Ring rörmokaren om kranen i köket och fråga vad en ny kostar, med och utan montering.', `${idea} And once more, for a tent.`].join('\n\n')); await until("cuts()[0]?.state === 'ready'"); await page.waitForTimeout(300);
