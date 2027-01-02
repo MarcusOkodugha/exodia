@@ -1901,6 +1901,15 @@
      "yes": "Part of the ask: \"or take the other song's volume down\", 2 Jan; told in the reply"
     }
    ]
+  },
+  "1182": {
+   "asked": "Marcus, 2 Jan 2027: \"this shoud have went to songs why did it now work? what is the reson and fix do it\"",
+   "also": [
+    {
+     "what": "Notes already in Projects that name a group at their end or start move under that group too, not only new ones; any note you moved by hand stays",
+     "yes": "Part of the ask, the note he showed is an old one: \"this shoud have went to songs\", 2 Jan; told in the reply"
+    }
+   ]
   }
  }
 }
