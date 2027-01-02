@@ -193,7 +193,7 @@ const anatomyPill = () => {
   if (view.pillKey !== pill.key) {
     view.pillKey = pill.key; view.pillAt = Date.now();
     if (pill.lifts && !view.copyAgain) copyShown(pill.handle, pill.date);
-    if (pill.key === 'news') setTimeout(() => { const box = document.querySelector('.anatomyGo[data-pill="news"]'); if (view.pillKey !== 'news' || view.newsOpen) return; if (box) missedLeave(box, { id: 'news', kind: 'news', at: Date.now(), news: pill.fresh.map(([id]) => id) }); render(); }, NEWS_MS + 50);
+    if (pill.key === 'news') setTimeout(() => timeStill(() => { const box = document.querySelector('.anatomyGo[data-pill="news"]'); if (view.pillKey !== 'news' || view.newsOpen) return; if (box) missedLeave(box, { id: 'news', kind: 'news', at: Date.now(), news: pill.fresh.map(([id]) => id) }); render(); }), NEWS_MS + 50);
   }
   // What's new opens upwards out of its pill: the big things, each one line, and at the bottom the way to all of it.
   if (pill.key === 'news' && view.newsOpen) return overBox(`<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`);

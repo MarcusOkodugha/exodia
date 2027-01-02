@@ -214,15 +214,15 @@ const loadBody3d = () => {
       brainStart();
       prepareBodies();
       // Built in the background while no page shows a figure (Home on the phone): nothing to redraw yet.
-      if (document.querySelector('[data-body3d], .brainCard') || view.body3dOpen) render();
+      if (document.querySelector('[data-body3d], .brainCard') || view.body3dOpen) timeStill(render);
     })
     .catch(() => {
       // A download that dropped on open (bad signal, the phone waking up) tries again a few times before the page
       // settles without the body; a phone without WebGL ends up here too, after the last try.
       body3dTries += 1;
       body3dState = body3dTries < 4 ? 'idle' : 'failed';
-      if (body3dState === 'idle') setTimeout(() => { if (body3dState === 'idle' && document.querySelector('[data-body3d], .brainCard')) loadBody3d(); }, 3000 * body3dTries);
-      else render();
+      if (body3dState === 'idle') setTimeout(() => timeStill(() => { if (body3dState === 'idle' && document.querySelector('[data-body3d], .brainCard')) loadBody3d(); }), 3000 * body3dTries);
+      else timeStill(render);
     });
 };
 // A person as the 3D body wants them: each muscle's colour (strength level or recovery) and level (for its size).
