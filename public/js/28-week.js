@@ -331,6 +331,7 @@ const groundInk = (now, moving) => {
     ink.globalAlpha = day ? (same && b.stop.iso === day ? 0.95 : 0.22) : same ? 0.85 : 0.35;
     ink.beginPath(); ink.moveTo(a.x, a.y); ink.quadraticCurveTo((a.x + b.x) / 2 + (b.y - a.y) * 0.12, (a.y + b.y) / 2 - (b.x - a.x) * 0.12, b.x, b.y); ink.stroke();
   }
+  if (earth.pick?.route) routeInk(ink, colours);
   const inSight = ({ x, y, front }) => front && x > -20 && x < wide + 20 && y > -20 && y < tall + 20, faint = (one) => some * (one.on ? 1 : one.quiet ? 0.62 : day && !one.day ? 0.5 : 1);
   for (const point of points) if (inSight(point) && point.group.all[0] !== points.indexOf(point) && Math.hypot(point.x - point.group.at.x, point.y - point.group.at.y) > 1) { ink.globalAlpha = faint(point.group) * 0.9; ink.fillStyle = colours['--clay']; ink.beginPath(); ink.arc(point.x, point.y, 4, 0, 7); ink.fill(); }
   const seen = groups.filter((group) => inSight(group.at)).sort((a, b) => Boolean(a.on) - Boolean(b.on) || Number(b.quiet) - Number(a.quiet));

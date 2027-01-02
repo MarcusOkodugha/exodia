@@ -2226,6 +2226,107 @@ const shareSession = (date, data) => ({
   ...(Number(data.cardio) > 0 && Array.isArray(data.cardioParts) ? { cardioParts: data.cardioParts.slice(0, 6).map((part) => ({ name: String(part?.name || 'Cardio').slice(0, 30), minutes: Number(part?.minutes) || 0, ...(Number(part?.meters) > 0 ? { meters: Number(part.meters) } : {}), ...(Number(part?.effort) > 0 ? { effort: Number(part.effort) } : {}) })) } : {}),
   exercises: (data.exercises || []).map((exercise) => ({ name: String(exercise.name || '').slice(0, 60), sets: (exercise.sets || []).map(shareSet) })).filter((exercise) => exercise.name),
 });
+// Routes of hikes, runs and rides (Marcus, 2 Jan: "link it to my Apple Health right away"). Strava records, puts it in Apple Health, and a
+// shortcut on the phone sends the GPX to a private address, /api/route/<32 letters>. Only the SHA-256 of that address is kept here; switching
+// it off in Settings makes it worthless. The file is not read here (a long ride takes more time than the free plan gives a request): it waits
+// in Workers KV until the person's own device has made a short line of it (56-routes.js), and is then deleted. Like notes, routes may only
+// leave a device where a typed name opens no log (notesTravel). Friends never get a route as it is: see routeForFriends.
+const ROUTE_ID = /^\d{8}T\d{6}$/, ROUTE_MAX = 20 * 1048576, ROUTES_WAIT = 20, ROUTE_HIDDEN = 500;
+const routeFileKey = (profile, id) => `route:${profile}:${id}`;
+const routeHash = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+let routesTable = false;
+const routesReady = async (env) => {
+  if (routesTable) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS routes (profile TEXT NOT NULL, id TEXT NOT NULL, date TEXT NOT NULL, state INTEGER NOT NULL DEFAULT 0, data TEXT, at INTEGER NOT NULL, PRIMARY KEY (profile, id))'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS routes_at ON routes (profile, at)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS route_doors (profile TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, used INTEGER)')
+  ]);
+  routesTable = true;
+};
+// A phone brings a route. What it answers shows in the shortcut when it is run by hand, so it is in plain words.
+const routeDoor = async (request, env, secret) => {
+  if (request.method !== 'POST') return json({ error: 'Not found' }, 404);
+  const who = request.headers.get('cf-connecting-ip') || 'local';
+  if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `route:${who}` })).success) return json({ error: 'Slow down a little.' }, 429);
+  await routesReady(env);
+  const door = await env.DB.prepare('SELECT profile FROM route_doors WHERE hash = ?').bind(await routeHash(secret)).first();
+  if (!door || !env.AURA || !(await notesTravel(env, door.profile))) return json({ error: 'This address is off. Copy the new one from Settings in Exodia.' }, 404);
+  const { profile } = door, now = Date.now();
+  await env.DB.prepare('UPDATE route_doors SET used = ? WHERE profile = ?').bind(now, profile).run();
+  if (Number(request.headers.get('content-length')) > ROUTE_MAX) return json({ error: 'That file is too large.' }, 413);
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > ROUTE_MAX) return json({ error: 'That file is too large.' }, 413);
+  const head = new TextDecoder().decode(bytes.slice(0, 65536)), start = Date.parse(/<trkpt\b[\s\S]*?<time>\s*([^<]+?)\s*<\/time>/.exec(head)?.[1] || '');
+  if (!(start > 0) || start > now + 86400000) return json({ error: 'There is no route in that file.' }, 422);
+  const iso = new Date(start).toISOString(), id = iso.slice(0, 19).replace(/[-:]/g, '');
+  /* the shortcut runs every time Strava is closed, so mostly this one is here already */
+  if (await env.DB.prepare('SELECT 1 FROM routes WHERE profile = ? AND id = ?').bind(profile, id).first()) return json({ ok: true, says: 'This route is in Exodia already.' });
+  if ((await env.DB.prepare('SELECT count(*) AS n FROM routes WHERE profile = ? AND state = 0').bind(profile).first()).n >= ROUTES_WAIT) return json({ error: 'Open Exodia first, so it can take the routes that wait.' }, 429);
+  try { await env.AURA.put(routeFileKey(profile, id), bytes, { expirationTtl: 30 * 86400 }); } catch { return json({ error: 'No room right now.' }, 507); }
+  await env.DB.prepare('INSERT OR IGNORE INTO routes (profile, id, date, state, at) VALUES (?, ?, ?, 0, ?)').bind(profile, id, iso.slice(0, 10), now).run();
+  return json({ ok: true, says: 'The route is on its way into Exodia.' });
+};
+const routeClean = (raw) => {
+  const number = (value, most) => Math.max(0, Math.min(most, Math.round(Number(value) || 0)));
+  if (!raw || typeof raw.line !== 'string' || raw.line.length < 4 || raw.line.length > 12000 || !/^[?-~]+$/.test(raw.line)) return null;
+  return { kind: String(raw.kind || 'Movement').slice(0, 30), m: number(raw.m, 2000000), s: number(raw.s, 864000), up: number(raw.up, 20000), line: raw.line, ...(/^https:\/\/(www\.)?strava\.com\/activities\/\d+$/.test(raw.link || '') ? { link: raw.link } : {}) };
+};
+// The person's own devices: what there is, a file that waits, the line made of it, deleting one, and the address on or off.
+const routesRoute = async (request, env) => {
+  if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
+  const key = request.headers.get('x-exodia-key') ?? '';
+  if (!PROFILE_KEY.test(key)) return json({ error: 'Bad key' }, 400);
+  if (!env.AURA || !(await notesTravel(env, key))) return json({ error: 'Not found' }, 404);
+  if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `routes:${key}` })).success) return json({ error: 'Slow down a little.' }, 429);
+  await routesReady(env);
+  const body = (await request.json().catch(() => null)) || {}, { action, id } = body, now = Date.now();
+  if (action === 'open') {
+    const secret = [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    await env.DB.prepare('INSERT INTO route_doors (profile, hash, at) VALUES (?1, ?2, ?3) ON CONFLICT (profile) DO UPDATE SET hash = excluded.hash, at = excluded.at, used = NULL').bind(key, await routeHash(secret), now).run();
+    return json({ ok: true, address: `${new URL(request.url).origin}/api/route/${secret}` });
+  }
+  if (action === 'shut') { await env.DB.prepare('DELETE FROM route_doors WHERE profile = ?').bind(key).run(); return json({ ok: true }); }
+  if (['file', 'put', 'gone'].includes(action) && !ROUTE_ID.test(id || '')) return json({ error: 'Bad request' }, 400);
+  if (action === 'file') {
+    const bytes = await env.AURA.get(routeFileKey(key, id), { type: 'arrayBuffer' });
+    return bytes ? new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' } }) : json({ error: 'Not found' }, 404);
+  }
+  if (action === 'put' || action === 'gone') {
+    const data = action === 'put' ? routeClean(body.route) : null;
+    if (action === 'put' && (!data || !DATE.test(body.date || ''))) return json({ error: 'Bad request' }, 400);
+    /* two devices can read the same file: the first one's line stands, and only that one puts it in the log (mine) */
+    const wrote = await env.DB.prepare('INSERT INTO routes (profile, id, date, state, data, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (profile, id) DO UPDATE SET date = CASE WHEN ?4 = 1 THEN excluded.date ELSE routes.date END, state = excluded.state, data = excluded.data, at = excluded.at WHERE routes.state = 0 OR ?4 = 2 OR ?7 = 1 RETURNING id').bind(key, id, body.date || '', data ? 1 : 2, data ? JSON.stringify(data) : null, now, body.back === true ? 1 : 0).first();
+    if (wrote) await Promise.all([env.AURA.delete(routeFileKey(key, id)).catch(() => {}), env.DB.prepare('UPDATE profiles SET seq = seq + 1 WHERE id = ?').bind(key).run()]); /* seq: what friends see of this log is worked out again */
+    return json({ ok: true, mine: Boolean(wrote) });
+  }
+  const since = Number.isFinite(body.since) ? body.since : 0;
+  const [door, rows] = await Promise.all([
+    env.DB.prepare('SELECT used FROM route_doors WHERE profile = ?').bind(key).first(),
+    env.DB.prepare('SELECT id, date, state, data, at FROM routes WHERE profile = ?1 AND (at > ?2 OR state = 0) ORDER BY at').bind(key, since).all()
+  ]);
+  return json({ on: Boolean(door), used: door?.used || 0, waiting: rows.results.filter((row) => row.state === 0).map((row) => row.id), routes: rows.results.filter((row) => row.state === 1).map((row) => ({ id: row.id, date: row.date, ...JSON.parse(row.data) })), gone: rows.results.filter((row) => row.state === 2).map((row) => row.id), at: Math.max(since, ...rows.results.filter((row) => row.state).map((row) => row.at)) });
+};
+// What friends get of a route, only with Workouts shared: never when it began, and nothing of it within 500 m of where it began or ended, also
+// where it passes there again on the way (Marcus, 2 Jan: the first and last 500 m). Cut here, so it never leaves the server.
+const lineOut = (line) => { const out = []; let at = 0, lat = 0, lon = 0; const next = () => { let value = 0, by = 1, code; do { code = line.charCodeAt(at++) - 63; value += (code & 31) * by; by *= 32; } while (code >= 32); return value % 2 ? -(value + 1) / 2 : value / 2; }; while (at < line.length) { lat += next(); lon += next(); out.push([lat, lon]); } return out; };
+const lineIn = (points) => { let text = '', was = [0, 0]; const put = (value) => { let left = value < 0 ? -value * 2 - 1 : value * 2; while (left >= 32) { text += String.fromCharCode((left % 32) + 32 + 63); left = Math.floor(left / 32); } text += String.fromCharCode(left + 63); }; for (const point of points) { put(point[0] - was[0]); put(point[1] - was[1]); was = point; } return text; };
+const routeForFriends = (row) => {
+  let route; try { route = JSON.parse(row.data); } catch { return null; }
+  const points = lineOut(route.line); if (points.length < 2) return null;
+  const flat = Math.cos(points[0][0] / 1e5 * Math.PI / 180), metres = 1.11195, on = points.map(([lat, lon]) => [lon * flat * metres, lat * metres]), hidden = [on[0], on.at(-1)];
+  /* how near the stretch from one point to the next comes to a hidden place */
+  const near = (a, b, [x, y]) => { const dx = b[0] - a[0], dy = b[1] - a[1], long = dx * dx + dy * dy, t = long ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / long)) : 0; return Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y); };
+  const lines = []; let line = null;
+  for (let i = 1; i < on.length; i += 1) {
+    if (hidden.some((place) => near(on[i - 1], on[i], place) < ROUTE_HIDDEN)) { line = null; continue; }
+    if (!line) lines.push(line = [points[i - 1]]);
+    line.push(points[i]);
+  }
+  const whole = lines.filter((each) => each.length > 1 && Math.hypot((each[0][1] - each.at(-1)[1]) * flat * metres, (each[0][0] - each.at(-1)[0]) * metres) > 120); /* no crumbs */
+  return whole.length ? { date: row.date, kind: route.kind, m: route.m, lines: whole.slice(0, 20).map(lineIn) } : null;
+};
+
 // What one friend sees of another.
 // A friend's whole history is read once and kept while this Worker instance lives, until their log changes
 // (profiles.seq): every friends refresh used to read every friend's every day (30 Nov: the free daily read limit ran out).
@@ -2288,14 +2389,19 @@ const friendView = async (env, profile, share, isAdmin, today) => {
         }
       }
     }
-    built = { recent, tops, climbs, year };
+    /* only where the day still has that movement in it */
+    const { results: ways } = await env.DB.prepare('SELECT date, data FROM routes WHERE profile = ? AND state = 1 AND date >= ? ORDER BY id DESC LIMIT 30').bind(profile, since).all().catch(() => ({ results: [] })); /* no table yet: nobody has a route */
+    const afoot = (name) => (/^(hik|walk)/i.test(name || '') ? 'foot' : name), moved = new Set(recent.filter((day) => day.cardio > 0).flatMap((day) => [day.cardioName, ...(day.cardioParts || []).map((part) => part.name)].map((name) => `${day.date} ${afoot(name)}`)));
+    const routes = ways.map(routeForFriends).filter((way) => way && moved.has(`${way.date} ${afoot(way.kind)}`));
+    built = { recent, tops, climbs, year, routes };
     friendBuilt.set(builtKey, built);
     if (friendBuilt.size > 200) friendBuilt.delete(friendBuilt.keys().next().value);
   }
-  const { recent, tops, climbs, year } = built;
+  const { recent, tops, climbs, year, routes } = built;
   // Recovery and Exodia need the last 3 weeks; the day list shows them only when workouts are shared.
   out.sessions = share.recovery || share.workouts ? [...recent].sort((one, two) => two.date.localeCompare(one.date)) : [];
   if (share.workouts && year.days) out.year = { ...year, kg: Math.round(year.kg), each: year.each.map(Math.round) };
+  if (share.workouts && routes.length) out.routes = routes;
   // Strength levels need the heaviest set of each lift, nothing more.
   out.tops = share.strength ? [...tops].map(([name, top]) => ({ name, date: top.date, set: top.set })) : [];
   /* the newest climbs; each lift's best set (tops) goes along too, so an old best is never cut off */
@@ -2928,6 +3034,9 @@ export default {
     const square = url.pathname.match(/^\/api\/street\/(\d{1,2})\/(\d{1,5})\/(\d{1,5})$/);
     if (square && request.method === 'GET') return streetSquare(request, env, square);
     if (url.pathname === '/api/note-file') return noteFile(request, env);
+    const door = url.pathname.match(/^\/api\/route\/([a-f0-9]{32})$/);
+    if (door) return routeDoor(request, env, door[1]);
+    if (url.pathname === '/api/routes') return routesRoute(request, env);
     if (url.pathname === '/api/wrap-song') return wrapSong(request, env);
     if (url.pathname === '/api/letter') return letter(request, env);
     if (url.pathname === '/api/my-log') return myLog(request, env);

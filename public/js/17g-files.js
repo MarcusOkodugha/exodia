@@ -48,6 +48,15 @@ const pictureOf = async (blob) => {
   const url = URL.createObjectURL(blob), image = new Image();
   try { await new Promise((done, fail) => { image.onload = done; image.onerror = fail; image.src = url; }); return image.naturalWidth ? image : null; } catch { return null; } finally { setTimeout(() => URL.revokeObjectURL(url), 20000); }
 };
+// A video's own first picture, so a clip from a workout stands among the pictures and not as a name in a list (Marcus, 2 Jan).
+const clipOf = (blob) => new Promise((done) => {
+  const url = URL.createObjectURL(blob), video = document.createElement('video'), end = (answer) => { clearTimeout(late); video.removeAttribute('src'); video.load(); URL.revokeObjectURL(url); done(answer); }, late = setTimeout(() => end(null), 8000);
+  Object.assign(video, { muted: true, playsInline: true, preload: 'auto' });
+  video.onerror = () => end(null); video.onloadeddata = () => { video.currentTime = Math.min(0.1, (video.duration || 1) / 2); };
+  video.onseeked = async () => { const w = video.videoWidth, h = video.videoHeight; if (!w || !h) { end(null); return; } const shape = picShape({ w, h }), cutW = Math.min(w, h * shape), cutH = Math.min(h, w / shape), tall = Math.min(PIC_TALL * 3, cutH), small = await drawn(video, [(w - cutW) / 2, 0, cutW, cutH], tall * shape, tall, 0.8).catch(() => null); end(small ? { w, h, long: Math.round(video.duration) || 0, small: await small.arrayBuffer() } : null); };
+  video.src = url;
+});
+const isClip = (file) => /^video\//.test(file.type || '') && file.w > 0, looksPic = (file) => isPic(file) || isClip(file);
 // The small one on the page is cut the way it is shown: the top of a tall screenshot, the middle of a wide one.
 const smallOf = async (image) => {
   const w = image.naturalWidth, h = image.naturalHeight, shape = picShape({ w, h }), cutW = Math.min(w, h * shape), cutH = Math.min(h, w / shape), tall = Math.min(PIC_TALL * 3, cutH);
@@ -58,11 +67,12 @@ const SHOWN_AS_IS = /^image\/(jpeg|png|webp|gif)$/;
 // First its name and shape, which takes no time, so it has its place at once; then the work.
 const fileMet = async (picked) => {
   const looks = /^image\//.test(picked.type) || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(picked.name), image = looks ? await pictureOf(picked) : null;
-  if (picked.size > FILE_LIMIT && !image) throw new Error(`${picked.name} is ${Math.round(picked.size / 1048576)} MB. A note takes files up to 24 MB.`);
+  if (picked.size > FILE_LIMIT && !image) throw new Error(`${picked.name} is ${Math.round(picked.size / 1048576)} MB. A note takes files up to 24 MB.${/^video\//.test(picked.type) ? ' Trim the video first.' : ''}`);
+  const clip = /^video\//.test(picked.type) ? await clipOf(picked) : null;
   const type = image && !SHOWN_AS_IS.test(picked.type) ? 'image/jpeg' : !image && looks ? 'application/octet-stream' : picked.type || 'application/octet-stream'; /* a kind this browser can't show is kept as a file */
-  return { image, meta: { id: newFile(), name: String(picked.name || 'Picture').slice(0, 120), type, size: picked.size, ...(image ? { w: image.naturalWidth, h: image.naturalHeight } : {}) } };
+  return { image, clip, meta: { id: newFile(), name: String(picked.name || 'Picture').slice(0, 120), type, size: picked.size, ...(image ? { w: image.naturalWidth, h: image.naturalHeight } : clip ? { w: clip.w, h: clip.h, long: clip.long } : {}) } };
 };
-const fileMade = async (picked, { image, meta }) => {
+const fileMade = async (picked, { image, clip, meta }) => {
   const taken = image ? await takenOf(picked) : ''; /* before it is made smaller: that takes the camera's day away */
   let blob = picked, { type, w, h } = meta;
   if (image && type !== 'image/gif' && (picked.size > 700000 || picked.type !== type)) {
@@ -70,7 +80,7 @@ const fileMade = async (picked, { image, meta }) => {
     if (smaller && (smaller.size < picked.size || picked.type !== type)) { blob = smaller; type = 'image/jpeg'; w = Math.round(w * scale); h = Math.round(h * scale); }
   }
   if (blob.size > FILE_LIMIT) throw new Error(`${meta.name} is ${Math.round(blob.size / 1048576)} MB. A note takes files up to 24 MB.`);
-  try { await filePut({ id: meta.id, type, name: meta.name, bytes: await blob.arrayBuffer(), small: image ? await smallOf(image) : null }); } catch { throw new Error('This phone has no room for the file, so it is not in the note.'); }
+  try { await filePut({ id: meta.id, type, name: meta.name, bytes: await blob.arrayBuffer(), small: image ? await smallOf(image) : clip?.small || null }); } catch { throw new Error('This phone has no room for the file, so it is not in the note.'); }
   filesKeep((kept) => { kept.have[meta.id] = 1; });
   return { type, size: blob.size, ...(image ? { w, h } : {}), ...(taken ? { taken } : {}) };
 };
@@ -160,8 +170,8 @@ document.addEventListener('drop', (event) => {
 /* ---------- how it looks ---------- */
 const fileSize = (size) => (size >= 1048576 ? `${(size / 1048576).toFixed(1).replace(/\.0$/, '')} MB` : `${Math.max(1, Math.round(size / 1024))} kB`);
 const fileKind = (file) => (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'File').toUpperCase();
-const noteFiles = (note) => (note.files?.length ? `<div class="noteFiles">${note.files.map((file) => (isPic(file)
-  ? `<button class="notePic" data-file-open="${esc(file.id)}" data-note="${esc(note.id)}" aria-label="Open ${esc(file.name)}" style="aspect-ratio:${picShape(file).toFixed(3)}"><note-pic data-file="${esc(file.id)}"></note-pic></button>`
+const noteFiles = (note) => (note.files?.length ? `<div class="noteFiles">${note.files.map((file) => (looksPic(file)
+  ? `<button class="notePic" data-file-open="${esc(file.id)}" data-note="${esc(note.id)}" aria-label="Open ${esc(file.name)}" style="aspect-ratio:${picShape(file).toFixed(3)}"><note-pic data-file="${esc(file.id)}"></note-pic>${isClip(file) ? `<span class="clipLong num">${Math.floor((file.long || 0) / 60)}:${String((file.long || 0) % 60).padStart(2, '0')}</span>` : ''}</button>`
   : `<button class="noteDoc" data-file-open="${esc(file.id)}" data-note="${esc(note.id)}"><span class="noteDocIcon">${ICONS.clip}</span><span class="noteDocName">${esc(file.name)}</span><span class="noteDocSize num">${esc(fileKind(file))} · ${fileSize(file.size)}</span></button>`)).join('')}</div>` : '');
 const filesSay = (note) => (note.files?.length ? ` · ${filesName(note.files).replace(/^Picture$/, '1 picture')}` : '');
 const noteFileChips = () => (view.noteFiles || []).map((file) => `<div class="contextChip fileChip"><span class="contextKind">${isPic(file) ? `<note-pic data-file="${esc(file.id)}"></note-pic>` : ICONS.clip}</span><span class="contextLabel">${esc(file.name)}</span><button class="contextX" data-file-out="${esc(file.id)}" aria-label="Remove ${esc(file.name)}">${ICONS.close}</button></div>`).join('');
@@ -173,7 +183,7 @@ const fileFetched = async (file) => {
   if (!noteTravels() || !navigator.onLine) return null;
   const response = await timedFetch(`/api/note-file?id=${file.id}`, { headers: { 'x-exodia-key': syncState.profile } }, 60000).catch(() => null);
   if (!response?.ok) return null;
-  const bytes = await response.arrayBuffer(), image = isPic(file) ? await pictureOf(new Blob([bytes], { type: file.type })) : null, row = { id: file.id, type: file.type, name: file.name, bytes, small: image ? await smallOf(image) : null };
+  const bytes = await response.arrayBuffer(), image = isPic(file) ? await pictureOf(new Blob([bytes], { type: file.type })) : null, row = { id: file.id, type: file.type, name: file.name, bytes, small: image ? await smallOf(image) : isClip(file) ? (await clipOf(new Blob([bytes], { type: file.type })))?.small || null : null };
   await filePut(row).then(() => filesKeep((kept) => { kept.have[file.id] = 1; kept.up[file.id] = 1; }), () => {});
   return row;
 };

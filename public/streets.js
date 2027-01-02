@@ -91,26 +91,27 @@ const tidy = async () => { const kept = await caches.open(KEPT), all = await kep
 // ----- Drawing, as the globe is drawn: land is dust, coasts are glowing dots, the sea is dark, streets are quiet lines -----
 const ROADS = { motorway: [3, 0.42], trunk: [2.6, 0.4], primary: [2.4, 0.38], secondary: [2, 0.32], tertiary: [1.6, 0.27], minor: [1.1, 0.2], busway: [1.1, 0.16], rail: [0.9, 0.16], transit: [0.9, 0.16], pier: [1, 0.16], ferry: null, service: [0.7, 0.11], path: [0.7, 0.1], track: [0.7, 0.1] };
 // Closer than the squares go (14), a piece of one is drawn larger, so the lines stay sharp.
-const drawSquare = (bytes, z, x, y) => {
-  const canvas = new OffscreenCanvas(SQUARE, SQUARE), ink = canvas.getContext('2d', { alpha: false }), k = 2 ** Math.max(0, z - DEEPEST), long = SQUARE * k, fromX = x % k * SQUARE, fromY = y % k * SQUARE;
+// bare: see-through and all in white, for a route on its day (js/56-routes.js), where the page is the ground.
+const drawSquare = (bytes, z, x, y, bare = false) => {
+  const canvas = new OffscreenCanvas(SQUARE, SQUARE), ink = canvas.getContext('2d', { alpha: bare }), k = 2 ** Math.max(0, z - DEEPEST), long = SQUARE * k, fromX = x % k * SQUARE, fromY = y % k * SQUARE;
   const { water = [], waterway = [], landcover = [], transportation = [] } = readSquare(bytes, ['water', 'waterway', 'landcover', 'transportation']);
   const trace = (lines) => { for (const line of lines) for (let i = 0; i < line.length; i += 2) ink[i ? 'lineTo' : 'moveTo'](line[i] * long - fromX, line[i + 1] * long - fromY); };
   const shapes = (list, kind) => { ink.beginPath(); for (const one of list) if (one.kind === kind) trace(one.shape()); };
-  ink.fillStyle = look.room; ink.fillRect(0, 0, SQUARE, SQUARE);
+  if (!bare) { ink.fillStyle = look.room; ink.fillRect(0, 0, SQUARE, SQUARE); }
   /* the dust of the land, thinner the closer you are; each square has its own, always the same */
   let seed = (x * 7919 + y * 104729 + z * 1299709) % 2147483646 + 1;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, dust = z < 9 ? 4200 : z < 11 ? 3200 : z < 13 ? 2200 : z < 15 ? 1200 : 700, bright = z < 8 ? 1 : z < 10 ? 0.8 : z < 12 ? 0.6 : z < 14 ? 0.42 : 0.3, n = 2 ** z;
   for (let i = 0; i < dust; i += 1) {
-    const px = rnd(), py = rnd(), r = rnd(), at = inHome(Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + py) / n))) * 180 / Math.PI, (x + px) / n * 360 - 180);
-    ink.fillStyle = at && r < 0.86 ? look.clay : look.line; ink.globalAlpha = bright * (at ? 0.55 + 0.3 * rnd() : 0.14 + 0.24 * rnd());
+    const px = rnd(), py = rnd(), r = rnd(), at = !bare && inHome(Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + py) / n))) * 180 / Math.PI, (x + px) / n * 360 - 180);
+    ink.fillStyle = at && r < 0.86 ? look.clay : bare ? 'white' : look.line; ink.globalAlpha = bright * (at ? 0.55 + 0.3 * rnd() : 0.14 + 0.24 * rnd());
     ink.beginPath(); ink.arc(px * SQUARE, py * SQUARE, (at ? 1.7 + 1.5 * r * r : 1.4 + 1.8 * r * r * r) / 2, 0, 7); ink.fill();
   }
-  shapes(landcover.filter(({ tags }) => tags.class === 'wood' || tags.class === 'grass'), 3); ink.globalAlpha = 0.05; ink.fillStyle = look.green; ink.fill();
-  shapes(water, 3); ink.globalAlpha = 1; ink.fillStyle = look.room; ink.fill(); ink.globalAlpha = 0.055; ink.fillStyle = look.water; ink.fill();
+  shapes(landcover.filter(({ tags }) => tags.class === 'wood' || tags.class === 'grass'), 3); ink.globalAlpha = bare ? 0.03 : 0.05; ink.fillStyle = bare ? 'white' : look.green; ink.fill();
+  shapes(water, 3); ink.globalAlpha = 1; ink.fillStyle = look.room; if (bare) ink.globalCompositeOperation = 'destination-out'; ink.fill(); ink.globalCompositeOperation = 'source-over'; ink.globalAlpha = bare ? 0.1 : 0.055; ink.fillStyle = bare ? 'white' : look.water; ink.fill();
   ink.lineJoin = ink.lineCap = 'round';
-  ink.setLineDash([0, z < 9 ? 5 : 6]); ink.lineWidth = z < 9 ? 2.6 : 2.2; ink.globalAlpha = z < 9 ? 0.62 : 0.5; ink.strokeStyle = look.water; ink.stroke(); /* the coast */
+  ink.setLineDash([0, z < 9 ? 5 : 6]); ink.lineWidth = z < 9 ? 2.6 : 2.2; ink.globalAlpha = z < 9 ? 0.62 : 0.5; ink.strokeStyle = bare ? 'white' : look.water; ink.stroke(); /* the coast */
   shapes(waterway, 2); ink.globalAlpha = 0.3; ink.lineWidth = 1.6; ink.stroke();
-  ink.setLineDash([]); ink.strokeStyle = look.line;
+  ink.setLineDash([]); ink.strokeStyle = bare ? 'white' : look.line;
   const thick = z >= 16 ? 3 : z >= 14 ? 1.9 : z >= 12 ? 1.3 : 1;
   for (const [kind, how] of Object.entries(ROADS).reverse()) {
     const list = how && transportation.filter((one) => one.kind === 2 && one.tags.class === kind);
@@ -159,7 +160,7 @@ addEventListener('message', async ({ data }) => {
   try {
     if (data.near) { postMessage({ id: data.id, area: await areaNear(data.lat, data.lon) }); return; }
     if (data.lat !== undefined) { postMessage({ id: data.id, ...(await addressAt(data.lat, data.lon)) }); return; }
-    const { z, x, y } = data, up = 2 ** Math.max(0, z - DEEPEST), picture = drawSquare(await square(Math.min(z, DEEPEST), Math.floor(x / up), Math.floor(y / up)), z, x, y);
+    const { z, x, y } = data, up = 2 ** Math.max(0, z - DEEPEST), picture = drawSquare(await square(Math.min(z, DEEPEST), Math.floor(x / up), Math.floor(y / up)), z, x, y, data.bare);
     postMessage({ id: data.id, picture }, [picture]);
   } catch { postMessage({ id: data.id, failed: true }); }
 });

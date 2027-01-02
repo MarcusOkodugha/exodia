@@ -1256,6 +1256,22 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 /* Open in Log and Move to another day share one quiet row at the end of an edited day. */
 .dayMore { display: flex; align-items: center; gap: 20px; }
 
+/* The way you went, on its day (56-routes.js). No box: the streets go up in smoke before any edge (Marcus, 2 Jan: "so it doesn't have any
+   edges … these smoked edges instead"). They are drawn in white and turned for the light page. */
+.dayRoutes { position: relative; }
+.dayRoute { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; -webkit-tap-highlight-color: transparent; }
+route-map { position: relative; display: block; width: 100%; }
+route-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: invert(1); transition: opacity 0.5s ease; }
+html.night route-map canvas { filter: none; }
+route-map svg { position: absolute; inset: 34px; width: calc(100% - 68px); height: calc(100% - 68px); overflow: visible; }
+route-map path { fill: none; stroke: var(--clay); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+route-map .routeUnder { stroke: var(--bg); stroke-width: 7; opacity: 0.7; }
+.routeAdd { position: absolute; right: 0; bottom: 0; }
+.dayRoutes + .noteFiles { margin: 4px 0 8px; }
+.clipLong { position: absolute; right: 6px; bottom: 5px; padding: 1px 5px; border-radius: 6px; background: rgb(0 0 0 / 0.5); color: #FFFFFF; font-size: 12px; line-height: 16px; }
+.routeActs { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 4px; }
+.routeActs .textBtn { color: var(--avatar2); text-decoration: none; display: flex; align-items: center; }
+
 /* The frame round the pages: top bar, logo, the menu, and the computer's side columns. */
 
 .topbar { position: fixed; z-index: 5; top: 0; left: 0; right: 0; padding: var(--top) 8px 0; background: linear-gradient(180deg, var(--bg) 70%, rgb(var(--bgRgb) / 0)); }
@@ -2447,6 +2463,14 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .highlightHow b { font-weight: 600; color: var(--text); margin-right: 4px; }
 
 @keyframes newsFlash { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } 35% { box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.45), 0 0 22px rgb(var(--clayRgb) / 0.3); } }
+
+/* Apple Health: the address and the steps on the iPhone (56-routes.js) */
+.routeDoor { display: flex; align-items: center; gap: 12px; padding-right: 16px; }
+.routeDoor .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.routeSteps { margin: 4px 16px 4px 0; padding-left: 20px; font-size: 15px; line-height: 21px; color: var(--text); }
+.routeSteps li { padding: 4px 0; }
+.routeSteps li::marker { color: var(--text2); }
+.routeSteps a { color: var(--clayText, var(--clay)); }
 
 /* Logging in: the first screen, and its rows in Settings. */
 

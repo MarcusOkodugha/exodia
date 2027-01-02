@@ -245,6 +245,7 @@ const earthPickId = (pick) => (!pick ? '' : pick.point ? `at-${pick.point.lat},$
 const earthFind = (id) => {
   if (!id) return null;
   if (WEEK_ID.test(id)) return weekPick(id);
+  if (/^route-/.test(id)) return routePick(id);
   if (/^at-[-\d.]+,[-\d.]+$/.test(id)) { const [lat, lon] = id.slice(3).split(',').map(Number); return placeTimes({ lat, lon }); }
   const town = id.startsWith('town-') && earth.places.find((one) => one.name === id.slice(5)), { list, homes, about } = allTrips(), trip = [...list, ...homes, ...about].find((one) => one.id === id);
   return town ? earthTown(town) : trip ? earthOf(trip) : null;
@@ -310,6 +311,7 @@ const pickMiddle = (pick) => {
   return { lat: Math.asin(mid[2]) / EARTH_RAD, lon: Math.atan2(mid[1], mid[0]) / EARTH_RAD, wide: Math.max(0.05, ...balls.map((one) => Math.hypot(...one.map((each, axis) => each - mid[axis])))) };
 };
 const pickCam = (pick) => {
+  if (pick.route) return routeCam(pick);
   if (pick.point) return { lat: pick.point.lat, lon: pick.point.lon, s: Math.max(earth.cam.s, camAt(pick.point.lat, pick.point.lon, 13).s) };
   if (pick.week) return weekCam(pick.week);
   const { lat, lon, wide } = pickMiddle(pick);
@@ -336,7 +338,7 @@ const earthPick = (pick, back = false) => {
   panel.querySelector('h2').textContent = pick.title;
   earthTold();
   for (const one of panel.querySelectorAll('.tripList, .earthRoll')) one.scrollTop = 0;
-  earth.names = pick.week || pick.point ? [] : [...new Map(pick.points.map((point) => [point.name, point])).values()].slice(0, 8).map((point) => { const name = document.createElement('span'); name.textContent = point.name; return { name, ball: earthBall(point) }; });
+  earth.names = pick.week || pick.point || pick.route ? [] : [...new Map(pick.points.map((point) => [point.name, point])).values()].slice(0, 8).map((point) => { const name = document.createElement('span'); name.textContent = point.name; return { name, ball: earthBall(point) }; });
   box.querySelector('.earthNames').replaceChildren(...earth.names.map((one) => one.name));
   box.classList.add('picked');
   box.classList.toggle('soft', !pick.trips.some((trip) => trip.legs.length));
@@ -349,7 +351,7 @@ const earthPick = (pick, back = false) => {
 const earthTold = () => {
   const { pick, box } = earth, list = box.querySelector('.tripList');
   box.querySelector('.placeTimes').innerHTML = placePicked(pick) ? timesHtml(pick) : '';
-  if (pick) list.innerHTML = placePicked(pick) ? pick.trips.filter((trip) => trip.legs.length).slice(0, 30).map((trip) => tripAbout(trip, false)).join('') : pick.week ? weekWords(pick.week) : pick.trips.slice(0, 30).map((trip) => tripAbout(trip, pick.trips.length === 1)).join('');
+  if (pick?.route) list.innerHTML = routeWords(pick); else if (pick) list.innerHTML = placePicked(pick) ? pick.trips.filter((trip) => trip.legs.length).slice(0, 30).map((trip) => tripAbout(trip, false)).join('') : pick.week ? weekWords(pick.week) : pick.trips.slice(0, 30).map((trip) => tripAbout(trip, pick.trips.length === 1)).join('');
   const next = box.querySelector('[data-week="7"]');
   box.querySelector('.weekStep').hidden = !pick?.week; next.disabled = pick?.week?.from >= weekStart(todayIso());
 };

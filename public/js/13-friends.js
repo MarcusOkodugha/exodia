@@ -448,7 +448,7 @@ const friendsSide = () => {
 };
 
 // The Friends page: find people by name, answer requests, and choose what friends see.
-const SHARE_ROWS = [['recovery', 'Recovery', 'Which muscles are fresh, days since trained'], ['strength', 'Strength levels', 'Anatomy levels and the strength web'], ['workouts', 'Workouts', 'Your recent lifts and sets, your year in total, which days you trained and with whom'], ['bodyweight', 'Bodyweight', 'Shown next to your strength levels'], ['findable', 'Public profile', 'In the list everyone sees. Off: only people you already know can add you']];
+const SHARE_ROWS = [['recovery', 'Recovery', 'Which muscles are fresh, days since trained'], ['strength', 'Strength levels', 'Anatomy levels and the strength web'], ['workouts', 'Workouts', 'Your recent lifts and sets, your year in total, which days you trained and with whom, and routes without the first and last 500 m'], ['bodyweight', 'Bodyweight', 'Shown next to your strength levels'], ['findable', 'Public profile', 'In the list everyone sees. Off: only people you already know can add you']];
 const renderFriends = () => {
   if (!featureOn('friends')) return renderHome();
   const social = view.social;
@@ -1815,7 +1815,7 @@ const friendDays = (friend, days) => {
     const canCardio = new Set(copyableCardio(day, today).map((part) => part.name));
     const plus = (data, what) => `<button class="tgAdd" data-action="together-copy" data-handle="${friend.handle}" data-from="${day.date}" data-date="${today}" ${data} aria-label="Copy ${esc(friend.name)}'s ${esc(what)} to today">${ICONS.plusThin || '+'}</button>`;
     const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, lastSets(later, exercise.name)) : ''));
-    const cardio = Number(day.cardio) > 0 ? cardioParts(day).map((part) => row(part.name, cardioAmount(part), canCardio.has(part.name) ? plus(`data-cardio="${esc(part.name)}"`, part.name) : '')) : [];
+    const cardio = Number(day.cardio) > 0 ? cardioParts(day).map((part) => row(part.name, cardioAmount(part), canCardio.has(part.name) ? plus(`data-cardio="${esc(part.name)}"`, part.name) : '') + friendRoutesUnder(friend, day, part.name)) : [];
     const left = can.size + canCardio.size;
     return `<div class="tgLoggedCard fxDayCard"><div class="tgLoggedTop"><span class="tgLoggedName">${esc(dayLabel(day.date))}<span class="fxDayKind">${esc(dayKind(day))}</span></span>${left > 1 ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-from="${day.date}" data-date="${today}">Copy all</button>` : ''}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;
   });

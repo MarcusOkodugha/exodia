@@ -72,3 +72,11 @@
 .highlightHow b { font-weight: 600; color: var(--text); margin-right: 4px; }
 
 @keyframes newsFlash { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } 35% { box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.45), 0 0 22px rgb(var(--clayRgb) / 0.3); } }
+
+/* Apple Health: the address and the steps on the iPhone (56-routes.js) */
+.routeDoor { display: flex; align-items: center; gap: 12px; padding-right: 16px; }
+.routeDoor .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.routeSteps { margin: 4px 16px 4px 0; padding-left: 20px; font-size: 15px; line-height: 21px; color: var(--text); }
+.routeSteps li { padding: 4px 0; }
+.routeSteps li::marker { color: var(--text2); }
+.routeSteps a { color: var(--clayText, var(--clay)); }
