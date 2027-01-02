@@ -33,7 +33,7 @@ const sheetGrab = (grab) => {
   const dockBox = document.querySelector('.dock .prompt')?.getBoundingClientRect();
   return { size: () => (grab.isConnected ? grab.closest('.sheet') : document.querySelector('.dock .sheet'))?.offsetHeight || SHEET_PEEK, usual: Math.round(preferredSheet()), least: SHEET_PEEK, most: Math.max(SHEET_PEEK, (dockBox ? dockBox.top : window.innerHeight) - 72), set: setSheet };
 };
-const grabOf = (grab) => ({ mind: mindGrab, box: boxGrab, time: timeGrab }[grab.dataset.grab] || sheetGrab)(grab);
+const grabOf = (grab) => ({ mind: mindGrab, box: boxGrab, time: timeGrab, moment: momentGrab }[grab.dataset.grab] || sheetGrab)(grab);
 const grabTap = (grab) => { const it = grabOf(grab); it.set(Math.abs(it.size() - it.usual) > 4 ? it.usual : it.most, true); grabSave(); };
 mindBack();
 for (const [name, value] of Object.entries(grabLeft)) if (value) grabKeep(name, value);
@@ -44,7 +44,7 @@ let sheetDrag = null;
 document.addEventListener('pointerdown', (event) => {
   /* the small line, and the whole row of dots under it: up and down there is the same drag (Marcus, 26 Dec: "a little less in the way") */
   const over = event.target.closest('.briefOver') ? briefUnder(event) : null, on = over || event.target; /* the brief lies over it (37-brief.js) */
-  const row = on.closest('.brainOne header'), grab = on.closest('.grabber') || row?.parentElement.querySelector('.grabber');
+  const row = on.closest('.brainOne header, .momentRoom'), grab = on.closest('.grabber') || row?.parentElement.querySelector('.grabber');
   if (!grab || (row && !grab.getClientRects().length)) return;
   const it = grabOf(grab);
   sheetDrag = { it, row, over: Boolean(over), x: event.clientX, own: Boolean(grab.dataset.grab), y: event.clientY, h: it.size(), moved: false, samples: [[event.timeStamp, event.clientY]] };

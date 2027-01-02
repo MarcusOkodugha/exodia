@@ -42,6 +42,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 ## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
 
+- [x] **Level-ups slide up live (1 Jan), on the phone with the body large (2 Jan), v1172.** The lift's bar over its line, then the bars go down, the body comes close to what goes up and ends nearly full size over two lines; the words drag up again. `momentWas`, `momentSlide`, `momentFold`, `momentRoom` in `38-moment.js`, held by `moment`. Smoothness only seen in tests, not on his iPhone.
 - [x] Silver bar, straight on and level when locked out, the hand and the far 20 turned as on a plate that rolls (v1146).
 - [x] (v1161) Straight ahead you see the steel (knurling, the plates' edges, a second light), and every plate has its number: the blank disc was a 5 kg plate (Marcus, 2 Jan). The bar's measures are right: 2350 long, 27 thick, 1435 between the collars.
 - [ ] Forearms: the same long clean muscles as on the standing figure, only turned at the wrist (`move()` in `public/lift3d.js`); compare close up with the standing one.
