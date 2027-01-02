@@ -152,7 +152,7 @@ const findKeep = () => { const text = findAsked() ?? ''; return text ? `<button 
 const findPanel = () => `<div class="notePanel findList"><p class="section">${findSays()}</p>${foundRows()}${findKeep()}</div>`;
 // In Mind and on the map there is no panel: the few best stand over the box, in the same rows.
 const findOver = () => {
-  if (!(view.brain || earth) || view.placeOpen || !destination()) return '';
+  if (!(view.brain || earth) || !destination()) return '';
   const asked = findAsked() !== null, text = stripped(view.draft).text; if (!asked && (text.length < 3 || view.noteAdd || view.meeting)) return '';
   const rows = foundRows(innerHeight < 700 || !desktopQuery.matches ? (asked ? 4 : 2) : asked ? 5 : 3);
   return rows || asked || findOffer() ? `<div class="findOver findList">${rows || (asked ? `<p class="section">${findSays()}</p>` : '')}${findOffer()}${findKeep()}</div>` : '';
