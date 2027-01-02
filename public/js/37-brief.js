@@ -170,10 +170,10 @@ const briefSound = (from = 0, soft = 0.9, curve = 2.2) => {
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback'; /* as Aura: the silent switch doesn't take the music away */
     const Context = window.AudioContext || window.webkitAudioContext, ac = sound.ac = new Context(); ac.resume?.().catch(() => {});
-    const [all, main, ear] = [ac.createGain(), ac.createGain(), ac.createAnalyser()];
+    const [all, main, ear, hush] = [ac.createGain(), ac.createGain(), ac.createAnalyser(), ac.createGain()]; /* hush: everything you hear, for a pause (storyHush in 53-chapters.js) */
     ear.fftSize = 1024; ear.smoothingTimeConstant = 0.4; main.gain.value = 0.0001; all.gain.value = muted ? 0 : BRIEF_LOUD;
-    main.connect(ear); ear.connect(all); all.connect(ac.destination);
-    Object.assign(sound, { all, main, ear, heard: new Uint8Array(ear.frequencyBinCount) });
+    main.connect(ear); ear.connect(all); all.connect(hush); hush.connect(ac.destination);
+    Object.assign(sound, { all, main, ear, hush, heard: new Uint8Array(ear.frequencyBinCount) });
     const audio = sound.audio = new Audio(), bed = sound.bed = ac.createGain(); audio.loop = true; /* bed: this song's own volume, to pass into another one (52-song.js) */
     const source = ac.createMediaElementSource(audio); sound.probe = ac.createAnalyser(); source.connect(bed); source.connect(sound.probe); bed.connect(main);
     /* begun in the middle it comes up out of nothing from the moment it is really heard (Marcus, 29 Dec: "start first song softly"): counted from the tap
@@ -191,8 +191,10 @@ const briefSound = (from = 0, soft = 0.9, curve = 2.2) => {
   return sound;
 };
 const soundMain = (sound, loud, slow = 0.35) => { if (!sound?.main) return; const { gain } = sound.main, now = sound.ac.currentTime; sound.risen = true; gain.cancelScheduledValues(now); gain.setTargetAtTime(Math.max(0.0001, loud), now, slow); };
+/* stopped for good, also when it happens during a pause: going on then doesn't start it again */
+const soundStop = (one) => { one?.pause(); const held = brief?.hushed; if (held) held.list = held.list.filter((it) => it.one !== one); };
 /* it waits while something else is heard, and goes on from the same spot */
-const soundRest = (sound, slow = 0.3) => { if (!sound?.main) return; soundMain(sound, 0, slow); clearTimeout(sound.resting); sound.resting = setTimeout(() => sound.audio?.pause(), slow * 5000); };
+const soundRest = (sound, slow = 0.3) => { if (!sound?.main) return; soundMain(sound, 0, slow); clearTimeout(sound.resting); sound.resting = setTimeout(() => soundStop(sound.audio), slow * 5000); };
 const soundOn = (sound, slow = 0.8) => { if (!sound?.main) return; clearTimeout(sound.resting); if (sound.audio?.paused && !sound.synth) sound.audio.play().catch(() => {}); soundMain(sound, 1, slow); };
 const soundOff = (sound) => {
   if (!sound?.ac) return;
