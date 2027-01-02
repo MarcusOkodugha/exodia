@@ -4,7 +4,10 @@
 //   · be reachable: nothing lies over it
 //   · keep what is under the finger. An iPhone drops a tap when something is put in, taken out, swapped or laid over the button between
 //     the finger landing and lifting; Chrome doesn't, so that is what is looked for here (v782 did it to every button)
-//   · do what it did when this list was last looked at (tools/taps-signed-off.json), without an error
+//   · do what it did when this list was last looked at (tools/taps-signed-off.json), without an error: goes to the same page, adds or takes
+//     the same sets, asks first, puts the cursor or words in the box. Of what it changes inside one name has to be the same: a new name
+//     beside it is how the code is written, not what a tap does (2 Jan: it stopped four releases on names like copySnoozed and noteHeld).
+//     A new button that does something is only told; one that does nothing stops it, unless it is the choice that is on already.
 // Then the most used taps are timed on a 3-year log at a phone's speed: none may be 0.05 s slower than in v780 (Marcus, 27 Dec).
 // Use: sh tools/with-server.sh node tools/taps-check.cjs     ONLY=trends: one page (part of its name)    PAGES='Marcus home;friend home': exactly these (tools/pick.cjs)    SPEED=0 / SWEEP=0: leave a half out
 //      SIGN=1 writes the list anew. Only for buttons you meant to add, take away or change; the diff of that file says which in git.
@@ -94,6 +97,12 @@ const told = (before, after) => {
   if ((before.html !== after.html || before.classes !== after.classes || before.saved !== after.saved || before.scroll !== after.scroll)) did.push('shows it');
   return did;
 };
+/* The same tap in the same words? Everything you would notice to the letter, of the names inside at least one. */
+const sameTap = (was, now) => {
+  const part = (said) => { const all = said.split(' · '), inside = all.find((one) => one.startsWith('changes ')); return { seen: all.filter((one) => one !== inside && one !== 'shows it').join(' · '), names: inside ? inside.slice(8).split(' ') : [] }; };
+  const a = part(was), b = part(now);
+  return was === now || was === '~' || (was === 'nothing' && now === 'shows it') || (a.names.length > 0 && a.seen === b.seen && a.names.some((name) => b.names.includes(name)));
+};
 const HOSTS = '[data-action], button, a[href], .chip, [role="button"]';
 module.exports = { SCENES, PEOPLE, browserSide, stateOf, NOTES, SOCIAL, NOW, IPHONE, HOSTS }; /* tools/icons-check.cjs looks at the same pages */
 const started = Date.now();
@@ -150,7 +159,7 @@ if (require.main === module) (async () => {
   };
   const shut = (page) => page.context().close().catch(() => {});
   const fails = [], got = {}, signed = fs.existsSync(SIGNED) ? JSON.parse(fs.readFileSync(SIGNED, 'utf8')) : {};
-  const ran = new Set();
+  const ran = new Set(), fresh = [], chosen = new Set(); /* chosen: the option of a switch that is on already, a tap on it does nothing */
   const fail = (what) => { fails.push(what); console.log(`FAIL ${what}`); };
   const PAGES = process.env.PAGES?.split(';');
   const only = (name) => (PAGES ? PAGES.includes(name) : !process.env.ONLY || name.includes(process.env.ONLY));
@@ -188,17 +197,17 @@ if (require.main === module) (async () => {
           for (const one of document.querySelectorAll(hosts)) {
             if (!shownNow(one) || one.matches('[target="_blank"], [data-action="update-now"]')) continue; /* the new version: tools/update-check.cjs */
             const pick = ['mode', 'range', 'tab', 'filter', 'view', 'kind', 'key', 'panel', 'fold', 'style', 'hit'].filter((key) => one.dataset[key]).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('');
-            const key = one.dataset.switch ? `[data-switch="${one.dataset.switch}"][data-value="${one.dataset.value}"]` : one.dataset.places !== undefined ? '[data-places]' : one.dataset.brief ? `[data-brief="${one.dataset.brief}"]` : one.dataset.action ? `[data-action="${one.dataset.action}"]${pick}` : one.getAttribute('href')?.startsWith('#') ? `a[href="${one.getAttribute('href')}"]` : one.id ? `#${one.id}` : one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).map((name) => CSS.escape(name)).join('.')}` : '';
+            const key = one.dataset.switch ? `[data-switch="${one.dataset.switch}"][data-value="${one.dataset.value}"]` : one.dataset.places !== undefined ? '[data-places]' : one.dataset.brief ? `[data-brief="${one.dataset.brief}"]` : one.dataset.action ? `[data-action="${one.dataset.action}"]${one.dataset.action === 'pick-trend' ? '[aria-pressed="false"]' : pick}` /* a lift that isn't on already: Total is since v1150 */ : one.getAttribute('href')?.startsWith('#') ? `a[href="${one.getAttribute('href')}"]` : one.id ? `#${one.id}` : one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).map((name) => CSS.escape(name)).join('.')}` : '';
             if (key) all.set(key, all.get(key) !== false && Boolean(one.closest('.dock, .topBar, header')));
           }
           return [...all];
         }, HOSTS);
-        /* The brain, notes and the map are Marcus's own until he says they are ready: no way in for a friend, not even by the address. */
-        const early = person.admin ? [] : await page.evaluate(() => [...['brain', 'notes', 'earth', 'music'].filter((name) => featureOn(name)), ...[...document.querySelectorAll('.door, .devTopBtn, .brainEmpty, .ideaTap, .earthSpot, [data-brain-open], [data-earth], [data-day-fold], [data-door], .placePicks')].map((one) => one.className || one.tagName), ...(view.route === 'notes' || view.brain ? ['its page'] : [])]);
+        /* The brain, notes and the map are Marcus's own until he says they are ready: no way in for a friend, not even by the address. Home in the box is everyone's (v1153). */
+        const early = person.admin ? [] : await page.evaluate(() => [...['brain', 'notes', 'earth', 'music'].filter((name) => featureOn(name)), ...[...document.querySelectorAll('.door:not([data-door="log"]), .devTopBtn, .brainEmpty, .ideaTap, .earthSpot, [data-brain-open], [data-earth], [data-day-fold], [data-door]:not([data-door="log"]), .placePicks')].map((one) => one.className || one.tagName), ...(view.route === 'notes' || view.brain ? ['its page'] : [])]);
         if (early.length) fail(`${name}: a friend can reach what isn't released: ${[...new Set(early)].join(', ')}`);
         await shut(page);
         for (const [key, bar] of keys) jobs.push([person, scene, name, key, bar]);
-      } catch (error) { fail(`${name} did not open: ${error.message.split('\n')[0]}`); }
+      } catch (error) { ran.delete(name); fail(`${name} did not open: ${error.message.split('\n')[0]}`); } /* then its buttons aren't gone, nobody looked */
     });
     /* A button that a page already had isn't tapped again when only a panel on it is open, nor the box and the top bar on every page. */
     const order = new Map(lists.map(([person, [name]], index) => [`${person.who} ${name}`, index])), known = new Set();
@@ -217,19 +226,21 @@ if (require.main === module) (async () => {
         let did; const once = async () => { try { return await tapOne(page, name, key); } catch (error) { return { bad: `did not finish: ${error.message.split('\n')[0]}` }; } };
         did = await once();
         /* Again when it isn't as signed, so a busy computer never fails it. "shows it" may be something else that moved, so signing looks for a tap that did nothing. */
-        const fine = () => !did?.bad && (did === want || want === '~' || (want === 'nothing' && did === 'shows it'));
+        const fine = () => !did?.bad && want !== undefined && sameTap(want, did);
         if (process.env.SIGN) { for (let more = did === 'shows it' ? 2 : 1; more; more -= 1) { const again = await once(); if (JSON.stringify(again) !== JSON.stringify(did)) did = [again, did].includes('nothing') && [again, did].includes('shows it') ? 'nothing' : '~'; } }
         else for (let more = 2; more && !fine() && (want !== undefined || did?.bad); more -= 1) did = await once();
+        if (did === 'nothing' && want === undefined && await page.evaluate((sel) => { const one = [...document.querySelectorAll(sel)].find((each) => shownNow(each)); return Boolean(one?.matches('[aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], .on')); }, key)) chosen.add(label);
         got[label] = did?.bad ? `BROKEN ${did.bad}` : did;
       }
       await shut(page);
     });
     for (const [label, did] of Object.entries(got)) {
       if (did.startsWith('BROKEN')) fail(`${label}: ${did.slice(7)}`);
-      else if (!process.env.SIGN && signed[label] === undefined) fail(`${label}: new button (${did}). Meant? SIGN=1`);
-      else if (!process.env.SIGN && signed[label] !== '~' && signed[label] !== did && !(signed[label] === 'nothing' && did === 'shows it')) fail(`${label}: it did "${signed[label]}", now "${did}"`);
+      else if (!process.env.SIGN && signed[label] === undefined) { if (did === 'nothing' && !chosen.has(label)) fail(`${label}: a new button that does nothing`); else fresh.push(label); }
+      else if (!process.env.SIGN && !sameTap(signed[label], did)) fail(`${label}: it did "${signed[label]}", now "${did}"`);
     }
     if (!process.env.SIGN) for (const label of Object.keys(signed)) if (ran.has(label.split(' | ')[0]) && got[label] === undefined) fail(`${label}: the button is gone`);
+    if (fresh.length) console.log(`New since the list was signed, each does something (SIGN=1 keeps them from ever getting lost): ${fresh.join(', ')}`);
     console.log(`${jobs.length} buttons tapped (${Math.round((Date.now() - started) / 1000)} s)`);
     if (process.env.SIGN && fails.some((one) => /did not (finish|open)/.test(one))) console.log('Not signed: some buttons or pages never got their turn.');
     else if (process.env.SIGN) { const all = Object.fromEntries(Object.entries({ ...Object.fromEntries(Object.entries(signed).filter(([label]) => !ran.has(label.split(' | ')[0]))), ...got }).filter(([, did]) => !did.startsWith('BROKEN')).sort(([a], [b]) => (a < b ? -1 : 1))); fs.writeFileSync(SIGNED, `${JSON.stringify(all, null, 1)}\n`); console.log(`Signed ${Object.keys(all).length}`); }
