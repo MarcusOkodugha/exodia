@@ -885,6 +885,10 @@ b.tierElite::after { z-index: -1; background: linear-gradient(115deg, transparen
 .homePage .session .headRow + .exercise { padding-top: 2px; }
 
 .session .head .dayKind { flex: 1; }
+/* Last year's days say their year, and "Push + Legs" was cut to "Pus…" (Marcus, 2 Jan): the count of sets goes first, it drops to a line that isn't shown. */
+.session .head:has(.dayTold) .dayKind { flex: 0 1 auto; }
+.session .head .meta:has(.dayTold) { flex: 1 100000 auto; min-width: 3.2em; }
+.dayTold { display: flex; flex-wrap: wrap; justify-content: flex-end; height: 20px; overflow: hidden; }
 
 /* Long press must not start iOS text selection or the magnifier on a day card; fields stay selectable. */
 .homePage .session { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

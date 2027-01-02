@@ -275,8 +275,8 @@ const stripped = (text) => {
 // The box is for training (Marcus, 30 Dec: "by default, it should be training mode. So stuff don't accidentally go to notes. You should click
 // if this is supposed to go to the brain. Then there's a button"). Since 2 Jan only a tap makes it a note, never the words alone, also not
 // "buy milk" or a date (Marcus: "I should have to click for it to go to notes and not click anything and it goes to gym in a smart way").
-// /note and /lock are a choice too. In Mind and on the map you are among your notes, so there it is as it was.
-const plainlyNote = (text) => Boolean(view.brain || earth || view.noteYes || view.noteForce === 'note' || view.noteAdd || view.meeting || view.notePick || view.noteFiles?.length || view.noteLock) || /^\/(note|lock)\b/i.test(text.trim());
+// /note, /lock and "Note:" are a choice too. In Mind and on the map you are among your notes, so there it is as it was.
+const plainlyNote = (text) => Boolean(view.brain || earth || view.noteYes || view.noteForce === 'note' || view.noteAdd || view.meeting || view.notePick || view.noteFiles?.length || view.noteLock) || /^\s*(?:\/(?:note|lock)\b|(?:note|anteckning)\s*:)/i.test(text);
 const noteMaybe = () => destination() === 'note' && !plainlyNote(view.draft);
 /* numbers that look like sets, of something the phone doesn't know: the log tries those */
 const setsMaybe = (text) => /\d\s*[x×*]\s*\d|\d\s*(?:kgs?|kilos?|reps?|sets?)\b|\d\s+(?:for|på)\s+\d|\d\s+\d/i.test(text);
@@ -755,6 +755,7 @@ const noteAsked = (text) => /^\s*(?:\/note\b|note\s*:|anteckning\s*:)/i.test(tex
 const dayTakes = (text, place, { asked = false, locked = false, pick = '', forced = '' } = {}) => {
   if (locked) return null;
   const session = noteSession();
+  if (asked && !pick && session?.date !== todayIso()) return null; /* a note you asked for, on a day without training: Mind only, never an older workout (Marcus, 2 Jan) */
   if (!session || pick === 'day') return session || null;
   if (place === 'training' && aboutTraining(text)) return session; /* also when you picked Movement yourself, as always */
   if (pick) return null;

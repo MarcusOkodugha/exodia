@@ -1,6 +1,11 @@
 {
-  "1168": [
+  "1169": [
     "The timeline scrolls smoother"
+  ],
+  "1168": [
+    "+ on a lift in Quick add logs nothing by itself: last time's set stands there in grey, a tap logs it",
+    "A note you start with Note: on a day without training goes to Mind, never to an older workout",
+    "Last year's days show their whole name, Push + Legs: the count of sets makes room when it is tight"
   ],
   "1167": [
     "Exodia updates itself on the phone when you open it or come back, before you have touched anything"

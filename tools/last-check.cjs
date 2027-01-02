@@ -156,6 +156,14 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
       await best(page, 'Squat', 200); await best(page, 'Leg Press', 300);
       is('steps', await page.locator('.lastTap').count(), 0);
     }],
+    ['Quick add logs nothing by itself: last time in grey until you tap (Marcus, 2 Jan)', [{ name: 'Squat', sets: [set(140, 5)] }], async (page) => {
+      await page.locator('[data-action="open-quick"]').tap(); await page.waitForTimeout(700); await page.locator('.pick[data-name="Bench Press"]').first().tap(); await page.waitForTimeout(1100);
+      is('rows', await rows(page, 1), '(60x8)');
+      is('sets counted', await page.evaluate(() => sessionSets(sessionFor(todayIso()))), 1);
+      await grey(page).tap(); await page.waitForTimeout(900);
+      is('tapped', await saved(page, 1), '60x8W');
+      is('rows after', await rows(page, 1), '60x8 (80x5)');
+    }],
     ['More than last time, and earlier days: no grey', [{ name: 'Bench Press', sets: Array.from({ length: 6 }, () => set(100, 5)) }], async (page) => {
       is('rows', await rows(page), '100x5 100x5 100x5 100x5 100x5 100x5');
       await page.locator('.session .chevBtn').nth(1).tap(); await page.waitForTimeout(700);

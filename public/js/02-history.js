@@ -1024,7 +1024,8 @@ const addEntries = (result, date = todayIso()) => {
       exercise = { name, sets: [] };
       session.exercises.push(exercise);
     }
-    for (const set of item.sets) exercise.sets.push({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.rpe ? { rpe: Number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true });
+    if (waitsGrey(session, exercise)) exercise.sets = []; /* typed or said instead of tapping the grey one */
+    for (const set of item.sets) exercise.sets.push({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.rpe ? { rpe: Number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}), ...(set.waits ? { waits: true } : {}), edited: true });
     checkPr(name, date);
   }
   // "Change the cardio to 50" sets the day's cardio; "30 min cardio" adds to it. A note that says

@@ -27,10 +27,9 @@ const focusAdded = (date, name) => {
   if (index < 0) return;
   const sets = session.exercises[index].sets;
   const at = Math.max(0, sets.findIndex((set) => set.kg === '') >= 0 ? sets.findIndex((set) => set.kg === '') : sets.findIndex((set) => !set.warmup));
-  const box = document.querySelector(`input[data-field="kg"][data-date="${date}"][data-exercise="${index}"][data-set="${at}"]`);
+  const box = document.querySelector(`input[data-field="kg"][data-date="${date}"][data-exercise="${index}"][data-set="${at}"]`) || document.querySelector(`.lastTap[data-date="${date}"][data-exercise="${index}"]`);
   if (!box) return;
-  box.focus({ preventScroll: true });
-  box.select?.();
+  if (box.matches('input')) { box.focus({ preventScroll: true }); box.select?.(); } /* last time's set in grey waits for a tap: no number pad yet */
   const lift = box.closest('.exercise');
   const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) || 60;
   const scrollBox = scrollerOf(lift) || null;
@@ -91,9 +90,15 @@ const nextUp = (session, exercise) => {
   const kg = Math.min(best, now < second ? second : second + step * (Math.floor((now - second) / step) + 1)), same = last.find((set) => Number(set.kg) === kg);
   return { kg: String(kg), reps: String(same?.reps ?? sets.at(-1).reps), ...(same?.warmup ? { warmup: true } : {}), usual: Boolean(same) };
 };
+/* A lift just put on today by Quick add (Marcus, 2 Jan, yes to "show it grey until you tap"): nothing is logged for you, its one set is
+   still empty (waits: a row you emptied yourself to type it again stays a row) and where it stands you see last time's first set in grey, from the step + always started at (usualStart). */
+const waitsGrey = (session, exercise) => exercise.sets.length === 1 && Boolean(exercise.sets[0].waits) && exercise.sets[0].kg === '' && exercise.sets[0].reps === '' && lastFor(session, exercise).length > 0;
+/* On the way up the easy sets are warm-ups, by the same rule + always marked them with (markWarmups). */
+const onTheWay = (session, { name, sets }, set) => { const before = sets.filter((one) => one.kg !== ''); return set.warmup || !before.every((one) => one.warmup) ? set : { ...set, warmup: Boolean(markWarmups(name, [...before, { kg: set.kg, reps: set.reps }], session.date).at(-1).warmup) }; };
 /* The rows of a lift in order: { index } a set of today, { at, set } one of last time's, index where it would go in. */
 const liftRows = (session, exercise) => {
   const last = lastFor(session, exercise), places = lastPlaces(exercise.sets, last), rows = [];
+  if (waitsGrey(session, exercise)) { const at = Math.max(0, last.indexOf(usualStart(exercise.name, session.date)?.[0])); return [{ at, set: onTheWay(session, exercise, last[at]), index: 0, grey: true }]; }
   let next = Math.max(-1, ...places.filter((at, index) => !Number.isInteger(exercise.sets[index].was) || exercise.sets[index].past)) + 1;
   const grey = (end, index) => { for (; next < end; next += 1) rows.push({ at: next, set: last[next], index, grey: true }); };
   exercise.sets.forEach((set, index) => {
@@ -105,7 +110,7 @@ const liftRows = (session, exercise) => {
   if (up) return [...rows.filter((row) => !row.grey), { at: -1, set: up, index: exercise.sets.length, grey: true }];
   /* Only the next one, under your last set (Marcus, 26 Dec): with all of them a tap on nearly half of today's card logged a set. */
   const mine = rows.findLastIndex((row) => !row.grey);
-  return rows.filter((row, at) => !row.grey || at === mine + 1);
+  return rows.filter((row, at) => !row.grey || at === mine + 1).map((row) => (row.grey ? { ...row, set: onTheWay(session, exercise, row.set) } : row));
 };
 /* Before a number is typed over: every set keeps the place it has now. */
 const keepPlaces = (session, exercise) => {
@@ -149,7 +154,7 @@ const renderExercise = (session, exercise, exerciseIndex) => {
   }).join('');
   const landing = view.fresh && view.fresh.date === session.date && view.fresh.names.has(exercise.name) && !view.fresh.isNew; // a new day bounces as one card, not the card and its lift
   return `<div class="exercise${from ? ' fromFriend' : ''}${landing ? ' landing' : ''}${glowing(session.date, exercise.name) ? ' glow' : ''}"${animSince()}>
-    <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace${from || !lines.length ? '' : ' lined'}">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}${editing ? `<input class="exName exNameEdit exNameInput" value="${esc(exercise.name)}" data-rename="${esc(exercise.name)}" data-rename-date="${session.date}" aria-label="Rename ${esc(exercise.name)}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">` : `<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}" data-on="${session.date}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>`}${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
+    <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace${from || !lines.some((line) => !line.grey) ? '' : ' lined'}">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}${editing ? `<input class="exName exNameEdit exNameInput" value="${esc(exercise.name)}" data-rename="${esc(exercise.name)}" data-rename-date="${session.date}" aria-label="Rename ${esc(exercise.name)}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">` : `<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}" data-on="${session.date}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>`}${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
     ${from ? `<div class="fromRow"><span class="fromTag">From ${esc(from)}</span><button class="fromDel" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Remove ${esc(from)}'s ${esc(exercise.name)}">Remove</button></div>` : ''}
     ${rows}
     ${editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}">Add set</button>` : ''}
@@ -515,7 +520,7 @@ const renderSession = (session) => {
       </div>` : `<button class="head" data-action="toggle-session" data-date="${session.date}" aria-expanded="${open}">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
         <span class="dayKind">${esc(dayKind(session))}${!open && !topSets(session).length && session.cardio && !facesInHead() ? esc(withWords(session.date)) : ''/* only cardio: there is no line below for the face */}</span>${facesInHead() ? withFaces(session.date) : ''}
-        <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? dayTonnes(session) : `${dayTonnes(session)} · ${setCount(sessionSets(session))}`}</span>
+        <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? dayTonnes(session) : `<span class="dayTold"><span>${dayTonnes(session)}</span><span>&nbsp;· ${setCount(sessionSets(session))}</span></span>`}</span>
       </button>`}
       ${!editing && undoDay() === session.date ? '<button class="dayUndo" data-action="added-undo">Undo</button>' : ''}
       ${open ? `<button class="editBtn${editing ? ' done' : ''}" data-action="edit-day" data-date="${session.date}" aria-label="${editing ? 'Done' : `Edit ${dayLabel(session.date)}`}">${editing ? `<span class="roundBtn send">${doneIcon()}</span>` : ICONS.pencil}</button>` : ''}
