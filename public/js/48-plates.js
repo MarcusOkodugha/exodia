@@ -90,6 +90,15 @@ const heapHits = (many, load, beats) => {
 // it is. The front rows keep to the left of the pile; from where the ground is over your head the rows go on behind you. Of all the ways to line them up,
 // the one that shows them largest on this screen.
 const HEAP_DEEP = 60, HEAP_EYE = HEAP_DEEP * Math.tan(HEAP_TILT);
+// The 911's rear lights are on (Marcus, 2 Jan: "The Porsche light bar glowing. I don't even see it … glow realistically"): lamps.webp is their light alone, laid over car.webp, bloom.webp only what of it hangs in the air.
+// Where it lies on the car's picture, and the middle of the bar, the picture being 1 wide and 1 high. They flare as the car lands, as when it brakes. A camera's bloom is as wide for a car
+// far away as for one near by, so the smaller a car stands here, the more of it there is.
+const LAMP = { left: 0.5, top: -0.16, wide: 0.66, high: 1.36, x: 0.83, y: 0.458 };
+const heapLamps = (ink, sizes, x, y, w, h, passed, sharp) => {
+  const flare = passed < 0 ? 0 : Math.exp(-passed / 420), was = ink.globalAlpha, far = Math.min(1, Math.max(0, (230 - w) / 130));
+  const lay = (picture, size, light) => { const one = heapSize(picture, w * LAMP.wide * size * sharp); ink.globalAlpha = was * light; ink.drawImage(one, x + w * (LAMP.x + (LAMP.left - LAMP.x) * size), y + h * (LAMP.y + (LAMP.top - LAMP.y) * size), w * LAMP.wide * size, h * LAMP.high * size); };
+  lay(sizes.lamps, 1, 0.88 + 0.12 * flare); if (far + flare > 0.03) lay(sizes.bloom, 1.25 + 0.35 * far, Math.min(0.75, 0.25 * far + 0.45 * flare)); ink.globalAlpha = was;
+};
 const heapParade = (load, place, high, edge, tall) => {
   const right = 0.5, most = Math.max(...load.map(({ thing }) => thing.wide)), ways = load.map(({ thing, count }) => { const all = Array.from({ length: Math.min(count, 8) }, (_, at) => at + 1).filter((cols) => cols * thing.wide <= Math.max(most * 1.7, thing.wide * 3) || place.wide > place.high); return all.length ? all : [1]; });
   const rows = load.map((_, at) => at).sort((one, two) => load[one].thing.high - load[two].thing.high); let best = null;
@@ -117,7 +126,7 @@ const heapParade = (load, place, high, edge, tall) => {
 // how close they fall, ms) or thud(thing, how many of it); big(kg): what stands large over it, what has landed so far. says(kg): how a weight is written.
 // on: more is to come (goOn): then the plates don't stop at one for each day, they go on falling as fast as they do by then until the pile is as high as it gets
 // (Marcus, 30 Dec: "Don't have the plates stop stacking, just keep stacking them … until we show the Burj Khalifa").
-const heapOn = (mine, { many: days, load, tall, you, plates, turning, room, beats, landed, thud, big, says, from: began = 0, name = 'You', bare = false, on = 0 }) => {
+const heapOn = (mine, { many: days, load, tall, you, plates, turning, room, beats, landed, thud, big, says, from: began = 0, name = 'You', bare = false, on = 0, lamps = null }) => {
   const colours = stageColours(), { lands, thud: thuds } = heapHits(days, load, beats), heavy = Math.max(lands.at(-1), thuds.at(-1) ?? 0), even = Math.max(26, Math.min(90, days > 1 ? lands.at(-1) - lands.at(-2) : 90));
   /* on: how many plates all of it is. Never more than half of what is left before the view goes back, so a small log still sees its pile grow */
   const pace = on ? Math.max(even, (heavy + 1500 - lands.at(-1)) / Math.max(1, (on - days) / 2)) : even;
@@ -176,7 +185,7 @@ const heapOn = (mine, { many: days, load, tall, you, plates, turning, room, beat
       const passed = t - thuds[at], spot = spots[at], { thing } = spot, high = (y0 - spot.y * px) / px + thing.low; if (passed < -THING_FALL) continue;
       const s = passed / 1000, k = Math.min(1, 1 + passed / THING_FALL), fall = passed < 0 ? (1 - k * k) * high : 0, sink = passed < 0 || calm ? 0 : thing.soft * Math.exp(-s / 0.13) * Math.sin(s * 21), one = heapSize(pictures[spot.kind], thing.sprite * px * spot.k * stage.sharp), w = thing.sprite * px * spot.k, h = w * one.height / one.width, x = x0 + spot.x * px, y = y0 - spot.y * px;
       ink.globalAlpha = Math.max(0.12, 1 - fall / high) ** 2; stageShadow(ink, x + (thing.foot[0] - 0.5) * w, y, thing.wide * 0.42 * px * spot.k, Math.max(2, thing.deep * 0.065 * px * spot.k)); ink.globalAlpha = 1;
-      const squat = h * (1 - sink); ink.drawImage(one, x - w / 2, y - fall * px - squat * thing.foot[1], w, squat);
+      const squat = h * (1 - sink); ink.drawImage(one, x - w / 2, y - fall * px - squat * thing.foot[1], w, squat); if (lamps && thing.picture === 'car') heapLamps(ink, lamps, x - w / 2, y - fall * px - squat * thing.foot[1], w, squat, passed, stage.sharp);
     }
     /* the pile: its slabs, the plate on top, and the ones in the air */
     const cx = x0 + PILE * px, need = slabWide * px * stage.sharp; if (down) stageShadow(ink, cx, y0, 0.27 * px, 0.05 * px);

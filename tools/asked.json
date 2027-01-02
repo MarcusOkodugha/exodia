@@ -1840,6 +1840,67 @@
      "yes": "the other things go, to \"the sets stay grey until you tap them\", 2 Jan: told in the reply"
     }
    ]
+  },
+  "1174": {
+   "asked": "Marcus, 2 Jan 2027: \"When I click pause, it's super weird sound, especially at least when I paused at the delete. Maybe it's the Kanye song. When you pause it, it's a loud pitch voice sound.\"",
+   "also": []
+  },
+  "1175": {
+   "asked": "Marcus, 2 Jan 2027: \"You see how this looks so cut off, where it's supposed to explain what it is, and yeah, it's not smooth. The way we did tabs on the left sidebar is maybe how we should explain what these buttons are in a clean way. This is on the computer, by the way, but check everywhere.\"",
+   "also": []
+  },
+  "1176": {
+   "asked": "Marcus, 2 Jan: \"If you can just make it faster, then make it faster, obviously.\", about the timeline check I had asked to loosen",
+   "also": [
+    {
+     "what": "While you scroll the days, the What's new pill and the 3D figure wait to redraw the page until the days stand still",
+     "yes": "\"make it faster, obviously\", 2 Jan; told in the reply"
+    }
+   ]
+  },
+  "1177": {
+   "asked": "Marcus, 2 Jan 2027: \"when you level up, show the purple one too, like show from green, purple to red. But this one probably should not take twice as long as the other, like maybe 1.5. If it needs to be cut time, cut it from green to purple or something. Do it in a good way. And that, of course, goes for everything.\"",
+   "also": []
+  },
+  "1178": {
+   "asked": "Marcus, 2 Jan: \"The Porsche light bar glowing. I don't even see it. Can you make it glow realistically? And I want to see it. And instead of dropping that many tanks, can you maybe swap, for me example, swap out a tank to some Porsches or something?\"",
+   "also": [
+    {
+     "what": "In his own Wrapped the view starts close on the first Porsche and goes back as the others land; with that many cars he, the pile and the temple stand smaller there. The song, when the tanks and the temple land and how long it takes are the same. Everyone else's falls as before, only with the lights on",
+     "yes": "Part of the ask: \"I want to see it\" and \"swap out a tank to some Porsches\", 2 Jan; told to him with pictures"
+    }
+   ]
+  },
+  "1179": {
+   "asked": "Marcus, 2 Jan: \"the weights needs to be correct … there should be, if it's possible, more Porsches than tanks … And that's for everyone, obviously\", and to the picture of v1178: \"there's too many Porsches … go back\"",
+   "also": [
+    {
+     "what": "Where a total leaves fewer cars than tanks, one tank less lands, and one or two coaches and some cars come in its place, with the same weight",
+     "yes": "Part of the ask: \"more Porsches than tanks\", \"the weights needs to be correct\", 2 Jan"
+    }
+   ]
+  },
+  "1180": {
+   "asked": "Marcus, 2 Jan 2027: \"The shoulder leveling up, remember it's a phone, so you have to make the anatomy bigger when you're showing the shoulder moving up animation, so the bars probably don't fit. They have to go down away. You can scroll them up again though. Ideally zoom into a height where you see the shoulders clearly, and then when animation is done, make the anatomy pretty much full size and only have a bit of the bottom text there.\" And 1 Jan, built then and not yet live: \"show the bar going to the next level … you did overhead press and you saw that one took me to advanced, which was enough to take the whole shoulder\", \"make sure you show it to them when their eyes are actually looking\"",
+   "also": [
+    {
+     "what": "The pill over the box says 'Level up coming: Overhead Press' in place of 'Overhead Press: Advanced', and the PR banner ends with 'level up coming' in place of 'tap to see it'",
+     "yes": "1 Jan 2027: \"Really make sure, like, okay, a level up is coming\""
+    },
+    {
+     "what": "A PR without a level up does the same on the phone: the body comes close, then stands large over two lines",
+     "yes": "27 Dec 2026, his rule that what works in one place works in every place the same thing shows; told in the reply"
+    }
+   ]
+  },
+  "1181": {
+   "asked": "Marcus, 2 Jan 2027: \"when the Kanye Stronger song comes on, it's way more quiet than the other ones. Can you bump the volume up on that one, or take the other song's volume down\"",
+   "also": [
+    {
+     "what": "Everything else in Wrapped, its sounds too, plays about half as strong, so Stronger can be louder than it without crackling",
+     "yes": "Part of the ask: \"or take the other song's volume down\", 2 Jan; told in the reply"
+    }
+   ]
   }
  }
 }

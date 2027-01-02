@@ -9,7 +9,7 @@
 //                              the hand drawn on the head (blue: has Exodia, clay: all Advanced);
 //                              headMark: false keeps the colour but leaves the hand off; 'crest' is the newer mark (lab)
 //   view.setSelected('chest' | null)
-//   view.levelUp(index, key, color, level, fin, pace)   the muscle drains away and builds back in the new colour and size from the
+//   view.levelUp(index, key, color, level, fin, pace, via, viaMs)   the muscle drains away and builds back in the new colour and size from the
 //                              bottom up, slice by slice; resolves when it has settled. The app then sets the same people.
 //   view.setPeople(list, { fade: 600 })     the same people glide to their new colours and sizes instead of swapping
 //   view.buildIn(keys, from, ms)             everyone's muscles in keys build up from the bottom together (Aura);
@@ -665,7 +665,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
       .replace('#include <opaque_fragment>', `
-        float met = vFin > 0.5 && vFin < 2.5 ? vMet : 0.0; vec3 eye = normalize(vViewPosition);
+        float met = vFin > 0.5 && vFin < 2.5 && !(keep && vPrev.w > 1.5) ? vMet : 0.0; /* the level under Elite is no metal yet */ vec3 eye = normalize(vViewPosition);
         if (met > 0.0) { mSoft = max(-vOwn, 0.0); mMend = vFin > 1.5 ? met : 0.0; vec3 mn = !gl_FrontFacing && mMend > 0.0 && dot(normal, eye) < 0.0 ? -normal : normal; outgoingLight = mix(outgoingLight, metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), mn, eye, vFin), met); }
         outgoingLight *= mix(vec3(1.0), mix(vec3(0.5), vec3(0.66, 0.42, 0.37), uQ.y), clamp((1.0 - vShade.x) * 1.5 * vDef.x, 0.0, 1.0) * uP.z * (1.0 - 0.85 * tend));
         vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + eye);
@@ -1021,7 +1021,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   let dustGo = 0; // the latest scatter or gather; an older one stops moving the bodies
   // steady: the animation counts only frames it gets, each at most 34 ms, so a busy moment (Aura starting, the page
   // redrawing) slows it down instead of skipping it: a person forming from dust always plays all the way (Marcus, 30 Nov).
-  const run = (ms, step, done, steady = false) => { anims.push({ t0: null, ms: reduced.matches ? 1 : ms, step, done, steady, el: 0, last: null }); kick(); };
+  const run = (ms, step, done, steady = false) => { anims.push({ t0: null, ms: reduced.matches ? 1 : ms, step, done, steady, el: 0, last: null }); kick(); return anims.at(-1); };
 
   // Where each person stands in the host: one row, feet on one line, the tallest as big as the host allows. A tall host
   // (everyone full screen on a phone, Marcus 29 Nov) takes two rows when that makes them bigger; a gap under the
@@ -1151,7 +1151,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     const facing = angle + (duo ? (i ? -1 : 1) * duo.turn * sm(Math.min(1, duo.k * 1.3)) : 0), slim = duo && !i ? 1 - 0.13 * sm(duo.k) : 1; /* slim: you in January, beside who you are now (Marcus, 30 Dec: "this new one is obviously bigger, wider") */
     pivot.rotation.y = facing; pivot.rotation.x = leanX(p); pivot.scale.set(p.wx * slim * grow * handZoom, grow * handZoom, p.wx * slim * grow * handZoom); useGeo(p); if (mo) { AWAY.copy(center).lerp(mo.at, mo.k).negate(); fig.position.copy(AWAY); dFig.position.copy(AWAY); }
     U.uPal.value = p.pal; U.uFin.value = p.fin; U.uMet.value = p.met; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
-    { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; }
+    { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; if (fx?.keepColor && fx.keep) U.uPrev.value.forEach((one) => one.copy(fx.keepColor)); }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
       if (HU.uHead.value) { HU.uHeadFill.value.set(hc[0]); HU.uHeadLine.value.set(hc[1]); HU.uHeadBox.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, p.headMark ? 1 : 0, hb[3] * 0.98); HU.uHeadZ.value = hb[4]; HU.uHeadFin.value = p.head === 'blue' ? Math.max(...p.fin) : 0;
         HU.uHeadLook.value = p.headLook && HU.tCrest.value ? 1 : 0; HU.uHeadC.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, (hb[5] + hb[6]) / 2); } }
@@ -1819,15 +1819,27 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     anatomy(flesh, bare, now = false) { const a = flesh ? 1 : 0, b = bare ? 1 : 0; if (dead || (brain.fleshTo === a && brain.bareTo === b && !now)) return; brain.fleshTo = a; brain.bareTo = b; if (now) allNow(); dirty = true; kick(); },
     // Level-up. The figure turns to the side the muscle is on; the muscle drains from the top down, takes the new
     // colour and size, builds up from the bottom slice by slice with a lit edge, then one shimmer runs over it.
-    levelUp(index, key, color, level, fin = 0, pace = 1) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
+    // via: the levels it passed on the way, [{ color, level, fin }], for a muscle that went up more than one (Marcus, 2 Jan 2027: "show the purple
+    // one too, like show from green, purple to red … maybe 1.5"): each builds up quickly and stands a moment, viaMs for all of them together, and
+    // the next one climbs over it, so nothing drains twice. The last one is as full as ever.
+    levelUp(index, key, color, level, fin = 0, pace = 1, via = [], viaMs = 0) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
       return new Promise((res) => { const fx = p.fx = { on: new Array(16).fill(0), t: 1.001, s: -1, k: 0 }; fx.on[g] = 1;
         const was = { face, hold }; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0;
         const end = () => { clearFx(fx); face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
-        run(560 * pace, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => {
+        /* each part begins where the one before it should have ended, not a picture later: on a slow phone they added up, and the next muscle missed its beat */
+        let part = null; const then = (ms, step, done) => { const due = part && part.t0 !== null ? part.t0 + part.ms : null; part = run(ms, step, done); if (!reduced.matches) part.t0 = due; };
+        const each = via.length ? viaMs / via.length : 0, steps = [...via.map((one) => ({ ...one, ms: each * 0.65, rest: each * 0.35 })), { color, level, fin, ms: 1800 }];
+        const wear = (one, size) => {
           let q = p; while (q.next) q = q.next; /* the figure was given its colours again while the muscle drained: the new one is on screen, and the old one took the new colour, so it built back in the old (Marcus, 30 Dec: "it becomes purple. It should become red") */
-          q.pal = q.pal.slice(); q.pal[g] = new THREE.Color(color); q.fin = q.fin.slice(); q.fin[g] = fin; q.finOwn = q.finOwn.slice(); q.finOwn[g] = fin; q.met = q.met.slice(); q.met[g] = 1; q.has = q.has.slice(); q.has[g] = 1; q.bulk = q.bulk.slice(); q.bulk[g] = bulkOf(key, level, q.fem);
-          run(1800 * pace, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
-            run(900 * pace, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
+          q.pal = q.pal.slice(); q.pal[g] = new THREE.Color(one.color); q.fin = q.fin.slice(); q.fin[g] = one.fin || 0; q.finOwn = q.finOwn.slice(); q.finOwn[g] = one.fin || 0; q.met = q.met.slice(); q.met[g] = 1; q.has = q.has.slice(); q.has[g] = 1; q.bulk = q.bulk.slice(); q.bulk[g] = size(q); };
+        const sizeOf = (one) => (q) => bulkOf(key, one.level, q.fem);
+        const build = (n) => { const one = steps[n], under = steps[n - 1], last = n === steps.length - 1;
+          const size = (e) => (q) => { const to = sizeOf(one)(q); return under ? sizeOf(under)(q) + (to - sizeOf(under)(q)) * e : to; };
+          if (under) { fx.keep = new Array(16).fill(0); fx.keep[g] = 2; fx.keepColor = new THREE.Color(under.color); }
+          wear(one, size(0));
+          then(one.ms * pace, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); if (via.length) wear(one, size(sm(u))); /* also when the figure is given its colours again on the way: it never shows the last one early */ }, () => { fx.k = 0; fx.t = 2; fx.keep = null;
+            if (last) then(900 * pace, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); else then(one.rest * pace, () => wear(one, sizeOf(one)), () => { fx.t = 0; build(n + 1); }); }); };
+        then(560 * pace, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => build(0)); }); },
     // Who you were steps out of who you are, half see-through as a ghost, to the left, and the two look at each other (Marcus, 30 Dec: "make like a ghost thing
     // showing you like you January 1st and you now. So it comes out of you like a ghost thing … and they are looking at each other"). then, now: people as in
     // setPeople. duoOff(): the ghost goes back into the body. Both end with a promise.

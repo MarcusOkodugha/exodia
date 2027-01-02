@@ -263,17 +263,20 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 @property --cutLeft { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --cutRight { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
-/* What an icon does (39-says.js): only the words, on the page's own colour that fades out at the ends. Never under the mouse or a finger. */
-.iconSays { --sayBg: var(--bg); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 8px)); padding: 10px 30px; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; font-size: 14px; line-height: 20px; text-align: center; color: var(--text); background: linear-gradient(90deg, transparent, var(--sayBg) 26px, var(--sayBg) calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); }
-.iconSays.inBox { --sayBg: var(--card); padding-top: 2px; padding-bottom: 2px; -webkit-mask-image: none; mask-image: none; } /* inside the box's own edge */
-.iconSays.on { opacity: 1; }
+/* What an icon does (39-says.js): the words on a rounded sheet that reaches out to its icon with a tab, as in the small sidebar
+   (Marcus, 2 Jan). The sheet is drawn behind the words, `.saySheet`; it comes out of its icon. */
+.iconSays { --sheet: color-mix(in srgb, var(--bg) 89%, var(--text)); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 12px)); padding: 9px 18px 10px; pointer-events: none; opacity: 0; transform: scale(0.94); transition: opacity 0.15s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); font-size: 14px; line-height: 20px; text-align: center; color: var(--text); }
+.iconSays.on { opacity: 1; transform: none; }
+.saySheet { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.saySheet path { fill: var(--sheet); }
 .iconSays b { display: block; font-weight: 500; }
-.iconSays span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }
-.iconSays[data-side="left"] { text-align: right; padding: 10px 6px 10px 40px; background: linear-gradient(90deg, transparent, var(--sayBg) 34px); }
-.iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
-html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
-html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
-html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, var(--onRoom)); color: var(--onRoom); } html.brainDark .iconSays.inBox span { color: var(--softOnDark); } /* over the dark box, in Mind and on the map */
+.iconSays > span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }
+.iconSays[data-side="left"] { text-align: right; padding-right: 6px; }
+.iconSays[data-side="right"] { text-align: left; padding-left: 6px; }
+.iconSays.inBox { padding: 7px 16px 8px; }
+.iconSays.inBox > :is(b, span) { display: inline; line-height: 20px; } .iconSays.inBox > span { margin-left: 8px; }
+html.brainDark .iconSays { --sheet: color-mix(in srgb, var(--room) 84%, var(--onRoom)); color: var(--onRoom); }
+html.brainDark .iconSays > span { color: var(--softOnDark); }
 /* held with a finger: the phone's own menu and text selection stay out of it */
 .iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 
@@ -2737,7 +2740,7 @@ button.wnDay { cursor: pointer; }
 .tgNoteField { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--field); font: inherit; font-size: 15px; color: var(--text); }
 .tgNoteField:focus { outline: none; box-shadow: 0 0 0 2px rgb(var(--clayRgb) / 0.35); }
 
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) p { margin: 0; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) p { margin: 0; }
 
 .body3dSlot.squad { margin: 0 0 4px; }
 
@@ -3137,14 +3140,14 @@ body:has(.desk) .handGuide { left: 0; }
 @media (max-width: 1023px) { .body3dName { left: 16px; right: 16px; top: auto; bottom: max(8px, calc(env(safe-area-inset-bottom) - 4px)); max-width: none; justify-content: center; transform: translateY(4px); } }
 
 .body3dInfo.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iHead { margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) * + .b3iHead { margin-top: 14px; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iLift + .b3iLift { margin-top: 8px; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iLevel { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iSet { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iNext { font-size: 14px; line-height: 19px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) .b3iHead { margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) * + .b3iHead { margin-top: 14px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) .b3iLift + .b3iLift { margin-top: 8px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) .b3iTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) .b3iName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) .b3iLevel { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) .b3iSet { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays, .momentPeek) .b3iNext { font-size: 14px; line-height: 19px; }
 
 /* A lift that sets a muscle's level: a row that opens its trend, with the bar of what it has and what is missing. */
 .b3iLift { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
@@ -3383,14 +3386,35 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .momentLift { font-size: 20px; line-height: 26px; font-weight: 600; }
 .momentGot { margin-top: 14px; }
 .momentLevel { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 34px; color: var(--text2); }
-.momentLevel + .b3iLift { margin-top: 10px; }
+.momentLifts { margin-top: 10px; }
+.momentWhole { margin-top: 14px; }
+.momentBar + .b3iLift { margin-top: 10px; }
+.momentLevel + .momentBar { margin: 3px 0 0; }
+/* many at once (a deadlift): two beside each other on the phone, so the body keeps its room */
+@media (max-width: 1023px) { .momentAll.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; } .momentSays .momentAll.two .b3iLift { margin-top: 0; } }
+@media (max-width: 400px) { .momentSays .momentAll.two .b3iTop, .momentSays .momentAll.two .b3iLevel { gap: 6px; font-size: 13px; } .momentAll.two .b3iLevel .muscleSwatch { display: none; } }
+.momentBar i { will-change: transform; transition: background-color 0.3s ease; }
 .momentLevel .b3iLevel { gap: 10px; font-size: 28px; font-weight: 600; }
 .momentLevel .b3iLevel:not(.eliteWords) { color: var(--text); }
 .momentLevel .muscleSwatch { width: 16px; height: 16px; border-radius: 5px; }
 .momentNext { margin-top: 14px; }
-.momentGot, .momentNext { transition: opacity 0.6s ease; }
-.momentPanel[data-step="0"] .momentGot, .momentPanel:not([data-step="2"]) .momentNext { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .momentGot, .momentNext { transition: none; } }
+.momentPanel > .grabber, .momentPeek { display: none; }
+/* the phone: all the words go down behind the button and leave two lines; what stands there is set by momentRoom */
+@media (max-width: 1023px) {
+  .momentPanel { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .body3dModes.momentPanel { padding-top: 24px; background: color-mix(in srgb, var(--bg) 99.6%, transparent); } /* not quite solid: under a solid one the computer's Chrome cut the growing figure off at the head */
+  .momentPanel > .grabber { display: block; position: absolute; top: 0; left: 50%; width: 140px; margin: 0 0 0 -70px; }
+  .momentRoom { position: relative; overflow: hidden; height: var(--momentH, auto); transition: height var(--momentMove, 0s); }
+  .momentSays { opacity: calc(var(--momentUp, 1) * 2.5 - 0.5); transition: opacity var(--saysMove, 0s); }
+  .momentPeek { display: block; position: absolute; top: 0; left: 0; right: 0; padding: 0 8px; opacity: calc(1 - var(--momentUp, 1) * 3); transition: opacity var(--peekMove, 0s); }
+  .momentPeek .b3iTop { align-items: center; font-size: 20px; line-height: 26px; }
+  .momentPeek .momentWord { display: flex; }
+  .momentPeek .b3iLevel { font-size: 20px; font-weight: 600; }
+  .momentPeek .b3iSet { margin-top: 8px; }
+}
+.momentGot, .momentWhole, .momentNext { transition: opacity 0.6s ease; }
+.momentPanel[data-step="0"] :is(.momentGot, .momentWhole), .momentPanel:not([data-step="2"]) .momentNext { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .momentGot, .momentWhole, .momentNext { transition: none; } }
 
 /* The one timeline (js/35-timeline.js): a strip of days over the box, the same in the log, Mind and on the Earth. Only the colours it
    stands on differ. What is above it stays in sight; it fades up from the page's own colour, no box round it. */
@@ -3411,6 +3435,7 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeHead, .timeFoot { display: grid; grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 14px; align-items: center; font-size: 13px; }
 .timeHead { height: 30px; }
 .timeline .timeDay { display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; padding-left: 18px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.timeline .timeDay:disabled svg { display: none; }
 .timeKind, .timeLevel, .timeFoot { color: color-mix(in srgb, currentColor 62%, transparent); }
 .timeKind { max-height: 30px; overflow: hidden; line-height: 15px; } /* two long names take two lines, never the strip */
 /* The day under the strip: its lifts beside its notes on a wide screen, under each other on the phone. Its height is the same whatever the day holds. */

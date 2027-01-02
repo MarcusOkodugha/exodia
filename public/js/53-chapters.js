@@ -113,16 +113,39 @@ let storyHeld = null, storyWait = null;
 const storyClock = { now: performance.now, frame: window.requestAnimationFrame, lost: 0, at: 0, asked: null };
 const storyTime = () => (storyHeld ? storyClock.at : storyClock.now.call(performance) - storyClock.lost);
 const storyFrame = (run) => { if (!storyHeld) return storyClock.frame.call(window, (time) => (storyHeld ? storyClock.asked.push(run) : run(time - storyClock.lost))); storyClock.asked.push(run); return -1; };
-const storyHush = (mine) => { const { sound } = mine; if (mine.hushed) return; mine.hushed = [sound?.audio, sound?.first].filter((one) => one && !one.paused); for (const one of mine.hushed) one.pause(); sound?.ac?.suspend?.().catch?.(() => {}); };
+/* A pause goes down to nothing first, and only what is silent is stopped (Marcus, 2 Jan: "When you pause it, it's a loud pitch voice sound"): until then the
+   song and the sound's own engine were stopped at full strength in one moment. Then the song is put back where the picture stopped, so its drops stay
+   where they were; going on it is heard once it really plays */
+const HUSH_DOWN = 0.05, HUSH_STOP = 140, HUSH_UP = 0.12; /* s, ms until all is stopped, s */
+const hushTo = ({ ac, hush }, to, long) => { const now = ac.currentTime, { gain } = hush, was = gain.value; gain.cancelScheduledValues(now); gain.setValueAtTime(was, now); gain.linearRampToValueAtTime(to, now + long); };
+const storyHush = (mine) => {
+  const { sound } = mine; if (mine.hushed) return; const held = mine.hushed = { at: performance.now(), real: storyClock.now.call(performance), far: 0, list: [] };
+  const add = () => { for (const one of new Set([sound?.audio, sound?.first])) if (one && !one.paused) held.list = [...held.list.filter((it) => it.one !== one), { one, src: one.src, spot: one.readyState === 0 ? null : one.currentTime, far: held.far }]; }; add();
+  if (!sound?.hush) return; hushTo(sound, 0, HUSH_DOWN);
+  held.stop = () => {
+    clearTimeout(held.timer); const ran = held.done ? 0 : (storyClock.now.call(performance) - held.real) / 1000; if (held.done) add(); held.done = true; /* a phone that is put away lets a timer come late */
+    for (const it of held.list) { const { one, src, spot } = it; one.pause(); if (spot === null || one.src !== src || Math.abs(one.currentTime - (it.left ?? spot)) > ran + 0.6) continue; it.left = one.currentTime = spot + (held.far - it.far) / 1000; } /* moved by its scene meanwhile: it stays there */
+    sound.ac.suspend?.().catch?.(() => {});
+  };
+  held.timer = setTimeout(held.stop, HUSH_STOP);
+};
+const storyHear = (mine, { list, done, stop }) => {
+  const { sound } = mine; if (!sound?.hush) return; if (!done) stop();
+  let up = false; const rise = () => { if (up || mine.hushed || brief !== mine || sound.ac.state === 'closed') return; up = true; hushTo(sound, 1, HUSH_UP); };
+  sound.ac.resume?.().catch?.(() => {}); const waits = list.filter(({ one }) => one.addEventListener);
+  for (const { one } of waits) one.addEventListener('playing', rise, { once: true }); for (const { one } of list) one.play().catch(() => {});
+  setTimeout(rise, waits.length ? 1500 : 0);
+};
 const storyHold = (mine) => {
   if (storyHeld || brief !== mine) return; mine.wants = true; storyHush(mine);
   if (veilBusy) { setTimeout(() => { if (mine.wants) storyHold(mine); }, 40); return; } /* the dark between two places goes by first */
   const clock = storyClock; if (performance.now !== storyTime) { clock.own = Object.hasOwn(performance, 'now'); performance.now = storyTime; window.requestAnimationFrame = storyFrame; }
   clock.at = performance.now(); clock.asked = []; mine.still = true; mine.waits?.(null);
+  const { hushed } = mine; hushed.far = clock.at - hushed.at; if (hushed.done) hushed.stop(); /* the picture went on through the dark: the song is as far */
   const moving = document.getAnimations().filter((one) => one.playState === 'running' && !one.effect?.target?.closest?.('.wrapTime, .briefTop, .briefRests')); storyHeld = { mine, moving }; for (const one of moving) one.pause();
 };
 const storyLet = (over = false) => { /* over: it ends here, so nothing is heard again */
-  const held = storyHeld, clock = storyClock, mine = held?.mine || brief; if (mine) { mine.wants = false; if (mine.hushed && !over) { mine.sound?.ac?.resume?.().catch?.(() => {}); for (const one of mine.hushed) one.play().catch(() => {}); } mine.hushed = null; }
+  const held = storyHeld, clock = storyClock, mine = held?.mine || brief; if (mine) { mine.wants = false; const { hushed } = mine; mine.hushed = null; if (hushed) { clearTimeout(hushed.timer); if (!over) storyHear(mine, hushed); } }
   if (!held) return; const { moving } = held, { asked } = clock, left = Math.max(0, (mine.due || 0) - clock.at);
   storyHeld = null; clock.asked = null; clock.lost = clock.now.call(performance) - clock.at; mine.still = false;
   for (const one of moving) if (one.playState === 'paused') one.play(); if (!over) mine.waits?.(left);

@@ -19,12 +19,15 @@ const THINGS = [
   { kg: 52000, one: 'tank', many: 'tanks', picture: 'tank', sprite: 10.21, foot: [0.4996, 0.8078], wide: 9.29, deep: 8.1, high: 3.73, low: 0.72, soft: 0.02 },
   { kg: 358000, one: 'marble temple', many: 'marble temples', picture: 'temple', sprite: 14.85, foot: [0.5555, 0.777], wide: 14.14, deep: 13.0, high: 10.06, low: 2.24, soft: 0, near: 1.5 }
 ];
-// How many of each, the lightest first. At least three cars whenever there is something heavier to follow them, unless that would cost you your only tank or your temple.
+// How many of each, the lightest first. At least three cars whenever there is something heavier to follow them, and always more cars than tanks (Marcus, 2 Jan: "there should be …
+// more Porsches than tanks … for everyone"). Where the rest is too little for that, one tank less lands, and a coach or two and some cars weigh what it weighed: never the 32 cars of a
+// whole tank (v1178; Marcus, 2 Jan: "there's too many Porsches … go back").
 const heapLoad = (kg) => {
-  const [car, ...heavier] = THINGS, load = []; let left = kg;
+  const [car, ...heavier] = THINGS, load = []; let left = kg, least = 3;
   for (const thing of heavier.reverse()) {
     let count = Math.floor(left / thing.kg); if (!count) continue;
-    if (thing !== THINGS.at(-1) && (load.length || count > 1) && left - count * thing.kg < car.kg * 3) count -= 1;
+    const tank = thing.picture === 'tank', only = !load.length && count === 1; if (tank) least = only ? 2 : Math.max(3, count + 1);
+    if (thing !== THINGS.at(-1) && (!only || tank) && left - count * thing.kg < car.kg * least) count -= 1;
     if (count) load.unshift({ thing, count }); left -= count * thing.kg;
   }
   if (left >= car.kg) load.unshift({ thing: car, count: Math.floor(left / car.kg) });
@@ -35,7 +38,7 @@ const heapHigh = (kg) => kg / 20 * PLATE.thick;
 const heavySaid = (kg) => (kg < 100000 ? tonnes(kg) : `${Math.round(kg / 1000)} t`).replace('.', ',').replace(' ', '\u00a0');
 const thingSaid = (kg) => heavySaid(kg).replace(',0', '');
 /* asked for when the Wrap starts, so nothing is waited for on the stage */
-const heapReady = (kg) => { for (const name of ['plates', 'plate', ...heapLoad(kg).map(({ thing }) => thing.picture), towerFor(heapHigh(kg))?.picture].filter(Boolean)) heapPicture(name); };
+const heapReady = (kg) => { for (const name of ['plates', 'plate', 'car', 'lamps', 'bloom', ...heapLoad(kg).map(({ thing }) => thing.picture), towerFor(heapHigh(kg))?.picture].filter(Boolean)) heapPicture(name); };
 // The scene: trained: what was lifted on each day trained (of a friend only how many days they were is known). who: a friend's, { name, cm, title }; then their own figure stands there.
 /* from its first plate to the first thing that lands beside the pile, ms: the song's drop falls on that */
 const heapLead = (many, kg) => { const { lands, thud } = heapHits(many, heapLoad(kg), null); return thud[0] ?? lands[Math.min(many - 1, 4)]; };
@@ -48,7 +51,7 @@ const wrapHeap = async (mine, trained, kg, who) => {
   const lifted = (whole) => (whole && load.length ? briefSay(mine, allSaid, TIME_ICON, `${name || 'You'} lifted`) : briefSay(mine, `${name || 'You'} lifted ${heavySaid(kg)}`, TIME_ICON, allSaid)); /* on the stage the tonnes stand large already */
   const all20 = heapHigh(kg), building = towerFor(all20);
   briefSay(mine, 'A 20 kg plate for each day', TIME_ICON, name || 'Your training');
-  const [you, [pile, turning, ...objects], hear, tower] = await Promise.all([plateYou(wrapFigure()), pictures, heapSound(mine).catch(() => () => {}), building && heapPicture(building.picture)]); if (brief !== mine) throw GONE; if (!who) mine.you = you;
+  const [you, [pile, turning, ...objects], hear, tower, lamps] = await Promise.all([plateYou(wrapFigure()), pictures, heapSound(mine).catch(() => () => {}), building && heapPicture(building.picture), load[0]?.thing === THINGS[0] && Promise.all(['lamps', 'bloom'].map(heapPicture)).then(([lamp, bloom]) => lamp && bloom && { lamps: lamp, bloom })]); if (brief !== mine) throw GONE; if (!who) mine.you = you;
   if (!pile) { lifted(); await briefWait(mine, 3600); return; } /* no net and never fetched: the words alone */
   const things = load.map((one, at) => ({ ...one, picture: objects[at] })).filter(({ picture }) => picture), now = heapFrom(mine, many, load), beats = typeof songBeats === 'function' ? songBeats(mine, now, now + 24000) : null, eighths = beats?.length > 1 ? beats.flatMap((beat, at) => (at + 1 < beats.length ? [beat, (beat + beats[at + 1]) / 2] : [beat])).map((beat) => beat - now) : null;
   const pause = (ms) => (typeof songBeat === 'function' ? songBeat(mine, ms) : briefWait(mine, ms));
@@ -59,7 +62,7 @@ const wrapHeap = async (mine, trained, kg, who) => {
   /* all of it is more than a plate for each day: the pile goes on to its real height, for everyone (Marcus, 31 Dec: "The stack does not look 52 meters high") */
   const goes = all20 > many * PLATE.thick * 1.1;
   const stage = heapOn(mine, {
-    many, on: goes ? Math.floor(all20 / PLATE.thick) : 0, load: things, tall, you, plates: pile, turning, beats: eighths, from: now, name: name || 'You', says: thingSaid,
+    many, on: goes ? Math.floor(all20 / PLATE.thick) : 0, load: things, tall, you, plates: pile, turning, lamps, beats: eighths, from: now, name: name || 'You', says: thingSaid,
     room,
     big: (sum) => (sum ? heavySaid(sum) : ''), /* how many days was counted just before this */
     landed: (down, apart) => { const end = !goes && down === many; hear(false, end ? 1 : Math.max(0.85, Math.min(1, 0.7 + apart / 300)), end ? 0.94 : 0.94 + 0.12 * Math.min(1, down / many), end ? 0.93 : Math.max(0.24, Math.min(0.93, apart / 180))); if (apart > 60) buzz(4); },

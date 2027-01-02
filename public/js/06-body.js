@@ -214,15 +214,15 @@ const loadBody3d = () => {
       brainStart();
       prepareBodies();
       // Built in the background while no page shows a figure (Home on the phone): nothing to redraw yet.
-      if (document.querySelector('[data-body3d], .brainCard') || view.body3dOpen) render();
+      if (document.querySelector('[data-body3d], .brainCard') || view.body3dOpen) timeStill(render);
     })
     .catch(() => {
       // A download that dropped on open (bad signal, the phone waking up) tries again a few times before the page
       // settles without the body; a phone without WebGL ends up here too, after the last try.
       body3dTries += 1;
       body3dState = body3dTries < 4 ? 'idle' : 'failed';
-      if (body3dState === 'idle') setTimeout(() => { if (body3dState === 'idle' && document.querySelector('[data-body3d], .brainCard')) loadBody3d(); }, 3000 * body3dTries);
-      else render();
+      if (body3dState === 'idle') setTimeout(() => timeStill(() => { if (body3dState === 'idle' && document.querySelector('[data-body3d], .brainCard')) loadBody3d(); }), 3000 * body3dTries);
+      else timeStill(render);
     });
 };
 // A person as the 3D body wants them: each muscle's colour (strength level or recovery) and level (for its size).
@@ -594,7 +594,8 @@ const placeBody3d = () => {
   syncB3dList();
   // Picking muscles: the opened figure ends right above the muscle list, so the list never covers it.
   const pickPanel = document.querySelector('.pickPanel');
-  if (pickPanel) document.body.style.setProperty('--pickH', `${pickPanel.offsetHeight}px`);
+  if (view.moment) momentRoom();
+  else if (pickPanel) document.body.style.setProperty('--pickH', `${pickPanel.offsetHeight}px`);
 };
 // Computer: with a figure opened full screen there's room beside it, so the same muscle list as before opening sits
 // to its right (tap a row to pick that muscle, as on the page). Phone: the figure has the screen to itself.
