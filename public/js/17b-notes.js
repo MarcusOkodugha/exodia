@@ -714,6 +714,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick
   const todo = !bareFiles && saysTodo(raw);
   if (todo) { raw = withoutTodo(raw); forced = 'todo'; } /* you said where: it wins over the part you stand in */
   const toDay = pick === 'day'; if (toDay) { pick = ''; forced = 'training'; }
+  const named = !pick && !toDay && !todo && !bareFiles && (onDay || !forced) ? placeNamed(raw) : null; if (named) forced = 'work'; /* "Halo in Exodia songs" says where too (46-projects.js) */
   if (pick) forced = pick; /* and the place you tapped wins over everything */
   const project = PROJECT_SAID.test(raw.trim()) ? 'Exodia' : '', bare = raw.trim().replace(PROJECT_SAID, '');
   const text = tidyNote(project ? bare[0].toUpperCase() + bare.slice(1) : raw), said = text.toLowerCase() === bare.toLowerCase() ? '' : bare;
@@ -731,7 +732,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick
   }
   const sorted = sortNote(text), found = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? projectPlace(sorted.place) : fresh?.some(isPic) && sorted.place === 'thoughts' ? 'memories' : sorted.place);
   const day = onDay ? dayTakes(text, found, { asked, locked, pick: toDay ? 'day' : pick, forced }) : null, place = day ? 'training' : found;
-  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...((project && !id) || todo || pick ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
+  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...((project && !id) || todo || pick || named ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
   if (place === 'training') { const muscles = musclesIn(text); if (muscles.length) note.muscles = muscles; }
   if (pick) learn(note, pick);
   if (!locked && !pick && !toDay && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }

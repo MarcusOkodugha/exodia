@@ -168,6 +168,7 @@ const placeName = (text) => { const day = boxDay(text); return day ? (day.date =
 const placeFound = (text) => {
   if (view.notePick) return view.notePick === 'day' ? 'training' : view.notePick;
   if (saysTodo(text)) return 'todo';
+  if (placeNamed(text)) return 'work'; /* the project and group it names, as addNote has it */
   if (typeof view.brain?.sel === 'number') return BRAIN_PARTS[view.brain.sel].id;
   if (earthOn() && flightLine(text)) return 'finds';
   const { place } = sortNote(text);
