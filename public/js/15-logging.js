@@ -551,7 +551,7 @@ const resultDetail = (touched) => {
     const session = sessionFor(date);
     if (!session) return '';
     const rows = session.exercises.filter((exercise) => !names.size || names.has(exercise.name)).map((exercise) => [exercise.name, condenseSets(exercise.sets, exercise.name)]);
-    if (!names.size && session.cardio) rows.push([cardioLabel(session), humanMinutes(session.cardio)]);
+    if (!names.size && session.cardio) rows.push([movementKind(session), humanMinutes(session.cardio)]);
     return `<p class="toastDay">${dayLabel(date)}</p>${rows.map(([name, sets]) => `<div class="toastRow"><span class="toastLift">${esc(name)}</span><span class="toastSets num">${esc(sets)}</span></div>`).join('')}`;
   }).join('');
 };

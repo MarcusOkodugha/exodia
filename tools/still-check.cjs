@@ -14,7 +14,9 @@ const VIEWS = [
   ['a man', `pickMuscle(null); await wait(600); ${ROW} body3d.setPeople([one(0)]); body3d.setMode({ pick: true, spin: true });`], ['a woman', `${ROW} body3d.setPeople([one(1)]);`],
   ['full screen', 'body3d.expand(0); await wait(1200);'],
   ['a row of five', `body3d.collapse(); while (body3d.debug.state().inOver) await wait(100); ${ROW} body3d.setPeople([0, 1, 2, 3, 4].map(one)); body3d.setMode({ pick: true, spin: true });`],
-  ['one again after the row', `${ROW} body3d.setPeople([one(0)]);`]
+  ['one again after the row', `${ROW} body3d.setPeople([one(0)]);`],
+  /* a muscle on its way up two levels, in the Wrapped (Marcus, 2 Jan 2027: it lagged on his Mac): the others are drawn the quick way meanwhile */
+  ...[['calves', 1.2, 'a calf that drains'], ['calves', 6.5, 'its level on the way'], ['calves', 15, 'the last level over it'], ['chest', 15, 'a chest'], ['abs', 27, 'the light on the abs']].map(([key, at, name]) => [name, `${ROW} body3d.setPeople([one(0)]); body3d.setMode({ pick: true, spin: true }); await wait(400); body3d.levelUp(0, '${key}', '#C96442', 4, 0, 8, [{ color: '#A98CC4', level: 3, fin: 0 }], 1000); await wait(${at} * 1000);`])
 ];
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), fails = []; let seen = 0;

@@ -614,7 +614,7 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 .wrapCount.on { opacity: 1; }
 .wrapCount b { display: block; font-family: var(--serif); font-size: 66px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .wrapCount span { display: block; margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--softOnDark); font-variant-numeric: tabular-nums; }
-.wrapCount.level b { font-family: inherit; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: 0; }
+.wrapCount.level { width: 132px; } .wrapCount.level b { font-size: 34px; white-space: nowrap; transition: color 0.5s ease; } /* your overall level, beside the head on the phone, never over it */
 .wrapCount.lift { width: 118px; } .wrapCount.lift b { font-size: 34px; white-space: nowrap; } /* beside the figure on the phone, never over it */
 .wrapCount.pair { right: 16px; display: flex; justify-content: space-between; transform-origin: 50% 0; }
 .wrapCount.pair div + div { text-align: right; }
@@ -663,7 +663,7 @@ html.wrapFistGone .exodiaShow { opacity: 0 !important; } /* it flies to the days
 @media (max-width: 1023px) {
   html.wrapped.timeBody .wrapCount.pair:not(.alike) { column-gap: 144px; } html.wrapped.timeBody .wrapCount.pair:not(.alike) :is(b, .longer) { font-size: 46px; line-height: 46px; } html.wrapped.timeBody .wrapCount.pair:not(.alike) .longer { font-size: 38px; } html.wrapped.timeBody .wrapCount.pair:not(.alike) span { margin-top: 0; font-size: 14px; }
   html.wrapped.timeBody .wrapCount.pair.weeks:not(.alike) { column-gap: 128px; } html.wrapped.timeBody .wrapCount.pair.weeks span { white-space: nowrap; font-size: 13px; }
-  html.wrapped.timeBody .wrapCount.lift { width: 92px; } html.wrapped.timeBody .wrapCount.lift span { margin-top: 2px; font-size: 13px; line-height: 16px; }
+  html.wrapped.timeBody .wrapCount.lift { width: 92px; } html.wrapped.timeBody .wrapCount.level b { font-size: 28px; } html.wrapped.timeBody .wrapCount:is(.lift, .level) span { margin-top: 2px; font-size: 13px; line-height: 16px; }
 }
 @keyframes daysRise { from { transform: translateY(60px); } }
 /* the opening's title clear of the words while the chapters stand there */
@@ -725,7 +725,7 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .wrapCount.pair { right: auto; justify-content: flex-start; gap: 3.4vw; transform-origin: 0 0; }
   .wrapCount.pair div + div { text-align: left; }
   .wrapCount.pair b { font-size: clamp(84px, 8.6vw, 200px); }
-  .wrapCount.level b { font-size: clamp(34px, 3.4vw, 80px); line-height: 1.15; }
+  .wrapCount.level { width: auto; } .wrapCount.level b { font-size: clamp(56px, 5.4vw, 130px); }
   .briefOver.wrapped:has(.wrapCount.match) .briefSaid { top: 41vh; height: auto; }
   .wrapCount.pair.alike { left: 60vw; right: 5vw; top: 26vh; justify-content: stretch; gap: 1.2vw; } .wrapCount.pair.alike b { font-size: clamp(30px, 2.9vw, 68px); } .wrapCount.pair.alike div { text-align: left; }
   .briefOver.wrapped:has(.wrapCount.alike) .briefSaid { top: 41vh; height: auto; }

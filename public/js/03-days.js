@@ -460,12 +460,20 @@ const joinCardio = (session, more) => {
   }
   setCardioParts(session, parts);
 };
+// A day of only movement is named by what you did, the longest first, two names at most as on a day of lifts (Marcus, 2 Jan: "how is
+// this day called only cycling", with 4 minutes of cycling and 1 hour 30 of hiking). Time without a name only counts when nothing has one.
+const movementKind = (session) => {
+  const time = new Map();
+  for (const { name, minutes } of cardioParts(session)) time.set(name, (time.get(name) || 0) + minutes);
+  const names = [...time.keys()].sort((a, b) => time.get(b) - time.get(a)), named = names.filter((name) => name !== 'Movement');
+  return (named.length ? named : names).slice(0, 2).join(' + ');
+};
 const dayKind = (session) => {
   if (session.label) return session.label[0].toUpperCase() + session.label.slice(1);
   const pieces = [...new Set(session.exercises.filter((exercise) => validSets(exercise).length).map((exercise) => libraryEntry(exercise.name)?.piece).filter(Boolean))];
   if (pieces.length === 1) return KINDS[pieces[0]];
   if (pieces.length > 1) return pieces.slice(0, 2).map((piece) => piece[0].toUpperCase() + piece.slice(1)).join(' + ');
-  return session.cardio ? cardioLabel(session) : '';
+  return session.cardio ? movementKind(session) : '';
 };
 
 const dayPrKind = (session, name) => remember(`dayPr|${session.date}|${name}`, () => dayPrKindFresh(session, name), session.date); /* the same until your log changes */
