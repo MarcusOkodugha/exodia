@@ -468,6 +468,12 @@ const movementKind = (session) => {
   const names = [...time.keys()].sort((a, b) => time.get(b) - time.get(a)), named = names.filter((name) => name !== 'Movement');
   return (named.length ? named : names).slice(0, 2).join(' + ');
 };
+/* Two names and a long time don't fit the phone's line: there the time is short, as on a ride's row; on an opened day, where every row
+   says its own, it goes before a name is cut (as the count of sets does, .dayTold) */
+const headTime = (session, open) => {
+  if (facesInHead() || session.label || !movementKind(session).includes(' + ')) return humanMinutes(session.cardio);
+  return open ? `<span class="dayTold dayTimeGoes"><span>&#8203;</span><span>${clockMinutes(session.cardio)}</span></span>` : clockMinutes(session.cardio);
+};
 const dayKind = (session) => {
   if (session.label) return session.label[0].toUpperCase() + session.label.slice(1);
   const pieces = [...new Set(session.exercises.filter((exercise) => validSets(exercise).length).map((exercise) => libraryEntry(exercise.name)?.piece).filter(Boolean))];
@@ -545,7 +551,7 @@ const renderSession = (session) => {
       </div>` : `<button class="head" data-action="toggle-session" data-date="${session.date}" aria-expanded="${open}">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
         <span class="dayKind">${esc(dayKind(session))}${!open && !topSets(session).length && session.cardio && !facesInHead() ? esc(withWords(session.date)) : ''/* only cardio: there is no line below for the face */}</span>${facesInHead() ? withFaces(session.date) : ''}
-        <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? dayTonnes(session) : `<span class="dayTold"><span>${dayTonnes(session)}</span><span>&nbsp;· ${setCount(sessionSets(session))}</span></span>`}</span>
+        <span class="meta num">${!sessionSets(session) && session.cardio ? headTime(session, open) : open ? dayTonnes(session) : `<span class="dayTold"><span>${dayTonnes(session)}</span><span>&nbsp;· ${setCount(sessionSets(session))}</span></span>`}</span>
       </button>`}
       ${!editing && undoDay() === session.date ? '<button class="dayUndo" data-action="added-undo">Undo</button>' : ''}
       ${open ? `<button class="editBtn${editing ? ' done' : ''}" data-action="edit-day" data-date="${session.date}" aria-label="${editing ? 'Done' : `Edit ${dayLabel(session.date)}`}">${editing ? `<span class="roundBtn send">${doneIcon()}</span>` : ICONS.pencil}</button>` : ''}
