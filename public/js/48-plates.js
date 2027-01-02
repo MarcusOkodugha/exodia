@@ -100,7 +100,7 @@ const heapLamps = (ink, sizes, x, y, w, h, passed, sharp) => {
   lay(sizes.lamps, 1, 0.88 + 0.12 * flare); if (far + flare > 0.03) lay(sizes.bloom, 1.25 + 0.35 * far, Math.min(0.75, 0.25 * far + 0.45 * flare)); ink.globalAlpha = was;
 };
 const heapParade = (load, place, high, edge, tall) => {
-  const right = 0.5, most = Math.max(...load.map(({ thing }) => thing.wide)), ways = load.map(({ thing, count }) => { const all = Array.from({ length: Math.min(count, 8) }, (_, at) => at + 1).filter((cols) => cols * thing.wide <= Math.max(most * 1.7, thing.wide * 3) || place.wide > place.high); return count > 20 ? [4] : all.length ? all : [1]; }); /* a year's Porsches stand four beside each other: in two or three long rows the tanks and the temple behind them got small */
+  const right = 0.5, most = Math.max(...load.map(({ thing }) => thing.wide)), crowd = load[0]?.count > 20, ways = load.map(({ thing, count }) => { const all = Array.from({ length: Math.min(count, 8) }, (_, at) => at + 1).filter((cols) => cols * thing.wide <= Math.max(most * 1.7, thing.wide * 3) || place.wide > place.high); if (crowd) return [Math.min(count, thing === load[0].thing ? (count > 45 ? 4 : 3) : thing.near ? 1 : 2)]; return all.length ? all : [1]; }); /* a year's Porsches stand three beside each other, the tanks two: in two long rows the tanks and the temple behind them got small */
   const rows = load.map((_, at) => at).sort((one, two) => load[one].thing.high - load[two].thing.high); let best = null;
   const stand = (cols) => {
     let far = 1.2, before = 0; const kinds = []; rows.forEach((kind, row) => {
