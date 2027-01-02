@@ -1494,7 +1494,7 @@ const startClaudeTaskNow = async (text, env) => {
 
 // What people do in the app (opens, pages, taps, things that went wrong), sent in small batches, for the admin
 // dashboard. Only the kind and a short name of what was tapped; never training data or what was typed.
-const EVENT_KINDS = ['reload', 'open', 'view', 'tap', 'stuck', 'seen', 'pace']; // seen: done:<notice id>, a done card shown on their phone
+const EVENT_KINDS = ['reload', 'open', 'view', 'tap', 'stuck', 'seen', 'pace', 'fault', 'left']; // seen: done:<notice id>, a done card shown on their phone
 const events = async (request, env) => {
   if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
   const key = request.headers.get('x-exodia-key') ?? '';
@@ -1530,7 +1530,7 @@ const stats = async (env) => {
     env.DB.prepare("SELECT detail, COUNT(*) AS n, COUNT(DISTINCT profile) AS people FROM events WHERE kind = 'view' AND at > ? AND profile IS NOT ? GROUP BY detail ORDER BY n DESC LIMIT 10").bind(now - 30 * DAY, env.ADMIN_PROFILE),
     env.DB.prepare("SELECT at, profile, detail FROM events WHERE kind = 'stuck' AND profile IS NOT ? ORDER BY at DESC LIMIT 20").bind(env.ADMIN_PROFILE),
     env.DB.prepare("SELECT profile, COUNT(*) AS sent, SUM(result LIKE '%\"unclear\"%' OR result LIKE '%\"error\"%') AS missed, MAX(at) AS last FROM commands WHERE name IS NOT 'Builder' AND name IS NOT 'Change request' GROUP BY profile"),
-    env.DB.prepare("SELECT detail, COUNT(*) AS n, COUNT(DISTINCT profile) AS people, MAX(at) AS last FROM events WHERE kind = 'error' AND at > ? GROUP BY detail").bind(now - 30 * DAY),
+    env.DB.prepare("SELECT detail, COUNT(*) AS n, COUNT(DISTINCT profile) AS people, MAX(at) AS last FROM events WHERE kind IN ('error', 'fault', 'left') AND at > ? GROUP BY detail").bind(now - 30 * DAY),
     env.DB.prepare("SELECT 'AI: ' || substr(json_extract(result, '$.error'), 1, 50) AS detail, COUNT(*) AS n, COUNT(DISTINCT profile) AS people, MAX(at) AS last FROM commands WHERE result LIKE '%\"error\"%' AND at > ? GROUP BY detail").bind(now - 30 * DAY)
   ]);
   const by = (rows) => new Map(rows.results.map((row) => [row.profile, row]));
