@@ -106,7 +106,7 @@ const storyTap = (mine, { clientX }) => {
 };
 /* one clock for all that moves while the Wrapped plays: held, no picture is drawn and no time goes by; let go, it goes on from there. Only the
    chapters go on, by the phone's own (stripFrame in 35-timeline.js), so you can look through them meanwhile */
-const STORY_REST = 240; /* ms a finger rests before it holds */
+const STORY_REST = 240, STORY_ROLL = 14; /* ms a finger rests before it holds, and how far a thumb may roll meanwhile, px: from 8 on it was no hold, and letting go skipped the chapter */
 let storyHeld = null, storyWait = null;
 const storyClock = { now: performance.now, frame: window.requestAnimationFrame, lost: 0, at: 0, asked: null };
 const storyTime = () => (storyHeld ? storyClock.at : storyClock.now.call(performance) - storyClock.lost);
@@ -128,8 +128,9 @@ const storyLet = (over = false) => { /* over: it ends here, so nothing is heard 
 };
 /* it stays still until you go on: a click, the space bar, or you left Exodia (Marcus, 30 Dec: "When I pause the wrapped or go out of the app or something, I
    should be able to continue where I left off") */
-const storyPause = (mine) => { if (!mine?.year || mine.rests) return; mine.rests = true; mine.over.classList.add('rests'); storyHold(mine); };
-const storyGo = (mine) => { if (!mine.rests && !mine.wants) return; mine.rests = false; mine.over.classList.remove('rests'); storyLet(); };
+const storySays = (mine, name) => mine.over.querySelector('[data-brief="pause"]')?.setAttribute('aria-label', name); /* on the phone only a finger that stayed down held it (Marcus, 2 Jan: "It's hard to pause in the wrapped"): a pause button beside the sound */
+const storyPause = (mine) => { if (!mine?.year || mine.rests) return; mine.rests = true; mine.over.classList.add('rests'); storySays(mine, 'Go on'); storyHold(mine); };
+const storyGo = (mine) => { if (!mine.rests && !mine.wants) return; mine.rests = false; mine.over.classList.remove('rests'); storySays(mine, 'Pause'); storyLet(); };
 /* the Wrapped is over: the phone's own clock again */
 const storyOff = () => { clearTimeout(storyWait); storyLet(true); if (performance.now === storyTime) { if (storyClock.own) performance.now = storyClock.now; else delete performance.now; window.requestAnimationFrame = storyClock.frame; storyClock.lost = 0; } };
 document.addEventListener('pointerdown', (event) => {
@@ -137,7 +138,7 @@ document.addEventListener('pointerdown', (event) => {
   if (!storyFinger || !event.isPrimary || !mine?.year || mine.rests || !event.target.closest?.('.briefOver') || event.target.closest('button, .wrapTime') || briefUnder(event) || partsGrabbed(mine, event)) return;
   storyWait = setTimeout(() => { if (partsDrag?.on || sheetDrag?.over || brief !== mine) return; partsDrag = null; mine.finger = true; storyHold(mine); }, STORY_REST);
 }, true);
-document.addEventListener('pointermove', (event) => { if (briefFrom && Math.hypot(event.clientX - briefFrom[0], event.clientY - briefFrom[1]) > 8) clearTimeout(storyWait); }, true);
+document.addEventListener('pointermove', (event) => { if (briefFrom && Math.hypot(event.clientX - briefFrom[0], event.clientY - briefFrom[1]) > STORY_ROLL) clearTimeout(storyWait); }, true);
 for (const kind of ['pointerup', 'pointercancel']) document.addEventListener(kind, () => { clearTimeout(storyWait); const mine = brief; if (!mine?.finger) return; mine.finger = false; briefFrom = null; partsDrag = null; if (!mine.rests) storyLet(); briefSwiped = performance.now(); }, true);
 /* where you were, kept on this device from chapter to chapter: closed with the cross, or by the phone itself, the line on Home goes on from there */
 const WRAP_AT = () => `exodia.wrapAt.${syncState?.profile || 'new'}`;

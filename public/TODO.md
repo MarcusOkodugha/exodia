@@ -798,6 +798,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- [x] v1163: a pause button in Wrapped and a calmer, longer deadlift (Marcus, 2 Jan). The time comes from the two lifts before it and the end of "You locked in" (`LIFT_SPARED` in `46-wrap.js`), so the drops stay. Only a real iPhone shows how it feels.
 - [x] v1160: two other phone menus to try, only on Marcus's user (Marcus, 1 Jan): Developer list, Phone menu: Small sidebar or Bottom bar. `55-menus.js`, `styles/menus.css`. Open: which one he keeps, if any.
 
 - [x] v1157: a shorter menu (Marcus, 1 Jan): search on top, Trends before the brief, one logo in sight; Add your data, Help & feedback, Music, Admin and Mission in Settings. `drawerContent` in `10-ask.js`.
