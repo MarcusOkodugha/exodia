@@ -800,6 +800,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- v1168 · + in Quick add shows last time in grey until you tap, Note: stays in Mind on a day without training, last year's days show their whole name (Marcus, 2 Jan: "Fix all"). The fourth, "bench felt heavy 105x2", was no fault: the test's stand-in for the AI made that lift up.
 
 - [x] v1160: the phone updates itself (Marcus, 2 Jan): just opened or back after five minutes and not touched yet, the new version loads by itself, once (`justCame` in `12-shell`). Open: only his iPhone shows how it looks there; in Mind it still waits.
 - [x] v1163: a pause button in Wrapped and a calmer, longer deadlift (Marcus, 2 Jan). The time comes from the two lifts before it and the end of "You locked in" (`LIFT_SPARED` in `46-wrap.js`), so the drops stay. Only a real iPhone shows how it feels.

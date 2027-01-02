@@ -104,6 +104,8 @@ const caretSoon = (box, low) => {
 const tapPlus = (target, session) => {
   const { date } = session, at = target.dataset.exercise, exercise = session.exercises[Number(at)];
   if (!exercise) return;
+  const waits = waitsGrey(session, exercise) && document.querySelector(`#session-${date} .lastTap[data-exercise="${at}"]`);
+  if (waits) return tapLast(waits, session); /* nothing logged there yet: + takes the grey set, as anywhere */
   const top = plusBusy() && plusBox?.exercise === at && plusBox.top !== undefined ? plusBox.top : target.getBoundingClientRect().top; /* where the first tap was: no drifting by half pixels */
   const rows = exercise.sets.length;
   buzz(8);
@@ -149,8 +151,8 @@ const tapLast = (target, session) => {
   const plus = `${session.date}|${exercise.name}`, typed = undoSteps.at(-1);
   if (index <= view.plusAt?.[plus]) view.plusAt[plus] += 1;
   if (typed && !typed.title) typed.title = `Changed ${exercise.name} ${onDay(session.date)}`;
-  const { kg, reps, sec, warmup } = set;
-  changeWithUndo(`Added a ${exercise.name} set ${onDay(session.date)}`, () => exercise.sets.splice(index, 0, { kg: String(kg), reps: String(reps), ...(isHold(set) ? { sec } : {}), ...(warmup ? { warmup } : {}), ...(at < 0 ? {} : { was: at }), edited: true }), 'Add set');
+  const { kg, reps, sec } = set, warmup = target.closest('.lastRow').querySelector('.rpeText').textContent === 'W';
+  changeWithUndo(`Added a ${exercise.name} set ${onDay(session.date)}`, () => exercise.sets.splice(index, waitsGrey(session, exercise) ? 1 : 0, { kg: String(kg), reps: String(reps), ...(isHold(set) ? { sec } : {}), ...(warmup ? { warmup } : {}), ...(at < 0 ? {} : { was: at }), edited: true }), 'Add set');
   if (!patchDay(session, lift)) render();
   plusAt = Date.now();
   plusBox = { date: session.date, exercise: String(lift), set: index };
@@ -1761,7 +1763,7 @@ document.addEventListener('click', (event) => {
     }
     const last = usualStart(name, day);
     // Warm-ups by markWarmups: a big lift's easy sets at the start (under 80% of your strength), nothing else.
-    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last ? markWarmups(name, last.map((set) => ({ kg: set.kg, reps: set.reps })), day) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
+    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last && !(day === todayIso()) ? markWarmups(name, last.map((set) => ({ kg: set.kg, reps: set.reps })), day) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
     // You see it land (Marcus, 28 Nov): the panel steps aside, the lift sits in view on its day with the first weight
     // box ready to type in, and Undo waits next to its name instead of a banner over what you're doing.
     buzz(8);

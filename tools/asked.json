@@ -1784,6 +1784,19 @@
   "1167": {
    "asked": "Marcus, 2 Jan: \"why do I have to always tap update for it to update? … Can you make it at least sometimes update itself? Ideally when you don't notice, but it gotta update itself.\"",
    "also": []
+  },
+  "1168": {
+   "asked": "Marcus, 2 Jan 2027: \"Fix all\", to: + on Squat logs 153 × 8 as done, show it grey until you tap; \"Note: shoulder tight\" lands on your 31 Dec workout, Mind only when you haven't trained today; last year's days cut the name, hide the set count when tight.",
+   "also": [
+    {
+     "what": "Quick add put the warm-ups in all at once with the number pad open (28 Nov); now they come one by one in grey too, and the pad opens on the tap",
+     "yes": "Fix all, to \"show it grey until you tap\", 2 Jan: told in the reply"
+    },
+    {
+     "what": "/note and a tap on Add to Mind follow the same rule as Note: on a day without training",
+     "yes": "Fix all, to \"Mind only when you haven't trained today\", 2 Jan: told in the reply"
+    }
+   ]
   }
  }
 }
