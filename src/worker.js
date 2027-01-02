@@ -2349,14 +2349,23 @@ const planMuscles = (plan) => {
   return Array.isArray(value) ? { all: value, skip: {} } : { all: Array.isArray(value?.all) ? value.all : [], skip: value?.skip && typeof value.skip === 'object' ? value.skip : {} };
 };
 const muscleList = (list) => (Array.isArray(list) ? [...new Set(list.filter((muscle) => typeof muscle === 'string' && /^[a-zA-Z]{2,24}$/.test(muscle)))].slice(0, 20) : []);
+// The sets of someone in your workout who isn't your friend: that day's and nothing else of theirs (Marcus's yes, 2 Jan: "Yes, that day's sets only").
+// Only between people who were there (said Going, or logged that day), and only when they share their workouts.
+const daySets = async (env, plan, key, members) => {
+  const rsvp = planRsvp(plan), strangers = members.filter((one) => one !== key); if (plan.sent === 0 || strangers.length < 2 || rsvp[key] === 'no') return new Map();
+  const friends = await friendKeys(env, key), asked = strangers.filter((one) => !friends.has(one) && rsvp[one] !== 'no'); if (!asked.length) return new Map();
+  if (rsvp[key] !== 'yes' && !(await env.DB.prepare('SELECT 1 FROM sessions WHERE profile = ? AND date = ? AND data IS NOT NULL').bind(key, plan.date).first())) return new Map();
+  const { results } = await env.DB.prepare('SELECT d.profile, d.data FROM sessions d JOIN sharing s ON s.profile = d.profile WHERE d.date = ?1 AND d.data IS NOT NULL AND s.workouts = 1 AND d.profile IN (SELECT value FROM json_each(?2))').bind(plan.date, JSON.stringify(asked)).all();
+  return new Map(results.map((row) => { try { return [row.profile, shareSession(plan.date, JSON.parse(row.data))]; } catch { return [row.profile, null]; } }).filter(([, day]) => day));
+};
 const planOut = async (env, plan, key) => {
   const members = JSON.parse(plan.members || '[]');
   const { all, skip } = planMuscles(plan);
   const rsvp = planRsvp(plan);
-  const people = [];
+  const people = [], days = await daySets(env, plan, key, members);
   for (const member of members) {
     const row = await env.DB.prepare('SELECT s.handle, p.meta FROM profiles p LEFT JOIN sharing s ON s.profile = p.id WHERE p.id = ?').bind(member).first();
-    if (row) people.push({ handle: row.handle || '', name: metaName(row.meta), ...(member === key ? { me: true } : {}), ...(member === plan.owner ? { owner: true } : {}), ...(rsvp[member] ? { going: rsvp[member] } : {}), ...(member !== key && rsvp.auto?.includes(member) && rsvp.auto.includes(key) ? { auto: true } : {}), ...(skip[member]?.length ? { skip: skip[member] } : {}) });
+    if (row) people.push({ handle: row.handle || '', name: metaName(row.meta), ...(member === key ? { me: true } : {}), ...(member === plan.owner ? { owner: true } : {}), ...(rsvp[member] ? { going: rsvp[member] } : {}), ...(member !== key && rsvp.auto?.includes(member) && rsvp.auto.includes(key) ? { auto: true } : {}), ...(skip[member]?.length ? { skip: skip[member] } : {}), ...(days.has(member) ? { day: days.get(member) } : {}) });
   }
   const by = await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(plan.by).first();
   const noteBy = plan.note && plan.note_by ? (plan.note_by === key ? 'me' : metaName((await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(plan.note_by).first())?.meta)) : '';
@@ -2614,18 +2623,25 @@ const plansFor = async (env, key, today) => {
 // day and share their workouts. A plan never sent only counts for its maker, and only with the friend's log to show for it.
 // The app shows it on days you logged yourself.
 const pastWith = async (env, key, today) => {
-  const { results } = await env.DB.prepare(`SELECT p.date, p.sent, p.rsvp, m.value AS member, f.meta, s.handle, s.workouts AS shares, d.date AS logged
+  const { results } = await env.DB.prepare(`SELECT p.date, p.sent, p.rsvp, p.members, m.value AS member, f.meta, s.handle, s.workouts AS shares, d.date AS logged
     FROM (SELECT * FROM plans WHERE date < ?1 AND EXISTS (SELECT 1 FROM json_each(plans.members) WHERE value = ?2) AND (sent = 1 OR owner = ?2)) p, json_each(p.members) m
     JOIN profiles f ON f.id = m.value LEFT JOIN sharing s ON s.profile = m.value LEFT JOIN sessions d ON d.profile = m.value AND d.date = p.date AND d.data IS NOT NULL
     WHERE m.value != ?2 ORDER BY p.date DESC, m.key`).bind(today, key).all().catch(() => ({ results: [] }));
-  const days = new Map();
+  const days = new Map(), recent = new Map();
   for (const row of results) {
     const rsvp = planRsvp(row), theirs = rsvp[row.member], logged = Boolean(row.logged && row.shares);
     if (rsvp[key] === 'no' || theirs === 'no' || !(logged || (row.sent !== 0 && theirs === 'yes'))) continue;
     const name = metaName(row.meta), there = days.get(row.date) || days.set(row.date, new Map()).get(row.date);
     if (name && ![...there.keys()].includes(name)) there.set(name, row.handle || '');
+    if (name && row.date >= dayPlus(today, -21)) recent.set(`${row.date} ${row.members}`, row); /* as far back as a friend's days go */
   }
-  return [...days].filter(([, there]) => there.size).map(([date, there]) => ({ date, names: [...there.keys()], handles: [...there.values()] }));
+  /* that day's sets of who was there and isn't your friend, by the handle the day has them under */
+  const guests = new Map();
+  for (const row of recent.values()) {
+    const members = JSON.parse(row.members), sets = members.length > 2 ? await daySets(env, row, key, members) : new Map();
+    for (const [member, day] of sets) { const share = await env.DB.prepare('SELECT s.handle, p.meta FROM sharing s JOIN profiles p ON p.id = s.profile WHERE s.profile = ?').bind(member).first(); if (share) guests.set(row.date, [...(guests.get(row.date) || []), { handle: share.handle, name: metaName(share.meta), day }]); }
+  }
+  return [...days].filter(([, there]) => there.size).map(([date, there]) => ({ date, names: [...there.keys()], handles: [...there.values()], ...(guests.has(date) ? { guests: guests.get(date) } : {}) }));
 };
 // Who a friend trained with in their year, how many days each, for their Wrap (Marcus's yes, 29 Dec 12:48: "if they share Workouts"): only
 // you and people who are your friends too, by the rule of pastWith above, on days the friend logged. Read once an hour at most.

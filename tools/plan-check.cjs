@@ -89,6 +89,14 @@ const server = async () => {
   await add('me', 'bo', { auto: true }); ok('server: an app that asks for someone who did not is not believed', !(await inIt('me')).includes('bo'), await inIt('me'));
   const boHeard = heard('bo').length; await add('me', 'bo'); await settle();
   ok('server: added after you began: in at once for everyone, sees the others, told once', await inIt('bo') === 'me+ me+ romi+' && await inIt('romi') === 'bo+ me+ me+' && heard('bo').length === boHeard + 1, `${await inIt('bo')} | ${await inIt('romi')} | ${heard('bo')}`);
+  /* in one workout, not friends: that day's sets and nothing else (Marcus's yes, 2 Jan) */
+  const setsOf = async (who, name) => { const { data } = await call(who, 'together', { action: 'list', today }); return data.plans.find((one) => one.date === today)?.members.find((one) => one.handle === handles[name])?.day?.exercises.length || 0; };
+  const list = (await call('bo', 'friends', { action: 'list', today })).data, later = (await call('bo', 'friends', { action: 'list', today: plus(today, 1) })).data.past.find((one) => one.date === today);
+  ok('server: not friends, same workout: that day\'s sets, also the day after, nothing else of theirs', await setsOf('bo', 'romi') === 2 && await setsOf('bo', 'me') === 0 && later.guests?.length === 1 && later.guests[0].day.date === today && !list.friends.some((one) => one.handle === handles.romi), JSON.stringify(later));
+  db.prepare('UPDATE sharing SET workouts = 0 WHERE profile = ?').run(people.romi); const kept = await setsOf('bo', 'romi'); db.prepare('UPDATE sharing SET workouts = 1').run();
+  const say = (value) => { const row = db.prepare('SELECT id, rsvp FROM plans WHERE date = ?').get(today), rsvp = JSON.parse(row.rsvp); rsvp[people.romi] = value; db.prepare('UPDATE plans SET rsvp = ? WHERE id = ?').run(JSON.stringify(rsvp), row.id); };
+  say('no'); const away = await setsOf('bo', 'romi'); say('yes');
+  ok('server: never from someone who keeps them private or was not there', kept === 0 && away === 0, `${kept} ${away}`);
   const tomorrow = (await call('bo', 'friends', { action: 'list', today: plus(today, 1) })).data.past?.find((one) => one.date === today)?.names.sort().join(' ');
   ok('server: and it counts as trained together, for the late one too', tomorrow === 'me romi', tomorrow);
   await call('me', 'together', { action: 'remove', date: today, today, handle: handles.romi, undo: true }); await settle();
