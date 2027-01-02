@@ -114,11 +114,13 @@ const wrapStart = (from) => {
   }
   growCache.start = { sig: `${growCache.sig}|${from}`, levels }; return levels;
 };
+/* the levels between two, the lowest first */
+const levelsVia = (from, to) => STRENGTH_TIERS.filter((one) => TIER_RANK[one[2]] > from && TIER_RANK[one[2]] < to).reverse();
 const wrapLevels = (year) => {
   const all = growDays(), days = wrapDays(year), start = all.filter((iso) => iso < year.from).at(-1) || days[0], from = start === all[0] ? all[1] : start; /* nothing is rated on the very first day */
   if (!from || from >= days.at(-1)) return [];
   const [was, now] = [wrapStart(from), growLevels(days.at(-1))], tier = (level) => tierOf(level || 0), rank = (level) => TIER_RANK[tier(level)?.[2]] || 0;
-  return MUSCLES.filter(([key]) => rank(was[key]) && rank(now[key]) > rank(was[key])).map(([key, title]) => ({ key, title, was: tier(was[key])[1], tier: tier(now[key]), level: now[key], more: now[key] - was[key] })).sort((one, two) => WRAP_PARTS.includes(two.key) - WRAP_PARTS.includes(one.key) || TIER_RANK[two.tier[2]] - TIER_RANK[one.tier[2]] || two.more - one.more);
+  return MUSCLES.filter(([key]) => rank(was[key]) && rank(now[key]) > rank(was[key])).map(([key, title]) => ({ key, title, was: tier(was[key])[1], via: levelsVia(rank(was[key]), rank(now[key])), tier: tier(now[key]), level: now[key], more: now[key] - was[key] })).sort((one, two) => WRAP_PARTS.includes(two.key) - WRAP_PARTS.includes(one.key) || TIER_RANK[two.tier[2]] - TIER_RANK[one.tier[2]] || two.more - one.more);
 };
 // The day your training became more regular (Marcus, 28 Dec: "find the day and say on this day something happened and then next text you
 // locked in"): the training day with the biggest step up in days a week between the eight weeks before it and the eight from it on. At
@@ -634,16 +636,35 @@ const wrapSides = (list) => {
   return [first, ...others.filter((one) => back(one) === back(first)), ...others.filter((one) => back(one) !== back(first)), last];
 };
 const LEVEL_WAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
-const wrapLevel = (mine, { title, was, now, what, after }) => {
+const wrapLevel = (mine, { title, was, via = [], now, what, after }) => {
   const { said } = mine, line = said.querySelector('.briefLine'), name = said.querySelector('.briefWhat span:last-child'); if (!line || brief !== mine) return;
   name.textContent = what; line.classList.add('levels');
-  line.innerHTML = `<span>${esc(title)}</span><span class="levelWay"><b style="color:${TIER_COLOURS[was[2]]}">${was[1]}</b> ${LEVEL_WAY} <b class="to" style="color:${TIER_COLOURS[now[2]]}">${now[1]}</b></span>`;
-  const to = line.querySelector('.to'); setTimeout(() => to.classList.add('on'), after);
+  line.innerHTML = `<span>${esc(title)}</span><span class="levelWay${via.length ? ` far${via.length}` : ''}"><b style="color:${TIER_COLOURS[was[2]]}">${was[1]}</b>${[...via, now].map((one) => ` ${LEVEL_WAY} <b class="to" style="color:${TIER_COLOURS[one[2]]}">${one[1]}</b>`).join('')}</span>`;
+  line.querySelectorAll('.to').forEach((to, at) => setTimeout(() => to.classList.add('on'), after[at]));
 };
-const LEVEL_LIGHT = 2360; /* ms from levelUp until its light */
+const LEVEL_LIGHT = 2360, LEVEL_SHINE = 900; /* ms from levelUp until its light, and that light */
+/* A muscle that went up two levels or more shows each on the way (Marcus, 2 Jan 2027: "show from green, purple to red … not take twice as long … maybe
+   1.5. If it needs to be cut time, cut it from green to purple"): this much more, half as long again as one level, for the first and the last less */
+const LEVEL_VIA = 1630, LEVEL_VIA_END = 1000, levelVia = ({ via }, edge = false) => (edge ? Math.min(1300, LEVEL_VIA_END * Math.sqrt(via.length)) : LEVEL_VIA * Math.sqrt(via.length));
+/* the first comes this much earlier and is a little quicker, so that its light stays on the drop and you are seen whole, in January's colour, before it */
+const LEVEL_SOON = 500, levelFirst = (each) => (each?.via.length ? (LEVEL_LIGHT + LEVEL_SOON) / (LEVEL_LIGHT + levelVia(each, true)) : 1);
+/* when each one's light comes, in the song, from the first one's on, and how quick each is. All of them together end when they did with one color
+   each, so everything after it stays at its place in the song: first the muscles with one level wait half a beat less, then the levels on the way
+   go quicker, and only then the whole. The last may take half a second of the rest after it. */
+const levelPlan = (list, from, { bar, one }) => {
+  const beat = bar / 4, paces = list.map((_, at) => (at && at < list.length - 1 ? (list.length > 8 ? 0.42 : 0.55) : 1)), many = list.some(({ via }) => via.length);
+  const walk = (grid, short, quick, plain = false) => { let at = from; return list.map((each, n) => { const pace = n ? paces[n] * quick : plain ? 1 : levelFirst(each), via = plain ? 0 : levelVia(each, !n || n === list.length - 1) * (n ? short : 1); if (n) at = one + Math.ceil((at + (LEVEL_SHINE * (n > 1 ? paces[n - 1] * quick : plain ? 1 : levelFirst(list[0])) + (LEVEL_LIGHT + via) * pace + 45 + (plain ? 0 : each.via.length * 34)) / 1000 - one) / grid - 1e-6) * grid; return { pace, via, light: (LEVEL_LIGHT + via) * pace, spot: at }; }); };
+  const usual = walk(beat, 1, 1, true); if (!many) return usual.map((each) => ({ ...each, spot: null, rest: 700 })); /* each on the next beat, as it comes */
+  const end = usual.at(-1).spot; let plan;
+  for (const [short, quick] of [[1, 1], [0.9, 1], [0.8, 1], [0.7, 1], [0.6, 1], [0.5, 1], [0.5, 0.95], [0.5, 0.9], [0.5, 0.85], [0.5, 0.8]]) { plan = walk(beat / 2, short, quick); if (plan.at(-1).spot <= end + 0.5) break; }
+  const over = plan.at(-1).spot - end, spare = Math.round(-over / beat * 2), gaps = plan.length - 1;
+  if (spare > 0) plan.forEach((each, n) => { each.spot += (Math.floor(spare / gaps) * n + Math.min(n, spare % gaps)) * beat / 2; }); /* what is left over goes round, never one long wait */
+  return plan.map((each) => ({ ...each, rest: Math.max(150, 700 - Math.max(0, over) * 1000) }));
+};
 /* your best lift, when you are seen doing it: a deadlift only */
 const LIFT_IN = 2000, LIFT_BACK = 1200, LIFT_SPARED = 0.5; /* ms into it and back; bars */
 const wrapHeld = (best) => best?.name === 'Deadlift' && Number(best.set.kg) >= 40 && !reducedMotion.matches && typeof wrapFigure()?.liftReady === 'function';
+const levelSteps = (via) => via.map(([from, , name]) => ({ color: TIER_COLOURS[name], level: from + 0.5, fin: levelFinish(from) })); /* as the body draws them */
 const wrapHigh = async (mine) => {
   const { year, part } = mine, end = part ? mine.grown.at(-1) : wrapDays(year).at(-1), figure = wrapFigure;
   briefList(mine, false);
@@ -653,10 +674,10 @@ const wrapHigh = async (mine) => {
     const grew = wrapAs(mine, () => wrapLevels(year)).length ? null : wrapWas(mine, end), then = grew || mine.held && wrapAs(mine, () => growPerson(timeTrained(end))); if (then) { const held = mine.held; mine.held = null; figure().prepare?.([then, wrapAs(mine, () => growPerson(timeTrained(end)))]); mine.held = held; } /* you as in January, for the end of it */
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR. A lift takes a bar and a half */
-    const intro = ups.length ? 2000 : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, held = wrapHeld(best[0]), bars = best.length * 1.5 + (held ? 1 + (mine.spared ? LIFT_SPARED : 0) : 0) /* also for a song that starts here: a friend's came a bar too soon, and took it from the lifts */, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, bars * STRONG.bar * 1000 + lead)), { bar } = songTune(mine);
+    const list = wrapSides([...ups].reverse()), onWay = list[0]?.via.length ? LEVEL_SOON : 0 /* the first one's levels on the way are paid by the words before it */, intro = ups.length ? 2000 - onWay : 0, falls = ups.length ? LEVEL_LIGHT + onWay : hits ? FIST_TIMES.impact : -2400, lead = falls + intro + 350, held = wrapHeld(best[0]), bars = best.length * 1.5 + (held ? 1 + (mine.spared ? LIFT_SPARED : 0) : 0) /* also for a song that starts here: a friend's came a bar too soon, and took it from the lifts */, on = Boolean(mine.sound?.tune), own = on || await strongOn(mine, Math.max(1500, bars * STRONG.bar * 1000 + lead)), { bar } = songTune(mine);
     /* the lift you are seen doing stands longer, the front and the side (Marcus, 2 Jan: "show the deadlift section for longer … cut some time somewhere else … but timing stay the same, like the drops"):
        the smaller lifts before it give a quarter of a bar each, the end of "You locked in" half a bar, and the way back is under the next words. All of it together is as long as before */
-    const each = (held ? 1.25 : 1.5) * bar * 1000, before = bars * bar * 1000, last = before - (best.length - 1) * each, list = wrapSides([...ups].reverse()), tells = () => briefSay(mine, `Stronger in ${wrapTimes(list.length, 'place')}`, TIME_ICON, `${mine.first || 'You'} on ${wrapSince(mine)[0]}`); mine.spared = false; let under = 0;
+    const each = (held ? 1.25 : 1.5) * bar * 1000, before = bars * bar * 1000, last = before - (best.length - 1) * each, tells = () => briefSay(mine, `Stronger in ${wrapTimes(list.length, 'place')}`, TIME_ICON, `${mine.first || 'You'} on ${wrapSince(mine)[0]}`); mine.spared = false; let under = 0;
     const ready = held ? figure().liftReady(Number(best[0].set.kg)).catch(() => false) : null;
     if (!own) await songAgain(mine, Math.max(1500, before + lead)); const drop = on ? songSpot(mine, before + lead, 0, 0).at : own ? STRONG_SPOT : songNext(mine); /* already playing: on one of its bars */
     /* every lift goes up: the kilos on it count from the most you had lifted when the year began (Marcus, 30 Dec: "show cool lifts, show 290 deadlift") */
@@ -677,15 +698,18 @@ const wrapHigh = async (mine) => {
     try {
       document.documentElement.classList.add('wrapLevels');
       if (list.length) { figure().faceMuscle('chest'); if (!under) tells(); const now = songNow(mine), read = under ? performance.now() - under : 0; await briefWait(mine, now === null ? Math.max(0, intro - read) : Math.min(intro, Math.max(700 - read, 0, (drop - now) * 1000 - falls - 350))); /* as long as planned; only where the way back from the lift came late it is shorter, so the drop is never missed */ }
-      for (const [at, { key, title, was, tier, level }] of list.entries()) {
-        const pace = at && at < list.length - 1 ? (list.length > 8 ? 0.42 : 0.55) : 1, light = LEVEL_LIGHT * pace, step = bar / 4, tune = songTune(mine);
-        if (!at) await songLand(mine, light, 5000, [drop]); else if (songNow(mine) !== null) await songReach(mine, tune.one + Math.ceil((songNow(mine) + light / 1000 - tune.one) / step) * step, light);
+      let plan = levelPlan(list, drop || 0, songTune(mine)), late = 0;
+      for (const [at, { key, title, was, via, tier, level }] of list.entries()) {
+        const { pace, light, rest } = plan[at], onTheWay = plan[at].via, step = bar / 4;
+        if (!at) { await songLand(mine, light, 5000, [drop]); const now = songNow(mine); if (now !== null) plan = levelPlan(list, now + light / 1000, songTune(mine)); }
+        else if (plan[at].spot === null) { const now = songNow(mine), { one } = songTune(mine); if (now !== null) await songReach(mine, one + Math.ceil((now + light / 1000 - one) / step) * step, light); }
+        else { const now = songNow(mine); if (now !== null) { const behind = now + light / 1000 - plan[at].spot - late; if (behind > 0.12) late += Math.ceil(behind / step * 2) * step / 2; /* a slow moment: on to the next half beat */ await songReach(mine, plan[at].spot + late, light); } }
         /* one line, one place: the muscle, and from which level to which, each in its own colour; the second lights up as the muscle does (Marcus, 30 Dec: "the text is so split up …
            have like an arrow on the text, like from intermediate to advanced, with the colors are correct") */
-        mine.up = key; wrapLevel(mine, { title, was: STRENGTH_TIERS.find((one) => one[1] === was), now: tier, what: `Level up, ${at + 1} of ${list.length}`, after: light * 0.45 });
+        mine.up = key; wrapLevel(mine, { title, was: STRENGTH_TIERS.find((one) => one[1] === was), via, now: tier, what: `Level up, ${at + 1} of ${list.length}`, after: [...via.map((_, n) => (560 + onTheWay * (n + 0.3) / via.length) * pace), via.length ? (560 + onTheWay + 500) * pace : light * 0.45] });
         /* every other muscle stands there as in January, only this one goes and comes back (Marcus, 30 Dec: "Don't have everything else see-through. Only that one removes and comes in"); from here on it is its new colour whoever asks */
         figure().faceMuscle(key); mine.held?.go(key);
-        buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, 700);
+        buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace, levelSteps(via), onTheWay), briefWait(mine, 4600 + onTheWay)]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, rest);
       }
     } finally { mine.up = null; document.documentElement.classList.remove('wrapLevels'); }
     if ((list.length || grew) && !reducedMotion.matches && figure().duo) await wrapGhost(mine, then, end);

@@ -263,17 +263,20 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 @property --cutLeft { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --cutRight { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
-/* What an icon does (39-says.js): only the words, on the page's own colour that fades out at the ends. Never under the mouse or a finger. */
-.iconSays { --sayBg: var(--bg); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 8px)); padding: 10px 30px; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; font-size: 14px; line-height: 20px; text-align: center; color: var(--text); background: linear-gradient(90deg, transparent, var(--sayBg) 26px, var(--sayBg) calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); }
-.iconSays.inBox { --sayBg: var(--card); padding-top: 2px; padding-bottom: 2px; -webkit-mask-image: none; mask-image: none; } /* inside the box's own edge */
-.iconSays.on { opacity: 1; }
+/* What an icon does (39-says.js): the words on a rounded sheet that reaches out to its icon with a tab, as in the small sidebar
+   (Marcus, 2 Jan). The sheet is drawn behind the words, `.saySheet`; it comes out of its icon. */
+.iconSays { --sheet: color-mix(in srgb, var(--bg) 89%, var(--text)); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 12px)); padding: 9px 18px 10px; pointer-events: none; opacity: 0; transform: scale(0.94); transition: opacity 0.15s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); font-size: 14px; line-height: 20px; text-align: center; color: var(--text); }
+.iconSays.on { opacity: 1; transform: none; }
+.saySheet { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.saySheet path { fill: var(--sheet); }
 .iconSays b { display: block; font-weight: 500; }
-.iconSays span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }
-.iconSays[data-side="left"] { text-align: right; padding: 10px 6px 10px 40px; background: linear-gradient(90deg, transparent, var(--sayBg) 34px); }
-.iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
-html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
-html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
-html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, var(--onRoom)); color: var(--onRoom); } html.brainDark .iconSays.inBox span { color: var(--softOnDark); } /* over the dark box, in Mind and on the map */
+.iconSays > span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }
+.iconSays[data-side="left"] { text-align: right; padding-right: 6px; }
+.iconSays[data-side="right"] { text-align: left; padding-left: 6px; }
+.iconSays.inBox { padding: 7px 16px 8px; }
+.iconSays.inBox > :is(b, span) { display: inline; line-height: 20px; } .iconSays.inBox > span { margin-left: 8px; }
+html.brainDark .iconSays { --sheet: color-mix(in srgb, var(--room) 84%, var(--onRoom)); color: var(--onRoom); }
+html.brainDark .iconSays > span { color: var(--softOnDark); }
 /* held with a finger: the phone's own menu and text selection stay out of it */
 .iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 
@@ -1219,7 +1222,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 
 .setSwipe.copied::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; bottom: 0; width: 30px; border-left: 1px solid rgb(var(--clayRgb) / 0.4); background: linear-gradient(rgb(var(--clayRgb) / 0.4), rgb(var(--clayRgb) / 0.4)) 0 calc(100% - 3px) / 100% 1px no-repeat; pointer-events: none; } /* the tick runs on the grey underline's line, into it; the side line is unbroken (1 Dec) */
 .setSwipe.copiedEnd::before { bottom: 3px; background-position: 0 100%; } /* the last copied set: the side line stops at its tick */
-.fromTag::after { content: "·"; margin-left: 4px; color: var(--text2); }
+.fromTag:not(:only-child)::after { content: "·"; margin-left: 4px; color: var(--text2); }
 
 /* Where and how long you trained, under an opened day's date. */
 /* faces first, the words beside them, or under them when there are many */
@@ -1321,6 +1324,7 @@ button.drawerVersion { margin: 0 0 0 auto; padding: 0; border: 0; background: no
 .center { min-width: 0; }
 .desk .page { padding-top: 48px; max-width: 640px; padding-bottom: calc(var(--dock-h, 160px) + 76px); }
 .right { position: sticky; top: 0; height: 100vh; overflow-y: auto; border-left: 1px solid var(--line); padding: 48px 24px 32px; scrollbar-width: none; }
+.right.rests { border-left-color: transparent; } /* a friend's page: nothing of yours beside their body */
 .right::-webkit-scrollbar, .side::-webkit-scrollbar { display: none; }
 
 .logo { display: inline-block; flex: none; width: 1.05em; height: 1.05em; margin-right: 6px; background: url(/logo.png) center / contain no-repeat; vertical-align: -0.15em; }
@@ -3431,6 +3435,7 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeHead, .timeFoot { display: grid; grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 14px; align-items: center; font-size: 13px; }
 .timeHead { height: 30px; }
 .timeline .timeDay { display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; padding-left: 18px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.timeline .timeDay:disabled svg { display: none; }
 .timeKind, .timeLevel, .timeFoot { color: color-mix(in srgb, currentColor 62%, transparent); }
 .timeKind { max-height: 30px; overflow: hidden; line-height: 15px; } /* two long names take two lines, never the strip */
 /* The day under the strip: its lifts beside its notes on a wide screen, under each other on the phone. Its height is the same whatever the day holds. */

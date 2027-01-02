@@ -261,16 +261,19 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 @property --cutLeft { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --cutRight { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
-/* What an icon does (39-says.js): only the words, on the page's own colour that fades out at the ends. Never under the mouse or a finger. */
-.iconSays { --sayBg: var(--bg); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 8px)); padding: 10px 30px; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; font-size: 14px; line-height: 20px; text-align: center; color: var(--text); background: linear-gradient(90deg, transparent, var(--sayBg) 26px, var(--sayBg) calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); }
-.iconSays.inBox { --sayBg: var(--card); padding-top: 2px; padding-bottom: 2px; -webkit-mask-image: none; mask-image: none; } /* inside the box's own edge */
-.iconSays.on { opacity: 1; }
+/* What an icon does (39-says.js): the words on a rounded sheet that reaches out to its icon with a tab, as in the small sidebar
+   (Marcus, 2 Jan). The sheet is drawn behind the words, `.saySheet`; it comes out of its icon. */
+.iconSays { --sheet: color-mix(in srgb, var(--bg) 89%, var(--text)); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 12px)); padding: 9px 18px 10px; pointer-events: none; opacity: 0; transform: scale(0.94); transition: opacity 0.15s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); font-size: 14px; line-height: 20px; text-align: center; color: var(--text); }
+.iconSays.on { opacity: 1; transform: none; }
+.saySheet { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.saySheet path { fill: var(--sheet); }
 .iconSays b { display: block; font-weight: 500; }
-.iconSays span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }
-.iconSays[data-side="left"] { text-align: right; padding: 10px 6px 10px 40px; background: linear-gradient(90deg, transparent, var(--sayBg) 34px); }
-.iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
-html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
-html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
-html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, var(--onRoom)); color: var(--onRoom); } html.brainDark .iconSays.inBox span { color: var(--softOnDark); } /* over the dark box, in Mind and on the map */
+.iconSays > span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }
+.iconSays[data-side="left"] { text-align: right; padding-right: 6px; }
+.iconSays[data-side="right"] { text-align: left; padding-left: 6px; }
+.iconSays.inBox { padding: 7px 16px 8px; }
+.iconSays.inBox > :is(b, span) { display: inline; line-height: 20px; } .iconSays.inBox > span { margin-left: 8px; }
+html.brainDark .iconSays { --sheet: color-mix(in srgb, var(--room) 84%, var(--onRoom)); color: var(--onRoom); }
+html.brainDark .iconSays > span { color: var(--softOnDark); }
 /* held with a finger: the phone's own menu and text selection stay out of it */
 .iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }

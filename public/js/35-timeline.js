@@ -152,6 +152,8 @@ const timePaint = (ink, { first, many, left, wide }) => {
   if (near(now, 60)) { ink.globalAlpha = 0.35; ink.fillRect(now - 0.5, 0, 1, under); } /* its word is .timeNow: not there while you are on it, the date says it already */
 };
 const timeTiles = () => stripTiles(time);
+// A redraw of the page that nobody asked for (a pill that leaves, the figure that is ready) waits while you scroll the days, and comes when they stand still.
+const timeStill = (fn) => { if (time && performance.now() - time.rolled < 300) setTimeout(() => timeStill(fn), 300); else fn(); };
 
 /* ---------- the day under the line ---------- */
 const timeAt = () => addDays(time.from, stripNth(time));
@@ -165,24 +167,30 @@ const timeMark = () => { /* the two dots ride on their lines, every frame, by th
   time.kgDot.style.opacity = here ? 1 : 0;
   if (here) { const from = timeX(one[0]), kg = two ? one[1] + (two[1] - one[1]) * Math.max(0, x - from) / (timeX(two[0]) - from) : one[1]; time.kgDot.style.transform = `translate3d(0,${time.lineY(kg).toFixed(1)}px,0)`; }
 };
-const timeSay = (name, html) => { const spot = time.says[name]; if (spot.said !== html) { spot.said = html; spot.innerHTML = html; } };
-const timeShow = (iso) => {
+// Only the words are changed when the rest stays: a new element in the page makes the browser work out the styles of everything under the strip again (2 Jan).
+const timeSay = (name, html) => {
+  const spot = time.says[name]; if (spot.said === html) return;
+  const words = html.split('<', 1)[0], rest = html.slice(words.length);
+  if (words && !words.includes('&') && spot.said && spot.rest === rest && spot.firstChild?.nodeType === 3) spot.firstChild.data = words; else spot.innerHTML = html;
+  spot.said = html; spot.rest = rest;
+};
+const timeShow = (iso, moving = false) => {
   view.time = iso; time.inner.classList.toggle('onNow', iso === time.today);
   const session = sessionFor(iso), said = time.notesOn.get(iso) || [], wanted = said.find((note) => note.id === time.want), has = asFriend ? {} : dayHas(iso), kg = timeKg(iso), grew = time.figure && growChanges().has(iso);
-  timeSay('day', `${dayLabel(iso)}${has.trained || has.notes ? ICONS.chevRight : ''}`); time.says.day.disabled = !(has.trained || has.notes);
+  timeSay('day', `${dayLabel(iso)}${ICONS.chevRight}`); /* its arrow is away while it opens nothing: .timeDay:disabled */ if (time.says.day.disabled !== !(has.trained || has.notes)) time.says.day.disabled = !(has.trained || has.notes);
   timeSay('kind', [session ? esc(`${dayKind(session) || 'Trained'}${asFriend ? '' : withWords(iso)}`) : said.length || asFriend || iso > time.today ? '' : 'Rest', grew ? 'anatomy changed' : ''].filter(Boolean).join(' · '));
   time.note = (wanted || said[0])?.id || null;
   timeSay('sun', `Sun ${hoursMinutes(sunDay(iso).minutes)}`);
   timeSay('kg', time.lift ? `${esc(time.lift.replace(' Press', ''))} ${kg ? `${Math.round(kg)} kg` : '–'}` : '');
   time.scroll.setAttribute('aria-valuetext', dayLabel(iso)); time.scroll.setAttribute('aria-valuenow', daysBetween(time.from, iso));
   if (time.host === 'earth' && earthClock(earth.at).iso !== iso) { earth.spin = 0; earthMove(earthMoment(iso, earthClock(earth.at).minutes)); } /* at once: the Earth and the strip are never on two days */
-  timeFollowSoon();
+  timeFollowSoon(moving);
 };
 // What is above it follows at most every 110 ms while the days move, and always lands on the day you stop at (as the clock does).
-const timeFollowSoon = () => {
+const timeFollowSoon = (moving = false) => {
   clearTimeout(time.timer);
   const mine = time, wait = 110 - (performance.now() - (time.followed || 0));
-  if (wait > 0) time.timer = setTimeout(() => { if (time === mine) growHere(timeFollow); }, wait); else timeFollow();
+  if (wait > 0 || moving) time.timer = setTimeout(() => { if (time === mine) growHere(timeFollow); }, Math.max(0, wait)); else timeFollow(); /* while you scroll in a turn of its own, after the strip is drawn */
 };
 const timeFollow = () => {
   time.followed = performance.now();
@@ -222,14 +230,14 @@ const timeMoreHtml = (iso, beside = false) => {
 const timeSpot = (note, iso) => { const spot = earthOn() && whereOfNote(note)?.spot; return spot ? `<button class="timePlace" data-time="spot" data-id="${note.id}" data-iso="${iso}" aria-label="${esc(spotSays(spot))} on the map">${EARTH_ICON}</button>` : ''; };
 const timeMore = (iso) => {
   const { more, here } = time.says, html = timeMoreHtml(iso);
+  const roll = timeRoll(), wide = (roll === more && timeWide()) || roll.scrollTop > 0, was = here.offsetHeight, down = more.scrollTop; /* all measured before anything is written */
   timeWeeks(); timeMonths(); cornerShow(iso);
   if (here.said === html) return;
-  const roll = timeRoll(), wide = (roll === more && timeWide()) || roll.scrollTop > 0, was = here.offsetHeight;
   here.style.minHeight = ''; timeSay('here', html);
   if (wide) { const now = here.offsetHeight; if (now < was) here.style.minHeight = `${was}px`; else roll.scrollTop += now - was; } /* what you tapped under the day stands still, however long that day is */
-  else if (time.moreDay !== iso) more.scrollTop = 0;
+  else if (time.moreDay !== iso && down) more.scrollTop = 0;
   time.moreDay = iso;
-  const on = time.want && here.querySelector('.timeRow.on'), room = roll.getBoundingClientRect(), row = on?.getBoundingClientRect(); if (on && !wide && row.bottom > room.bottom - 32) roll.scrollTop += row.top - room.top - 4;
+  const on = time.want && !wide && here.querySelector('.timeRow.on'); if (on) { const room = roll.getBoundingClientRect(), row = on.getBoundingClientRect(); if (row.bottom > room.bottom - 32) roll.scrollTop += row.top - room.top - 4; }
 };
 // The mouse on a day of the strip, the boxes or the months shows that day, everything a click brings (Marcus, 28 Dec: "I don't have to click it"),
 // while the strip and the days stay where they are; away from it you are on your own day again. A click goes there (43-shows.js has the resting).
@@ -438,8 +446,8 @@ const timeDraw = (iso) => {
   const find = (name) => box.querySelector(`.time${name}`), look = getComputedStyle(box);
   time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: 3, tall: timeTall(), tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
     says: { day: find('Day'), kind: find('Kind'), more: find('More'), here: find('Here'), months: find('Months'), sun: find('Sun'), kg: find('Kg'), level: find('Level') }, font: `500 ${wide ? 11 : 12}px ${look.fontFamily}`,
-    colours: null, paint: timePaint, moves: () => { timeMark(); timeWeeks(); },
-    passes: () => { if (time.peek) time.peek = null; /* you scroll: that is where you are */ time.moved = true; const day = timeAt(); if (day !== view.time) timeShow(day); },
+    colours: null, paint: timePaint, moves: () => { time.rolled = performance.now(); timeWeeks(); timeMark(); }, /* the one that measures first: after a change it would lay the page out again */
+    passes: () => { if (time.peek) time.peek = null; /* you scroll: that is where you are */ time.moved = true; const day = timeAt(); if (day !== view.time) timeShow(day, true); },
     ticks: (nth) => time.notesOn.has(addDays(time.from, nth)), /* for every day with a note */
     tapped: (event) => { /* a tap goes to that day, or to the note's you meant */
       const iso = timeStripAt(event); timePeeked(); if (!iso) { time.says.day.click(); return; } /* the day you are on: open it. The bars and dots at its foot still pick their own day */

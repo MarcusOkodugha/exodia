@@ -498,7 +498,9 @@ const asideRest = (kind, key) => {
   right?.classList.toggle('peeks', Boolean(right.querySelector(':scope > .asidePeek')));
 };
 const rightHtml = () => `${rightOwn()}${asidePeekHtml()}`;
-const rightOwn = () => asideHtml() || `${rightTotal()}<div class="asideIn">${view.route === 'trends' ? `<div class="rightTrends">${renderStrength()}${renderVolume()}${renderImpressive()}</div>` : renderTrends(true)}</div>`;
+/* A friend's page: your own Trends beside their body read as theirs, so the right side rests (Marcus, 2 Jan). Its column stays: nothing moves. */
+const rightRests = () => view.route === 'friend' && featureOn('friends');
+const rightOwn = () => rightRests() ? '' : asideHtml() || `${rightTotal()}<div class="asideIn">${view.route === 'trends' ? `<div class="rightTrends">${renderStrength()}${renderVolume()}${renderImpressive()}</div>` : renderTrends(true)}</div>`;
 
 const SHORT_NAMES = { 'Bench Press': 'Bench', 'Pause Bench Press': 'P.bench', 'Close-Grip Bench Press': 'CG bench', 'Dumbbell Bench Press': 'DB', 'Incline Bench Press': 'Inc', 'Incline Dumbbell Press': 'Inc DB', 'Overhead Press': 'OHP', 'Deadlift': 'DL', 'Stiff-Legged Deadlift': 'SLDL', 'Romanian Deadlift': 'RDL', 'Squat': 'SQ', 'Hack Squat': 'Hack', 'Leg Press': 'Leg press', 'Leg Extension': 'Leg ext', 'Lat Pulldown': 'Lat pull', 'Hip Thrust': 'Thrust', 'Barbell Curl': 'Curl' };
 

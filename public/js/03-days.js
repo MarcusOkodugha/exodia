@@ -67,8 +67,25 @@ const lastPlaces = (sets, last) => {
     return at;
   });
 };
-const takesGrey = (session, exercise) => session.date === todayIso() && !exercise.from && session.exercises.find((one) => one.name === exercise.name) === exercise;
-const lastFor = (session, exercise) => (takesGrey(session, exercise) ? lastSetsFor(exercise.name, session.date, true) || [] : []);
+const takesGrey = (session, exercise) => session.date === todayIso() && !exercise.from && !exercise.theirs && session.exercises.find((one) => one.name === exercise.name) === exercise;
+/* Copy all from a friend (Marcus, 2 Jan: the sets stay grey until you tap them): theirs holds their sets and stands where last time's sets do,
+   the next one in grey, and nothing counts before your tap. covers: how many of their sets you have been given, for what they log later. */
+const theirsWait = (date, name, sets, from, covers) => {
+  const session = ensureSession(date);
+  let exercise = session.exercises.find((one) => one.name === name);
+  if (!exercise) { exercise = { name, sets: [{ kg: '', reps: '', waits: true, edited: true }] }; session.exercises.push(exercise); }
+  else if (!exercise.theirs) for (const set of exercise.sets) { set.was = -1; delete set.past; } /* your own sets are none of theirs */
+  Object.assign(exercise, { theirs: [...(exercise.theirs || []), ...sets], from, covers, shared: true });
+};
+const isBlank = (set) => set.kg === '' && set.reps === '';
+/* Remove, or the day is over: what you never tapped goes, your own sets stay. False when nothing of the lift is left. */
+const theirsGone = (exercise) => {
+  exercise.sets = exercise.sets.filter((set) => !set.copied && !isBlank(set));
+  for (const set of exercise.sets) { delete set.was; delete set.past; }
+  delete exercise.from; delete exercise.theirs; delete exercise.covers;
+  return exercise.sets.length > 0;
+};
+const lastFor = (session, exercise) => (exercise.theirs ? (session.date === todayIso() ? exercise.theirs : []) : takesGrey(session, exercise) ? lastSetsFor(exercise.name, session.date, true) || [] : []);
 /* The next step up by your plates (Marcus, 28 Dec: "if I start with 20, and the next step is 60 … then it's 100, 140", "just keep
    suggesting up until your all-time PR"). The first jump says which plates you use: 20 to 60 is the blue ones, so 40 more each time,
    20 to 70 the red ones, 50 more. A press goes on with a green 10 a side: 70, 90, 110. The last step is your heaviest ever, then it is
@@ -98,7 +115,7 @@ const onTheWay = (session, { name, sets }, set) => { const before = sets.filter(
 /* The rows of a lift in order: { index } a set of today, { at, set } one of last time's, index where it would go in. */
 const liftRows = (session, exercise) => {
   const last = lastFor(session, exercise), places = lastPlaces(exercise.sets, last), rows = [];
-  if (waitsGrey(session, exercise)) { const at = Math.max(0, last.indexOf(usualStart(exercise.name, session.date)?.[0])); return [{ at, set: onTheWay(session, exercise, last[at]), index: 0, grey: true }]; }
+  if (waitsGrey(session, exercise)) { const at = exercise.theirs ? 0 : Math.max(0, last.indexOf(usualStart(exercise.name, session.date)?.[0])); return [{ at, set: onTheWay(session, exercise, last[at]), index: 0, grey: true }]; }
   let next = Math.max(-1, ...places.filter((at, index) => !Number.isInteger(exercise.sets[index].was) || exercise.sets[index].past)) + 1;
   const grey = (end, index) => { for (; next < end; next += 1) rows.push({ at: next, set: last[next], index, grey: true }); };
   exercise.sets.forEach((set, index) => {
@@ -119,15 +136,15 @@ const keepPlaces = (session, exercise) => {
 };
 const greyRow = (session, exercise, exerciseIndex, { at, set, index }) => {
   const step = at < 0, before = !step || set.usual, hold = isHold(set), body = hold || shownBodyweight(exercise.name), kg = body && !(Number(set.kg) > 0) ? 'BW' : esc(set.kg);
-  return `<div class="swipe setSwipe lastSwipe"><div class="setRow lastRow"><span class="setNo"></span><button class="lastTap" data-action="log-last" data-date="${session.date}" data-exercise="${exerciseIndex}" data-at="${at}" data-index="${index}" aria-label="Log ${esc(exercise.name)} ${kg}${kg === 'BW' ? '' : ' kg'} ${hold ? holdTime(set.sec) : `× ${esc(set.reps)}`}${before ? ', as last time' : ''}"${step ? ` data-kg="${esc(set.kg)}" data-reps="${esc(set.reps)}"` : ''}>
-      <span class="lastNum num">${kg}</span><span class="unit">${body ? '+kg' : 'kg'}</span><span class="unit" style="text-align:center">${hold ? '' : '×'}</span><span class="lastNum num">${esc(hold ? set.sec : set.reps)}</span></button><span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : ''}</span></span><span class="pct"><span class="lastTag">${before ? 'Last time' : 'Next'}</span></span></div></div>`;
+  return `<div class="swipe setSwipe lastSwipe"><div class="setRow lastRow"><span class="setNo"></span><button class="lastTap" data-action="log-last" data-date="${session.date}" data-exercise="${exerciseIndex}" data-at="${at}" data-index="${index}" aria-label="Log ${esc(exercise.name)} ${kg}${kg === 'BW' ? '' : ' kg'} ${hold ? holdTime(set.sec) : `× ${esc(set.reps)}`}${exercise.theirs ? `, as ${esc(exercise.from)}` : before ? ', as last time' : ''}"${step ? ` data-kg="${esc(set.kg)}" data-reps="${esc(set.reps)}"` : ''}>
+      <span class="lastNum num">${kg}</span><span class="unit">${body ? '+kg' : 'kg'}</span><span class="unit" style="text-align:center">${hold ? '' : '×'}</span><span class="lastNum num">${esc(hold ? set.sec : set.reps)}</span></button><span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : ''}</span></span><span class="pct"><span class="lastTag">${exercise.theirs ? esc(exercise.from) : before ? 'Last time' : 'Next'}</span></span></div></div>`;
 };
 const renderExercise = (session, exercise, exerciseIndex) => {
   const editing = view.editDay === session.date;
   const cells = setCells(session, exercise);
   // Copied from a friend: their sets stay clay-marked, with whose they are and one tap to remove them, until you type
   // your own numbers in (Marcus, 30 Nov: so Romi sees at once what's his and what isn't).
-  const from = exercise.from && exercise.sets.some((set) => set.copied) ? exercise.from : '';
+  const from = exercise.from && (exercise.theirs || exercise.sets.some((set) => set.copied)) ? exercise.from : '';
   const timed = isTimedLift(exercise.name) || exercise.sets.some(isHold);
   const bw = timed || shownBodyweight(exercise.name);
   // An opened day shows every set on its own row (a new set lands right under the last); "3 × 5" style grouping is
@@ -155,7 +172,7 @@ const renderExercise = (session, exercise, exerciseIndex) => {
   const landing = view.fresh && view.fresh.date === session.date && view.fresh.names.has(exercise.name) && !view.fresh.isNew; // a new day bounces as one card, not the card and its lift
   return `<div class="exercise${from ? ' fromFriend' : ''}${landing ? ' landing' : ''}${glowing(session.date, exercise.name) ? ' glow' : ''}"${animSince()}>
     <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace${from || !lines.some((line) => !line.grey) ? '' : ' lined'}">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}${editing ? `<input class="exName exNameEdit exNameInput" value="${esc(exercise.name)}" data-rename="${esc(exercise.name)}" data-rename-date="${session.date}" aria-label="Rename ${esc(exercise.name)}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">` : `<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}" data-on="${session.date}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>`}${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
-    ${from ? `<div class="fromRow"><span class="fromTag">From ${esc(from)}</span><button class="fromDel" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Remove ${esc(from)}'s ${esc(exercise.name)}">Remove</button></div>` : ''}
+    ${from ? `<div class="fromRow"><span class="fromTag">From ${esc(from)}</span>${!lines.some((line) => line.grey) && !exercise.sets.some((set) => set.copied) ? '' : `<button class="fromDel" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Remove ${esc(from)}'s ${esc(exercise.name)}">Remove</button>`}</div>` : ''}
     ${rows}
     ${editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}">Add set</button>` : ''}
   </div>`;

@@ -410,7 +410,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 
 .setSwipe.copied::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; bottom: 0; width: 30px; border-left: 1px solid rgb(var(--clayRgb) / 0.4); background: linear-gradient(rgb(var(--clayRgb) / 0.4), rgb(var(--clayRgb) / 0.4)) 0 calc(100% - 3px) / 100% 1px no-repeat; pointer-events: none; } /* the tick runs on the grey underline's line, into it; the side line is unbroken (1 Dec) */
 .setSwipe.copiedEnd::before { bottom: 3px; background-position: 0 100%; } /* the last copied set: the side line stops at its tick */
-.fromTag::after { content: "·"; margin-left: 4px; color: var(--text2); }
+.fromTag:not(:only-child)::after { content: "·"; margin-left: 4px; color: var(--text2); }
 
 /* Where and how long you trained, under an opened day's date. */
 /* faces first, the words beside them, or under them when there are many */

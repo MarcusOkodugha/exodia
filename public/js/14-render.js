@@ -193,7 +193,7 @@ const anatomyPill = () => {
   if (view.pillKey !== pill.key) {
     view.pillKey = pill.key; view.pillAt = Date.now();
     if (pill.lifts && !view.copyAgain) copyShown(pill.handle, pill.date);
-    if (pill.key === 'news') setTimeout(() => { const box = document.querySelector('.anatomyGo[data-pill="news"]'); if (view.pillKey !== 'news' || view.newsOpen) return; if (box) missedLeave(box, { id: 'news', kind: 'news', at: Date.now(), news: pill.fresh.map(([id]) => id) }); render(); }, NEWS_MS + 50);
+    if (pill.key === 'news') setTimeout(() => timeStill(() => { const box = document.querySelector('.anatomyGo[data-pill="news"]'); if (view.pillKey !== 'news' || view.newsOpen) return; if (box) missedLeave(box, { id: 'news', kind: 'news', at: Date.now(), news: pill.fresh.map(([id]) => id) }); render(); }), NEWS_MS + 50);
   }
   // What's new opens upwards out of its pill: the big things, each one line, and at the bottom the way to all of it.
   if (pill.key === 'news' && view.newsOpen) return overBox(`<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`);
@@ -473,7 +473,7 @@ const render = () => {
     ? `<div class="desk">
         <nav class="side" aria-label="Exodia"><div class="sideTop"><a class="sideBrand" href="#/"><span class="logo${view.blue ? ' blue' : ''}" aria-hidden="true"></span>Exodia</a>${bellButton()}</div>${drawerContent()}</nav>
         <div class="center">${page}${dock}</div>
-        <aside class="right${asidePeekHtml() ? ' peeks' : ''}" aria-label="${view.aside ? 'Details' : 'Trends'}">${rightHtml()}</aside>
+        <aside class="right${rightRests() ? ' rests' : ''}${asidePeekHtml() ? ' peeks' : ''}" ${rightRests() ? 'aria-hidden="true"' : `aria-label="${view.aside ? 'Details' : 'Trends'}"`}>${rightHtml()}</aside>
       </div>`
     : `<header class="topbar"><div class="topbarInner">
         <button class="iconBtn" data-action="open-menu" aria-label="Open menu">${ICONS.menu}</button>
@@ -485,7 +485,8 @@ const render = () => {
     if (!view.menu) { view.menuShown = false; clearTimeout(view.menuTimer); view.menuTimer = null; }
   // The computer's right panel scrolls on its own; a redraw builds it new, so its place is carried over (it used to
   // jump to the top whenever anything redrew, like Strength / Recovery or a sync).
-  const rightTop = view.rightTo ?? document.querySelector('.right')?.scrollTop ?? 0;
+  const rightWas = document.querySelector('.right'), rightTop = view.rightTo ?? (rightWas?.matches('.rests') ? view.rightStood : rightWas?.scrollTop) ?? 0;
+  if (rightRests()) view.rightStood = rightTop; /* back from a friend: Trends where it stood */
   view.rightTo = null; view.asideLate = false;
   // The menu, the computer's sidebar and their lists keep their place too: a redraw (a sync, a friend) used to throw the
   // menu to the top, then the search field's focus pulled it back down: the jump up and down while searching (29 Nov).
@@ -522,7 +523,7 @@ const render = () => {
     calendarPlace(strip, calLeft[index] === undefined);
   });
   placeWhen();
-  placeBody3d();
+  placeBody3d(); muscleStays();
   brainStart();
   if (brainOn()) filmHere();
   growHere(placeGrow);

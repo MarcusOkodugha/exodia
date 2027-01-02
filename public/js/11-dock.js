@@ -914,7 +914,7 @@ const tuckCards = (corner = true) => {
   const cards = [...document.querySelectorAll('.page .card:not(.exodiaCard)')].map((card) => { const { top, height } = uiBox(card); return [card, height <= 140 && line - top < height]; });
   for (const [card, tucked] of cards) if (card.classList.contains('tucked') !== tucked) card.classList.toggle('tucked', tucked);
 };
-document.addEventListener('scroll', () => requestAnimationFrame(tuckCards), { passive: true, capture: true });
+document.addEventListener('scroll', (event) => { if (!event.target.closest?.('.timeStrip')) requestAnimationFrame(tuckCards); }, { passive: true, capture: true }); /* the days of the timeline move nothing of the page under them */
 window.addEventListener('resize', tuckCards);
 // iPhone: the keyboard covers the page instead of shrinking it, so the box is lifted by exactly the part the keyboard
 // hides (--kb). Android shrinks the page itself, so --kb stays 0 there.
