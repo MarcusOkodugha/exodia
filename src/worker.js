@@ -2217,6 +2217,8 @@ const friendKeys = async (env, key) => {
   return new Set(results.map((row) => row.other));
 };
 const shareSet = (set) => ({ kg: Number(set?.kg) || 0, reps: Number(set?.reps) || 0, ...(Number(set?.sec) > 0 ? { sec: Number(set.sec) } : {}), ...(Number(set?.rpe) ? { rpe: Number(set.rpe) } : {}), ...(set?.warmup ? { warmup: true } : {}) });
+// A lift that only waits in grey (Quick add, Copy all) has one empty set: friends see it once something is logged in it.
+const doneLifts = (day) => (day.exercises || []).filter(({ sets }) => !sets?.length || sets.some((set) => set.kg !== '' || set.reps !== ''));
 const shareSession = (date, data) => ({
   date,
   ...(data.label ? { label: String(data.label).slice(0, 30) } : {}),
@@ -2224,7 +2226,7 @@ const shareSession = (date, data) => ({
   // What the cardio was and how hard, so a friend's football shows on their legs in Train together.
   ...(Number(data.cardio) > 0 && data.cardioName ? { cardioName: String(data.cardioName).slice(0, 30) } : {}),
   ...(Number(data.cardio) > 0 && Array.isArray(data.cardioParts) ? { cardioParts: data.cardioParts.slice(0, 6).map((part) => ({ name: String(part?.name || 'Cardio').slice(0, 30), minutes: Number(part?.minutes) || 0, ...(Number(part?.meters) > 0 ? { meters: Number(part.meters) } : {}), ...(Number(part?.effort) > 0 ? { effort: Number(part.effort) } : {}) })) } : {}),
-  exercises: (data.exercises || []).map((exercise) => ({ name: String(exercise.name || '').slice(0, 60), sets: (exercise.sets || []).map(shareSet) })).filter((exercise) => exercise.name),
+  exercises: doneLifts(data).map((exercise) => ({ name: String(exercise.name || '').slice(0, 60), sets: (exercise.sets || []).map(shareSet) })).filter((exercise) => exercise.name),
 });
 // What one friend sees of another.
 // A friend's whole history is read once and kept while this Worker instance lives, until their log changes
@@ -2268,7 +2270,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
       }
       if (date >= since && date <= dayPlus(today, 1)) recent.push(shareSession(date, day));
       if (String(date).startsWith(wrapped) && date <= dayPlus(today, 1)) {
-        if (day.exercises?.length || Number(day.cardio) > 0) { year.days += 1; year.on = `${year.on.padEnd(Math.round((Date.parse(date) - Date.parse(`${wrapped}-01-01`)) / 86400000), '0')}1`; year.each.push(0); } /* each: that day's kg, so they count up as yours do (Marcus's yes, 29 Dec 12:48). on: which days, a 1 for each from 1 January, for the ring round their face (Marcus's yes, 29 Dec) */
+        if (doneLifts(day).length || Number(day.cardio) > 0) { year.days += 1; year.on = `${year.on.padEnd(Math.round((Date.parse(date) - Date.parse(`${wrapped}-01-01`)) / 86400000), '0')}1`; year.each.push(0); } /* each: that day's kg, so they count up as yours do (Marcus's yes, 29 Dec 12:48). on: which days, a 1 for each from 1 January, for the ring round their face (Marcus's yes, 29 Dec) */
         for (const { sets } of day.exercises || []) for (const set of sets || []) if (!set.warmup && set.kg !== '' && Number(set.kg) >= 0 && Number(set.reps) > 0) { year.kg += Number(set.kg) * Number(set.reps); year.each[year.each.length - 1] += Number(set.kg) * Number(set.reps); }
       }
       for (const exercise of day.exercises || []) {
