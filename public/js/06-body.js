@@ -90,6 +90,8 @@ let body3dWant = null;
 let body3dSig = '';
 let body3dModeSig = '';
 let body3dLookSig = '';
+/* something plays on your body to the beat or the clock (the Wrapped, the brief, Aura, a level-up): it is drawn as sharp as the screen, never sharper */
+const bodyStory = () => Boolean(brief || aura || view.moment);
 // The muscles on the back of the figure (as body3d.js has them), to turn it round for one picked from the list.
 const BACK_MUSCLES = new Set(['rearDelts', 'traps', 'upperBack', 'lowerBack', 'triceps', 'glutes', 'hamstrings', 'calves']);
 let body3dWaited = false;
@@ -207,7 +209,7 @@ const loadBody3d = () => {
   body3dState = 'loading'; if (typeof coldAt === 'function') coldAt('list');
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
-    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onRest: (...rested) => muscleRests(...rested), onBrain: (hit) => brainTap(hit), onLost: body3dLost, stay: () => Boolean(view.moment), onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; if (view.asideLate && asideFits()) asideDraw(view.aside ? 0 : view.asideFrom || 0); else drawOver(); }, names: Object.fromEntries(MUSCLES) }))
+    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onRest: (...rested) => muscleRests(...rested), onBrain: (hit) => brainTap(hit), onLost: body3dLost, stay: () => Boolean(view.moment), story: bodyStory, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; if (view.asideLate && asideFits()) asideDraw(view.aside ? 0 : view.asideFrom || 0); else drawOver(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
       body3dState = 'ready'; if (typeof coldAt === 'function') coldAt('figure');
@@ -512,7 +514,7 @@ const besideBuild = () => {
   const later = (ms) => setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 200)))(make, { timeout: 2000 }), ms);
   const make = () => {
     if (view.brain || view.body3dOpen || document.hidden || (!headLive && !view.cardOff)) { later(700); return; }
-    import('/body3d.js').then(({ createBodyView }) => createBodyView({ sizing: 'strong', names: Object.fromEntries(MUSCLES), onPick: body3dPick, onRest: (...rested) => muscleRests(...rested), onOpen: besideOpen, covered: () => Boolean(view.brain || view.body3dOpen || earth), onLost: () => { try { bodyBeside?.destroy(); } catch { /* it was gone already */ } bodyBeside = null; besideState = 'idle'; besideSig = ['', '', '']; render(); } }))
+    import('/body3d.js').then(({ createBodyView }) => createBodyView({ sizing: 'strong', names: Object.fromEntries(MUSCLES), onPick: body3dPick, onRest: (...rested) => muscleRests(...rested), onOpen: besideOpen, covered: () => Boolean(view.brain || view.body3dOpen || earth), story: bodyStory, onLost: () => { try { bodyBeside?.destroy(); } catch { /* it was gone already */ } bodyBeside = null; besideState = 'idle'; besideSig = ['', '', '']; render(); } }))
       .then((made) => { bodyBeside = made; besideState = 'ready'; document.querySelector('[data-beside]')?.classList.add('b3dFade'); render(); })
       .catch(() => { besideState = 'failed'; }); /* the list beside it says the same; tried again when you come back (bodyAgain) */
   };
